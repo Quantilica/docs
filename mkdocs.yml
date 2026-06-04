@@ -63,7 +63,6 @@ nav:
       - quantilica-core: fundacoes/quantilica-core.md
       - quantilica-analytics: fundacoes/quantilica-analytics.md
       - quantilica-cli: fundacoes/quantilica-cli.md
-      - repositório privado: fundacoes/repositório privado.md
       - quantilica-catalog: fundacoes/quantilica-catalog.md
 
   - Domínios & Ferramentas:
