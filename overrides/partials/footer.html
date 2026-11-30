@@ -58,9 +58,9 @@
             <p class="q-docs-footer__legal">{{ config.copyright }}</p>
           {% endif %}
         </div>
-        <svg class="q-docs-footer__gata" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
-          <use href="{{ 'assets/gata/gata-linha.svg#gata-linha' | url }}"></use>
-        </svg>
+        <span class="q-docs-footer__gata" aria-hidden="true">
+          {% include "partials/gata-linha.svg" %}
+        </span>
       </div>
     </div>
   </div>
