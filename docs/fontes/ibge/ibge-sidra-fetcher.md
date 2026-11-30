@@ -5,7 +5,7 @@ description: SDK Python para extrair dados e metadados da API IBGE/SIDRA. Client
 
 # Instituto Brasileiro de Geografia e Estatística (SIDRA)
 
-Cliente Python para a API SIDRA do IBGE — com suporte para requisições assíncronas (alta performance), construtores declarativos de URLs e sistema anti-falha de conexão.
+Cliente Python para a API SIDRA do IBGE — com suporte para requisições assíncronas de metadados, construtores declarativos de URLs e sistema anti-falha de conexão.
 
 !!! warning "Pegadinhas da fonte oficial"
 
@@ -18,7 +18,7 @@ Cliente Python para a API SIDRA do IBGE — com suporte para requisições assí
 
     O pacote antes se chamava `sidra-fetcher`. O nome novo é `ibge-sidra-fetcher` e o módulo é `ibge_sidra_fetcher`, sem módulo de compatibilidade: quem importava `sidra_fetcher` precisa trocar o import. As wheels antigas ficam congeladas como `sidra-fetcher`: o índice da Quantilica guarda da 0.10.5 à 0.11.0, e a 0.10.4 e as anteriores estão só no PyPI. No registro de fetchers o id é `ibge-sidra`; os apelidos `sidra` e `ibge` continuam funcionando na CLI.
 
-    Quem tem o `sidra-fetcher` antigo instalado migra com `quantilica install ibge-sidra`, que instala a distribuição nova e remove a antiga (precisa do `quantilica-cli` com a correção do laço de instalação, ainda não lançada na 0.20.0). À mão: `uv pip uninstall sidra-fetcher && uv pip install ibge-sidra-fetcher --index https://index.quantilica.com/simple/`.
+    Quem tem o `sidra-fetcher` antigo instalado migra com `quantilica install ibge-sidra`, que instala a distribuição nova e remove a antiga (requer `quantilica-cli >= 0.21.0`). À mão: `uv pip uninstall sidra-fetcher && uv pip install ibge-sidra-fetcher --index https://index.quantilica.com/simple/`.
 
 ## Instalação
 
@@ -81,9 +81,9 @@ from ibge_sidra_fetcher.sidra import Parametro, Formato, Precisao
 
 # 1. Constrói declarativamente a requisição sem sujar as mãos com strings
 param = Parametro(
-    \1# Série encadeada do índice de volume trimestral (PIB)
+    agregado="1620",              # Série encadeada do índice de volume trimestral (PIB)
     territorios={"1": ["all"]},   # Nível Nacional (1)
-    \1# Código da variável
+    variaveis=[],                 # Código(s) da(s) variável(is) (vazio = todas)
     periodos=[],                  # Todos os trimestres
     classificacoes={},            # Sem quebras adicionais
     formato=Formato.A,
@@ -94,7 +94,7 @@ param = Parametro(
 with SidraClient(timeout=60) as client:
     dados_json = client.get(param.url())
 
-# 3. Transforma o dicionário bruto em um LazyFrame analítico
+# 3. Transforma a lista de registros em um DataFrame analítico
 df_pib = (
     pl.DataFrame(dados_json[1:]) # A linha 0 sempre é metadados no SIDRA
     .select(
@@ -109,7 +109,7 @@ print(df_pib.tail())
 
 ---
 
-## Extração Assíncrona (Alta Performance)
+## Extração Assíncrona de Metadados
 
 Para coletar metadados de agregados com muitas localidades, o cliente `async` da Quantilica busca de forma concorrente os metadados, os períodos e as localidades. O download dos dados em si continua no `SidraClient` síncrono:
 
@@ -149,5 +149,5 @@ print(param.variaveis)  # ["2265"]
 
 ## Saiba Mais
 
-- **[sidra-sql](sidra-sql.md)** — Motor de data warehousing e ETL que consome o `ibge-sidra-fetcher`.
+- **[quantilica-sql](../../fundacoes/quantilica-sql.md#sidra-ibge_sidra)** — Motor SQL unificado que ingere os arquivos baixados pelo `ibge-sidra-fetcher` (substitui o arquivado [sidra-sql](sidra-sql.md)).
 - **[Arquitetura do Ecossistema](../../conceitos/arquitetura.md)** — Como as bibliotecas se conectam.

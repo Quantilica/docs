@@ -11,7 +11,7 @@ Cobre a **RAIS** (censo anual de emprego) e o **CAGED** (fluxos mensais de empre
 
 !!! warning "Pegadinhas da fonte oficial"
 
-    - **CAGED mudou em 2020.** Schema, separadores e colunas variam drasticamente entre o legado (`caged`) e o atual (`caged-2020`).
+    - **CAGED mudou em 2020.** Schema, encoding (`latin-1` para `utf-8`) e nomes de colunas variam drasticamente entre o legado (`caged`) e o atual (`caged-2020`).
     - **CSVs são irregulares ("ragged").** Linhas com número variável de colunas, delimitador `;` falho, encoding `latin-1` mesclado com lixo invisível. O `read_csv` nativo do Pandas falhará silenciosamente ou quebrará. O fetcher possui tratativas robustas para varrer as impurezas.
     - **Formato `.7z` é nativo.** Os arquivos vêm em 7-Zip. Você *precisa* do binário `7z` instalado no sistema (`apt-get install p7zip-full` ou `brew install p7zip`), caso contrário as funções de conversão quebrarão com erro de subprocesso.
     - **Volumes Inviáveis em RAM.** Um único ano da RAIS tem dezenas de milhões de vínculos, e o arquivo compactado de 2023 no FTP já passa de 3 GB. **Nunca carregue tudo em memória** usando `pd.read_csv()`. Sempre converta para Parquet e use LazyFrames.
@@ -21,12 +21,15 @@ Cobre a **RAIS** (censo anual de emprego) e o **CAGED** (fluxos mensais de empre
 ```bash
 # Via CLI unificada (recomendado)
 quantilica install pdet
+# Com suporte a leitura e conversão para o lake Parquet:
+quantilica install pdet --extra analysis
 
 # Ou como biblioteca no seu projeto
 uv add pdet-fetcher --index https://index.quantilica.com/simple/
+uv add 'pdet-fetcher[analysis]' --index https://index.quantilica.com/simple/
 ```
 
-**Requisitos:** Python 3.12+ e o CLI `7z` no seu `PATH`.
+**Requisitos:** Python 3.12+, o extra `analysis` (`quantilica install pdet --extra analysis` ou `uv add 'pdet-fetcher[analysis]' --index https://index.quantilica.com/simple/`) para conversão e leitura (`convert`, `pipeline`, `columns`, `reader`), e o CLI `7z` no seu `PATH`.
 
 ## CLI Oficial (Ambiente Unificado)
 
@@ -45,43 +48,52 @@ quantilica pdet columns rais-vinculos -i ./data -o ./schemas
 
 ---
 
-## Datasets Disponíveis (Macro-Grupos)
+## Datasets Disponíveis (Grupos e Datasets)
 
-Os argumentos do subcomando `sync` mapeiam para as verticais do Ministério do Trabalho:
+Os argumentos do subcomando `sync` (assim como `pipeline` e `check`) são os três grupos do PDET:
 
-- **`rais-vinculos`** — Vínculos empregatícios formais do censo anual.
-- **`rais-estabelecimentos`** — Características do CNPJ empregador.
-- **`caged`** — Fluxos de emprego mensais até 2019.
-- **`caged-ajustes`** — Arquivos atrasados retroativos do CAGED legado.
-- **`caged-2020`** — Novo sistema (2020+), que baixa autonomamente os movimentos (`caged-2020-mov`), os fora do prazo (`caged-2020-for`) e as exclusões (`caged-2020-exc`).
+- **`rais`** — Censo anual, baixando **`rais-vinculos`** (vínculos empregatícios formais) e **`rais-estabelecimentos`** (características do CNPJ empregador).
+- **`caged`** — CAGED legado (até 2019), baixando **`caged`** (fluxos mensais) e **`caged-ajustes`** (declarações fora do prazo).
+- **`caged-2020`** — Novo CAGED (2020+), baixando **`caged-2020-mov`** (movimentações), **`caged-2020-for`** (fora do prazo) e **`caged-2020-exc`** (exclusões).
+
+Já `columns` e `convert --dataset` aceitam nomes de datasets individuais (em `columns`, `caged-2020` agrupa os três datasets do Novo CAGED).
 
 ---
 
 ## Cookbook Analítico: Lendo a gigantesca RAIS sem estourar a memória
 
-Uma vez que você baixou a base da RAIS e do CAGED usando o `quantilica pdet pipeline` (que já converte os 7z irregulares para Parquets tipados otimizados), você lidará com dezenas de gigabytes em disco.
+Uma vez que você baixou a base da RAIS e do CAGED usando o `quantilica pdet pipeline` (que já converte os `.7z` irregulares para o lake Parquet particionado, com todas as colunas de dados em texto/`VARCHAR`), você lidará com dezenas de gigabytes em disco.
 
 A melhor maneira de analisar fluxos de trabalho é usar a API Lazy do Polars (ou DuckDB). O Polars criará um grafo de execução e enviará os filtros de agregação **diretamente para o motor de leitura do Parquet**, trazendo para a RAM apenas os poucos bytes necessários da tabela final.
 
 ```python
 import polars as pl
 
-# Mapeia todos os anos dos vínculos da RAIS (ex: todos os anos disponíveis)
-df_rais = pl.scan_parquet("parquet/rais-vinculos/rais-vinculos_*.parquet", include_file_paths="arquivo")
+# Mapeia os vínculos da RAIS no lake Hive (particionado por ano e região)
+df_rais = pl.scan_parquet(
+    "parquet/pdet/rais-vinculos/**/*.parquet",
+    hive_partitioning=True,
+)
 
-# Qual foi o salário médio por gênero (coluna 'sexo') no setor
-# de Tecnologia da Informação (CNAE 6204-0)?
+# Qual foi o salário médio por gênero no setor de TI (CNAE 6204-0) até 2022?
+# (Arquivos até 2022 usam 'sexo_trabalhador' e 'vl_remun_media_nom' com vírgula decimal;
+# republicações 2023+ usam 'sexo' e 'vl_rem_media_nom' com ponto decimal.)
 analise_ti = (
     df_rais
-    .filter(pl.col("cnae_2_subclasse").cast(pl.String).str.starts_with("62040")) # Filtro executado direto no disco!
-    .with_columns(pl.col("arquivo").str.extract(r"_(\d{4})@", 1).alias("ano"))  # o ano está no nome do arquivo
-    .group_by(["ano", "sexo"])
+    .filter(pl.col("ano") <= 2022)
+    .filter(pl.col("cnae_2_0_subclasse").str.starts_with("62040"))  # Filtro executado direto no disco!
+    .group_by(["ano", "sexo_trabalhador"])
     .agg(
-        pl.col("valor_remuneracao_media").mean().alias("salario_medio"),
-        pl.len().alias("total_trabalhadores")
+        pl.col("vl_remun_media_nom")
+        .str.strip_chars()
+        .str.replace(",", ".")
+        .cast(pl.Float64, strict=False)
+        .mean()
+        .alias("salario_medio"),
+        pl.len().alias("total_trabalhadores"),
     )
     .sort(["ano", "sexo_trabalhador"])
-    .collect() # O processamento massivo só ocorre aqui
+    .collect()  # O processamento massivo só ocorre aqui
 )
 
 print(analise_ti)

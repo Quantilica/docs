@@ -14,10 +14,6 @@ O `loterias-fetcher` baixa os resultados das Loterias Caixa (planilha histórica
 | **Organização** | 2 grupos (`concursos` e `detalhe`) com 11 modalidades cada, 22 arquivos |
 | **Escopo do pacote** | download e conversão para Parquet. A carga em banco não faz parte dele |
 
-!!! note "Pacote ainda não publicado"
-
-    O pacote está na branch `feat/r1` e ainda não tem release no índice. Os comandos abaixo valem a partir da primeira publicação.
-
 ## Instalação
 
 ```bash
@@ -45,7 +41,7 @@ quantilica loterias sync concursos -o ./data/loterias
 | `quantilica loterias list` | Lista os arquivos dos grupos |
 | `quantilica loterias check` | Compara o disco com o remoto, sem baixar |
 | `quantilica loterias sync` | Baixa os grupos pedidos. Padrão de saída: `/data/loterias` |
-| `quantilica loterias convert <entrada> <lake>` | Converte o acervo bruto para o lake Hive |
+| `quantilica loterias convert [-i <entrada>] [--lake <lake>]` | Converte o acervo bruto para o lake Hive (padrões: `/data/loterias` e `$QUANTILICA_LAKE_DIR`) |
 
 ## Conjuntos
 
@@ -66,7 +62,7 @@ Três datasets, todos particionados por `modalidade`:
 | `rateio` | JSON do concurso | faixas de premiação e ganhadores |
 | `ganhadores_municipio` | JSON do concurso | ganhadores por município e UF |
 
-`rateio` e `ganhadores_municipio` gravam cada concurso como membro do arquivo agrupado `<modalidade>.parquet`. Reconverter depois de um concurso novo adiciona as linhas dele sem perder as dos demais. JSON ilegível ou sem número de concurso vira erro contado.
+`rateio` e `ganhadores_municipio` gravam cada arquivo de origem como membro do arquivo agrupado `<modalidade>.parquet`: snapshots de `sync` (`detalhe/<modalidade>@AAAAMMDD.json`) substituem o concurso anterior, enquanto arquivos individuais por concurso (via `quantilica loterias backfill`, `<modalidade>_<concurso>@AAAAMMDD.json`) se acumulam sem perder os demais. JSON ilegível ou sem número de concurso vira erro contado.
 
 ## Política de frescor
 
@@ -74,7 +70,7 @@ Três datasets, todos particionados por `modalidade`:
 
 ## Limitações conhecidas
 
-- O grupo `detalhe` traz só o último concurso de cada modalidade; o histórico de rateio e de ganhadores por município se acumula conforme as execuções passam.
+- O grupo `detalhe` (`sync`) traz apenas o último concurso de cada modalidade, e a conversão mantém no lake somente o arquivo mais recente (`detalhe/<modalidade>@AAAAMMDD.json` substitui o anterior). Para acumular histórico de `rateio` e `ganhadores_municipio`, use `quantilica loterias backfill`.
 
 ## Reconversão necessária
 

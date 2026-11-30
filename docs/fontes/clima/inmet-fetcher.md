@@ -11,8 +11,8 @@ O **inmet-fetcher** domina a rede nacional de dados meteorológicos históricos 
 
 !!! warning "Pegadinhas da fonte oficial"
 
-    - **Encoding caótico (`latin-1`).** Os ZIPs anuais vêm comprimidos e codificados em latin-1 O módulo de leitura decodifica em latin-1; não há tratamento explícito de *Byte Order Mark*.
-    - **Cabeçalho com metadados.** Cada arquivo traz um bloco de metadados da estação (região, UF, código WMO, latitude, longitude, altitude e data de fundação) antes da tabela. O leitor descarta 8 linhas fixas (`skip_rows=8`) antes do cabeçalho tabular; um arquivo com outro número de linhas de metadados não é tratado.
+    - **Encoding caótico (`latin-1`).** Os ZIPs anuais vêm comprimidos e codificados em `latin-1`. O módulo de leitura decodifica em `latin-1`; não há tratamento explícito de *Byte Order Mark*.
+    - **Cabeçalho com metadados.** Cada arquivo traz um bloco de metadados da estação (região, UF, estação, código WMO, latitude, longitude, altitude e data de fundação) antes da tabela. O leitor descarta as primeiras 8 linhas fixas (`METADATA_LINES = 8`, via fatiamento de linhas) antes do cabeçalho tabular; um arquivo com outro número de linhas de metadados não é tratado.
     - **A praga do `-9999`.** O INMET usa `-9999` magicamente no lugar de NULL para indicar ausência de leitura do sensor. **Perigo:** se não filtrado, a média da sua temperatura cairá para graus negativos absolutos. A biblioteca conserta isso mapeando para o `null` do Polars na leitura.
     - **Time Series Separadas.** As colunas `data` e `hora` vêm cindidas e formatadas irregularmente. O código combina ambas num `datetime` nativo contínuo, salvando você de manipulações tediosas.
     - **Gap de Automação.** Há um abismo tecnológico: estacões convencionais (leitura humana rara) e estacões automáticas (códigos WMO `A###` com leituras horárias contínuas). Não interpole ambas as naturezas sem reamostragem cuidadosa.
@@ -20,11 +20,17 @@ O **inmet-fetcher** domina a rede nacional de dados meteorológicos históricos 
 ## Instalação
 
 ```bash
-# Via CLI unificada (recomendado)
+# Via CLI unificada (somente coleta)
 quantilica install inmet
+
+# Com suporte a leitura, DataFrames e conversão para o lake (Polars / quantilica-analytics)
+quantilica install inmet --extra analysis
 
 # Ou como biblioteca no seu projeto
 uv add inmet-fetcher --index https://index.quantilica.com/simple/
+
+# Com o extra analysis (necessário para read, read_stations, BDMEP_CONTRACT e convert)
+uv add 'inmet-fetcher[analysis]' --index https://index.quantilica.com/simple/
 ```
 
 **Requisitos:** Python 3.12+
@@ -80,22 +86,18 @@ calor_historico = (
 print(calor_historico.head(5))
 ```
 
-### Salvando em Parquet (Limpeza Permanente)
+### Salvando em Parquet (Lake Hive e Recortes)
 
-Em vez de reler CSVs, grave seu resultado permanentemente utilizando as classes do core da Quantilica, garantindo rastreabilidade no cabeçalho (*manifest*):
+Para converter os arquivos ZIP brutos para o lake Hive em Parquet particionado por ano (`ano=<ano>`), obedecendo ao contrato `BDMEP_CONTRACT`, use o comando `convert` (requer o extra `analysis`):
+
+```bash
+quantilica inmet convert -i ./data --lake ./lake
+```
+
+Caso queira salvar apenas o recorte filtrado em memória do exemplo anterior, utilize o próprio Polars:
 
 ```python
-from quantilica.core.manifests import DownloadManifest
-
-manifest = DownloadManifest.from_file(
-    source_id="inmet",
-    dataset_id="bdmep",
-    url="https://portal.inmet.gov.br/uploads/dadoshistoricos/2023.zip",
-    file_path="./data/bdmep/2023/inmet-bdmep_2023@20240101.zip",
-    producer="inmet-fetcher"
-)
-
-inmet.write_to_parquet(df_inmet, "output/clima_sudeste_2023.parquet", manifest=manifest)
+df_inmet.write_parquet("output/clima_sudeste_2023.parquet")
 ```
 
 ## Dicionário de Variáveis (Macro-Colunas)
@@ -110,7 +112,7 @@ O catálogo impõe e padroniza as 17 medições abaixo em todos os arquivos de s
 - `umidade_relativa` (%), `umidade_relativa_maxima` / `_minima`
 - `vento_velocidade` (m/s), `vento_rajada`, `vento_direcao`
 
-Metadados automáticos também apensados na leitura: `regiao`, `uf`, `codigo_wmo`, `latitude`, `longitude`, `altitude`.
+Metadados automáticos também apensados na leitura: `regiao`, `uf`, `estacao`, `codigo_wmo`, `latitude`, `longitude`, `altitude`, `data_fundacao` (além da coluna temporal `data_hora` em UTC).
 
 ## Binário `inmet-fetcher`
 

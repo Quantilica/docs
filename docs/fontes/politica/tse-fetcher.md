@@ -1,18 +1,18 @@
 ---
 title: tse-fetcher — Dados eleitorais do TSE
-description: Baixa os datasets eleitorais do ODSele, o portal de dados abertos do TSE (candidatos, bens, prestação de contas e votação), com seleção por ano.
+description: Baixa dados eleitorais do portal ODSele do TSE (candidatos, bens, prestação de contas e votação), por ano, e converte para o lake Hive em Parquet.
 ---
 
 # `tse-fetcher`
 
-O `tse-fetcher` coleta os datasets eleitorais do ODSele, o portal de dados abertos do TSE, com seleção por ano.
+O `tse-fetcher` coleta os datasets eleitorais do ODSele, o portal de dados abertos do TSE, com seleção por ano, e converte os arquivos brutos para o Hive Parquet Lake (com o extra `analysis`).
 
 | | |
 |---|---|
 | **Fonte** | TSE, ODSele (`cdn.tse.jus.br`) |
 | **Datasets** | `candidatos`, `bens`, `votacao`, `prestacao_contas` |
 | **Seleção** | por dataset e por ano (`--years 2022` ou `--years 2020:2024`) |
-| **Escopo do pacote** | só baixa. Não converte os arquivos |
+| **Escopo do pacote** | baixa os ZIPs e converte para o Hive Parquet Lake (com o extra `analysis`, via `convert` / `pipeline`) |
 
 !!! warning "Pegadinhas da fonte"
 
@@ -26,8 +26,12 @@ O `tse-fetcher` coleta os datasets eleitorais do ODSele, o portal de dados abert
 # Via CLI unificada (recomendado)
 quantilica install tse
 
+# Com suporte à conversão para o Hive Parquet Lake (extra analysis)
+quantilica install tse --extra analysis
+
 # Ou como biblioteca no seu projeto
 uv add tse-fetcher --index https://index.quantilica.com/simple/
+uv add 'tse-fetcher[analysis]' --index https://index.quantilica.com/simple/
 ```
 
 **Requisitos:** Python 3.12+
@@ -53,10 +57,12 @@ Os nomes `despesas` e `receitas` ainda são aceitos, mas estão descontinuados: 
 
 | Comando | O que faz |
 |---|---|
-| `quantilica tse list` | Lista os datasets disponíveis no ODSele |
+| `quantilica tse list` | Lista os datasets suportados pelo coletor no ODSele |
 | `quantilica tse info <dataset>` | Mostra os metadados de um dataset |
 | `quantilica tse check` | Compara o disco com o remoto e mostra o plano, sem baixar. `--years`/`-y`, `--json` e `--out` |
 | `quantilica tse sync` | Baixa os datasets pedidos (padrão: todos). `--years`/`-y`, `--output`/`-o` (padrão `/data/tse`), `--dry-run`, `--force` e `--from-plan` |
+| `quantilica tse convert` | Converte os arquivos brutos (ZIPs e CSVs) para o Hive Parquet Lake (requer o extra `analysis`). `-i`/`--input` (padrão `/data/tse`), `--lake`/`-o` (padrão `QUANTILICA_LAKE_DIR`), `--dataset` e `--force` |
+| `quantilica tse pipeline` | Baixa e converte para o lake em sequência (requer o extra `analysis`). `-o`/`--output`, `--lake`, `--workers` e `--dry-run` |
 
 ## Como usar
 
@@ -78,6 +84,15 @@ Sem nomes de dataset, o `sync` baixa todos eles. Para atualizar só o que mudou:
 ```bash
 quantilica tse check --years 2018:2026 --out plano.json -o ./data/tse
 quantilica tse sync --from-plan plano.json -o ./data/tse
+```
+
+Converter os arquivos brutos já baixados para o lake Hive em Parquet (ou executar download e conversão juntos via `pipeline`):
+
+```bash
+quantilica tse convert -i ./data/tse --lake ./lake
+quantilica tse convert -i ./data/tse --lake ./lake --dataset candidatos --force
+
+quantilica tse pipeline -o ./data/tse --lake ./lake
 ```
 
 ## Saiba mais

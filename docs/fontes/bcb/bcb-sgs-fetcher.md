@@ -81,7 +81,11 @@ from pathlib import Path
 # Cada série vira dados/data/series_<id>@<AAAAMMDDTHHMMSS>.json: uma lista de
 # objetos {"series_id": 433, "date": "2026-08-01", "value": "-0.32", "date_end": null}
 def le_serie(serie_id, nome):
-    arquivo = max(Path("dados/data").glob(f"series_{serie_id}@*.json"))  # snapshot mais recente
+    arquivo = max(
+        p
+        for p in Path("dados/data").glob(f"series_{serie_id}@*.json")
+        if not p.name.endswith(".manifest.json")
+    )  # snapshot mais recente
     return pl.read_json(arquivo).select(
         pl.col("date").str.to_date(),                 # datas já vêm em ISO (AAAA-MM-DD)
         pl.col("value").cast(pl.Float64).alias(nome),

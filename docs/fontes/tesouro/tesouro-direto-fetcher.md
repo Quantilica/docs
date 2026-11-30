@@ -39,7 +39,7 @@ quantilica td sync taxas-dos-titulos-ofertados-pelo-tesouro-direto --dry-run -o 
 # Baixar a base de investidores e converter os CSVs para Parquet
 # (a conversão exige o extra de análise)
 quantilica td sync investidores-do-tesouro-direto -o ./data
-quantilica td convert ./data
+quantilica td convert -i ./data --lake ./lake
 
 # Baixar o universo inteiro (todos os grupos)
 quantilica td sync -o ./data
@@ -102,7 +102,7 @@ O pacote também instala o comando `tesouro-direto-fetcher`, equivalente a `quan
 
 ```bash
 tesouro-direto-fetcher sync -o ./data
-tesouro-direto-fetcher convert ./data
+tesouro-direto-fetcher convert -i ./data --lake ./lake
 tesouro-direto-fetcher sync taxas-dos-titulos-ofertados-pelo-tesouro-direto -o ./data --workers 4
 ```
 

@@ -14,10 +14,6 @@ O `ons-fetcher` coleta os dados abertos do ONS (Operador Nacional do Sistema El�
 | **Organização** | 8 grupos, 87 conjuntos catalogados e 4 macro-aliases |
 | **Escopo do pacote** | download e conversão para Parquet. A carga em banco não faz parte dele |
 
-!!! note "Pacote ainda não publicado"
-
-    O pacote está na branch `feat/r1` e ainda não tem release no índice. Os comandos abaixo valem a partir da primeira publicação.
-
 ## Instalação
 
 ```bash
@@ -48,7 +44,7 @@ quantilica ons sync -o ./data/ons
 | `quantilica ons discover [--json] [--fail-on-change]` | Compara o catálogo com o CKAN: pacotes novos ou removidos, diretórios S3 movidos e períodos posteriores ao snapshot |
 | `quantilica ons check` | Compara o disco com o remoto, sem baixar |
 | `quantilica ons sync` | Baixa os grupos pedidos. Padrão de saída: `/data/ons` |
-| `quantilica ons convert <entrada> <lake>` | Converte o acervo bruto para o lake Hive |
+| `quantilica ons convert [-i <entrada>] [--lake <lake>]` | Converte o acervo bruto para o lake Hive |
 
 ## Conjuntos: R1 e listados
 
@@ -89,7 +85,7 @@ A conversão cobre os 23 conjuntos R1. A granularidade de cada conjunto define a
 
 ## Reconversão necessária
 
-Se o seu lake já tem `geracao-usina-2` ou `fator-capacidade-2` convertidos antes desta versão, reconverta os dois com `--force`: o lake anterior só continha a faixa mensal.
+Se o seu lake tem `geracao-usina-2` ou `fator-capacidade-2` convertidos antes da `v0.2.0`, reconverta os dois com `--force`: o lake anterior só continha a faixa mensal.
 
 ## Saiba mais
 

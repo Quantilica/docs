@@ -5,7 +5,7 @@ description: Coleta rodovias, cargas, passageiros, ferrovias e fiscalização do
 
 # `antt-fetcher`
 
-O `antt-fetcher` coleta os dados abertos da ANTT (Agência Nacional de Transportes Terrestres) publicados no portal CKAN e no gov.br, e converte os CSVs para o lake Hive em Parquet.
+O `antt-fetcher` coleta os dados abertos da ANTT (Agência Nacional de Transportes Terrestres) publicados no portal CKAN e no gov.br, e converte os dados tabulares (CSVs, ZIPs com CSV e o JSON de `volume-sat`) para o lake Hive em Parquet.
 
 | | |
 |---|---|
@@ -13,10 +13,6 @@ O `antt-fetcher` coleta os dados abertos da ANTT (Agência Nacional de Transport
 | **Formato** | CSV (preferido) e JSON; XLSX no grupo `govbr` |
 | **Organização** | 9 grupos, 106 pacotes do CKAN mais o XLSX do gov.br, e 3 macro-aliases |
 | **Escopo do pacote** | download e conversão para Parquet. A carga em banco não faz parte dele |
-
-!!! note "Pacote ainda não publicado"
-
-    O pacote está na branch `feat/r1` e ainda não tem release no índice. Os comandos abaixo valem a partir da primeira publicação.
 
 ## Instalação
 
@@ -48,7 +44,7 @@ quantilica antt sync -o ./data/antt
 | `quantilica antt discover [--json] [--fail-on-change]` | Aponta pacotes novos, removidos na fonte (o bruto é mantido) e crescidos. Resposta vazia ou do WAF vira erro, nunca "tudo removido" |
 | `quantilica antt check` | Compara o disco com o remoto, sem baixar |
 | `quantilica antt sync` | Baixa os grupos pedidos. Padrão de saída: `/data/antt` |
-| `quantilica antt convert <entrada> <lake>` | Converte o acervo bruto para o lake Hive |
+| `quantilica antt convert [-i <entrada>] [--lake <lake>]` | Converte o acervo bruto para o lake Hive |
 
 ## Conjuntos: R1 e listados
 
@@ -72,7 +68,7 @@ O grupo `govbr` traz a produção ferroviária origem-destino (XLSX de cerca de 
 
 ## Particionamento no lake
 
-O lake converte **5 conjuntos** (`volume-trafego-praca-pedagio`, `acidentes-rodovias`, `rntrc`, `monitriip-servico-regular-paradas` e `relatorio-acompanhamento-acidentes-ferroviarios-raaf`), particionados por `ano`. O ano vem de cada linha (coluna de data do conjunto), então um CSV multi-ano gera uma partição por ano. O `rntrc` (retrato mensal) usa o período declarado no nome do arquivo. Linha sem ano válido vai para `ano=__HIVE_DEFAULT_PARTITION__`, com aviso. Os demais pacotes R1 ficam como bruto, sem conversão.
+O lake converte **12 conjuntos** (`volume-trafego-praca-pedagio`, `acidentes-rodovias`, `rntrc`, `monitriip-servico-regular-paradas`, `relatorio-acompanhamento-acidentes-ferroviarios-raaf`, `ciot`, `vale-pedagio-obrigatorio`, `investimentos`, `praca-de-pedagio`, `quantidade-possiveis-infratores`, `volume-radar` e `volume-sat`), particionados por `ano`. Nos conjuntos de fotografia (`rntrc` e `ciot`), o ano vem do período declarado no nome do arquivo ou no nome original da URL registrado no `.manifest.json`; em `praca-de-pedagio`, vem do carimbo `@AAAAMMDD` com aviso no log. Nos demais conjuntos, o ano vem da coluna de data ou ano de cada linha (então um CSV multi-ano gera uma partição por ano). Linha sem ano válido vai para `ano=__HIVE_DEFAULT_PARTITION__`, com aviso. Os outros 24 pacotes R1 ficam como bruto, sem conversão.
 
 Cada membro de ZIP é uma origem própria (`composite_file_key`), com leitura em streaming.
 
@@ -83,12 +79,12 @@ Cada membro de ZIP é uma origem própria (`composite_file_key`), com leitura em
 ## Limitações conhecidas
 
 - O portal fica atrás de um WAF (F5). Respostas "Request Rejected" são tratadas como falha transitória, nunca como arquivo.
-- O lake converte só os 5 conjuntos originais; o restante do R1 fica como bruto.
+- O lake converte 12 conjuntos do R1; os outros 24 pacotes R1 ficam apenas como bruto.
 - Pacote removido do CKAN não derruba mais o grupo inteiro no `list`.
 
 ## Reconversão necessária
 
-Reconverta com `--force` qualquer conjunto já convertido por versão anterior: o ano da partição era o da primeira linha do arquivo (com `2024` como fallback silencioso) e os ZIPs com vários membros só entregavam o primeiro.
+Para lakes convertidos antes da v0.4.0 (quando mudaram as chaves `<pacote>_<id8>` e entrou `granularidade`), apague as pastas desses datasets em `antt/` antes de reconverter — rodar apenas `--force` por cima duplica linhas; para versões >= 0.4.0, use `--force` quando quiser forçar reconversão.
 
 ## Saiba mais
 

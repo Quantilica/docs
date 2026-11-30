@@ -1,6 +1,6 @@
 ---
 title: sigtap-fetcher — Tabela de procedimentos do SUS (SIGTAP)
-description: Baixa a Tabela Unificada do SIGTAP no FTP do DATASUS por competência e converte as 41 tabelas para o lake Hive em Parquet, particionado por competência.
+description: Baixa a Tabela Unificada do SIGTAP no FTP do DATASUS por competência e converte as 41 tabelas para o lake Hive em Parquet particionado por ano.
 ---
 
 # `sigtap-fetcher`
@@ -13,10 +13,6 @@ O `sigtap-fetcher` baixa a Tabela Unificada de Procedimentos, Medicamentos e OPM
 | **Formato** | ZIP `TabelaUnificada_AAAAMM_v<timestamp>` com arquivos de largura fixa e um `<tabela>_layout.txt` por tabela |
 | **Organização** | 1 grupo (`tabelas`, com aliases `padrao` e `tudo`), uma entrada por competência |
 | **Escopo do pacote** | download e conversão para Parquet. A carga em banco não faz parte dele |
-
-!!! note "Pacote ainda não publicado"
-
-    O pacote está na branch `feat/r1` e ainda não tem release no índice. Os comandos abaixo valem a partir da primeira publicação.
 
 ## Instalação
 
@@ -46,7 +42,7 @@ quantilica sigtap sync -o ./data/sigtap
 | `quantilica sigtap list` | Lista as competências reais encontradas na listagem do FTP |
 | `quantilica sigtap check` | Compara o disco com o FTP por competência (AAAAMM) e versão, sem baixar |
 | `quantilica sigtap sync` | Baixa as competências pedidas. Padrão de saída: `/data/sigtap` |
-| `quantilica sigtap convert <entrada> <lake>` | Converte o acervo bruto para o lake Hive |
+| `quantilica sigtap convert -i <entrada> --lake <lake>` | Converte o acervo bruto para o lake Hive |
 
 ## Conjuntos
 
@@ -56,7 +52,7 @@ O ZIP de 2026-10 traz **41 tabelas** (`tb_*` e `rl_*`), todas com layout própri
 
 ## Particionamento no lake
 
-Cada tabela é um dataset (`tb_procedimento`, `tb_cid`, `rl_procedimento_incremento` e as demais), particionado por `competencia`. O `convert` mantém só a versão de maior `_v` de cada competência. O schema é explícito (coluna vazia nas primeiras linhas não vira `Null`). Só `vl_sh`, `vl_sa` e `vl_sp` são dinheiro (centavos divididos por 100); `vl_idade_*`, `vl_campos_irradiados` e `vl_percentual_*` são inteiros. Tabela sem `<tabela>_layout.txt` no ZIP não é convertida com o layout de outra: entra em `errors` com o nome da tabela e do ZIP.
+Cada tabela é um dataset (`tb_procedimento`, `tb_cid`, `rl_procedimento_incremento` e as demais), particionado por `ano` (`ano=AAAA/<tabela>.parquet`), com `competencia` e `mes` como colunas (tabelas sem linhas no ano não geram arquivo Parquet). O `convert` mantém só a versão de maior `_v` de cada competência. O schema é explícito (coluna vazia nas primeiras linhas não vira `Null`). Só `vl_sh`, `vl_sa` e `vl_sp` são dinheiro (centavos divididos por 100); `vl_percentual_sh`, `vl_percentual_sa` e `vl_percentual_sp` são decimais com duas casas implícitas (divididos por 100); `vl_idade_*` e `vl_campos_irradiados` são inteiros. Tabela sem `<tabela>_layout.txt` no ZIP nunca usa o layout de outra tabela: tenta o layout da mesma tabela na competência mais próxima do lote (validando a largura dos dados) e entra em `errors` se não houver layout compatível.
 
 ## Política de frescor
 
@@ -69,7 +65,7 @@ Cada tabela é um dataset (`tb_procedimento`, `tb_cid`, `rl_procedimento_increme
 
 ## Reconversão necessária
 
-Reconverta com `--force` `tb_procedimento`, `tb_cid` e `rl_procedimento_incremento`: campos como idades e percentuais eram divididos por 100 por engano. Reconverta também competências convertidas antes de `convert` manter só a versão mais recente.
+Reconverta com `--force` `tb_procedimento` e `tb_cid` (caso tenham sido gerados antes da correção em que idades e `vl_campos_irradiados` eram divididos por 100 por engano) e `rl_procedimento_incremento` (caso tenha sido gerado quando os percentuais eram lidos como inteiros sem divisão por 100). Reconverta também competências convertidas antes de `convert` manter só a versão mais recente.
 
 ## Saiba mais
 

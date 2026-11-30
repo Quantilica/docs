@@ -52,20 +52,20 @@ quantilica anac list
 
 ### Lacunas Históricas no RAB
 
-O histórico do **Registro Aeronáutico Brasileiro (RAB)** é turbulento. O catálogo gerencia inteligentemente esses formatos variáveis, listando `.json` e `.xls` em todo o histórico e `.csv` apenas a partir de 2024-09:
+O histórico do **Registro Aeronáutico Brasileiro (RAB)** é turbulento. O catálogo gerencia esses formatos variáveis no histórico mensal (`Historico_RAB`), listando `.csv` apenas a partir de 2024-09 e omitindo meses/extensões ausentes (`2019-05`, `2019-12`, `.json` em parte de 2022–2023 e `.xls` em `2023-11`), além do snapshot atual (`dados_aeronaves.{csv,json,xls}`):
 
 | Período | Extensão de Arquivo Disponível |
 |---|---|
 | **Antes de 2019-05** | Apenas `json` ou `xls` |
 | **2019-05** | 🔴 Arquivo inexistente nos servidores da ANAC |
-| **Até 2024-08** | Apenas `json` ou `xls` |
+| **2019-06 a 2024-08 (exceto 2019-12)** | Apenas `json` e/ou `xls` (`2019-12` sem arquivos no catálogo) |
 | **2024-09 em diante** | `.csv` padronizado e disponibilizado |
 
 ---
 
 ## A Macro `aerodromos`
 
-Ao invés de sincronizar bases soltas, o alias `aerodromos` resolve **14 subgrupos distintos** de infraestrutura aeroportuária brasileira. Todos tentam baixar prioritariamente CSV, caindo para JSON/XLS quando necessário. O nível de granularidade engloba:
+Ao invés de sincronizar bases soltas, o alias `aerodromos` resolve **14 subgrupos distintos** de infraestrutura aeroportuária brasileira. Cada subgrupo cataloga e baixa suas próprias extensões (CSV, JSON e/ou XLS, conforme disponibilidade na ANAC; ex.: `aero-caracteristicas` e `aero-pistas-taxi` têm apenas CSV). Na conversão para o lake, um formato é escolhido por arquivo (`aero-pistas-pouso` e `aero-posicoes-estacionamento` preferem JSON). O nível de granularidade engloba:
 
 - `aero-lista-publicos` (Lista oficial de aeródromos públicos)
 - `aero-caracteristicas` (Características físicas gerais)

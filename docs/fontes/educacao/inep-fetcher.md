@@ -10,9 +10,9 @@ O `inep-fetcher` baixa os microdados abertos do INEP, organizados em **34 grupos
 | | |
 |---|---|
 | **Fonte** | INEP, microdados abertos (`download.inep.gov.br`) |
-| **Formato** | ZIP no formato de origem |
+| **Formato** | ZIP, XLSX, CSV, XLS e RAR na origem (Parquet no lake com o extra `analysis`) |
 | **Grupos** | 34, listados por `quantilica inep list` |
-| **Escopo do pacote** | só baixa. Não extrai nem converte os arquivos |
+| **Escopo do pacote** | Baixa os dados brutos; com o extra `analysis` (`quantilica install inep --extra analysis`), extrai e converte para o lake Hive em Parquet (`convert` / `pipeline`) |
 
 !!! warning "Pegadinhas da fonte"
 
@@ -25,9 +25,11 @@ O `inep-fetcher` baixa os microdados abertos do INEP, organizados em **34 grupos
 ```bash
 # Via CLI unificada (recomendado)
 quantilica install inep
+quantilica install inep --extra analysis   # inclui conversão para Parquet no lake
 
 # Ou como biblioteca no seu projeto
 uv add inep-fetcher --index https://index.quantilica.com/simple/
+uv add 'inep-fetcher[analysis]' --index https://index.quantilica.com/simple/
 ```
 
 **Requisitos:** Python 3.12+
@@ -50,7 +52,9 @@ quantilica inep sync enem --dry-run -o ./data/inep
 |---|---|
 | `quantilica inep list` | Lista os grupos e as partições disponíveis (ID, partição, extensão e URL) |
 | `quantilica inep check` | Compara o disco com o remoto e mostra o plano, sem baixar. `--json` imprime o plano e `--out` o grava |
-| `quantilica inep sync` | Baixa os grupos pedidos (padrão: todos). `--workers` (padrão 4), `--dry-run`, `--force` e `--from-plan` |
+| `quantilica inep sync` | Baixa os grupos pedidos (padrão: todos; saída padrão `/data/inep`). `--workers` (padrão 4), `--dry-run`, `--force` e `--from-plan` |
+| `quantilica inep convert -i <entrada> --lake <lake>` | Extrai e converte arquivos brutos para o lake Hive em Parquet (requer extra `analysis`). Aceita `--dataset` e `--force` |
+| `quantilica inep pipeline` | Executa `sync` e `convert` em sequência (requer extra `analysis`). Aceita `-o`/`--output`, `--lake`, `--workers` e `--dry-run` |
 
 O fluxo incremental recomendado é gerar o plano e baixar só o que mudou:
 

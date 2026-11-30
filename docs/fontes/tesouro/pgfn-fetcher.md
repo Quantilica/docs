@@ -14,10 +14,6 @@ O `pgfn-fetcher` baixa os arquivos trimestrais de dívida ativa da União public
 | **Organização** | 3 grupos: `sida`, `previdenciario` e `fgts`, um arquivo por trimestre desde 2020 |
 | **Escopo do pacote** | download e conversão para Parquet. A carga em banco não faz parte dele |
 
-!!! note "Pacote ainda não publicado"
-
-    O pacote está na branch `feat/r1` e ainda não tem release no índice. Os comandos abaixo valem a partir da primeira publicação.
-
 ## Instalação
 
 ```bash
@@ -45,14 +41,14 @@ quantilica pgfn sync sida -o ./data/pgfn
 | `quantilica pgfn list` | Lista os arquivos dos grupos, a partir da listagem real de cada trimestre |
 | `quantilica pgfn check` | Compara o disco com o remoto, sem baixar |
 | `quantilica pgfn sync` | Baixa os grupos pedidos. Padrão de saída: `/data/pgfn` |
-| `quantilica pgfn convert <entrada> <lake>` | Converte o acervo bruto para o lake Hive |
+| `quantilica pgfn convert` | Converte o acervo bruto para o lake Hive (`-i/--input`, padrão `/data/pgfn`; `--lake`/`-o`/`--output`, padrão `QUANTILICA_LAKE_DIR`) |
 
 ## Conjuntos
 
 | Grupo | O que é | Encoding |
 |---|---|---|
 | `sida` | Dívida ativa não previdenciária (SIDA) | cp1252 |
-| `previdenciario` | Dívida ativa previdenciária | UTF-8 |
+| `previdenciario` | Dívida ativa previdenciária | cp1252 |
 | `fgts` | Dívida ativa do FGTS | cp1252 |
 
 Aliases: `padrao`, `nao_previdenciario`, `dau` e `tributaria` apontam para `sida`; `prev`, para `previdenciario`. São 3 conjuntos, todos baixados e convertidos (não há conjuntos apenas listados).
@@ -61,9 +57,9 @@ O catálogo é dirigido pela listagem real de cada trimestre: os nomes dos arqui
 
 ## Particionamento no lake
 
-Os três datasets são particionados por `ano` e `trimestre`. Cada membro do ZIP é uma origem própria (`composite_file_key`, chave `zip__membro`) e é lido em streaming, sem carregar o membro inteiro em memória. A decodificação é estrita (sem `errors="replace"`): byte inválido vira erro contado. Colunas são lidas como texto, para que o CNPJ com zero à esquerda não vire inteiro. Período não inferido do nome do arquivo é erro, não mais `2020-T1`.
+Os três datasets são particionados por `ano` e `trimestre`. Cada membro do ZIP é uma origem própria (`composite_file_key`, chave `zip__membro`) e é lido em streaming, sem carregar o membro inteiro em memória. A decodificação não usa `errors="replace"` (sem `U+FFFD`): os três datasets usam `cp1252` com o tratador `quantilica_c1` (bytes indefinidos do `cp1252` são preservados como controles C1); para outros encodings, usa `strict` e byte inválido vira erro contado. Colunas são lidas como texto, para que o CNPJ com zero à esquerda não vire inteiro. Período não inferido do nome do arquivo é erro, não mais `2020-T1`.
 
-Em `sida` 2026-T3 o `CPF_CNPJ` vem formatado (`84.461.748/0001-81`); o `cnpj_basico` extrai os 14 dígitos.
+Em `sida` 2026-T3 o `CPF_CNPJ` vem formatado (`84.461.748/0001-81`); o `cnpj_basico` remove a pontuação para validar os 14 dígitos e extrai os 8 primeiros (raiz).
 
 ## Política de frescor
 
@@ -76,7 +72,7 @@ Em `sida` 2026-T3 o `CPF_CNPJ` vem formatado (`84.461.748/0001-81`); o `cnpj_bas
 
 ## Reconversão necessária
 
-Reconverta com `--force` o que já estiver no lake: antes da correção, só o primeiro membro de cada ZIP chegava ao lake (num teste com 3 membros e 6 linhas, o lake recebia 2). Reconverta também `sida` 2026-T3 e qualquer trimestre com CNPJ formatado, para recuperar o `cnpj_basico`.
+Para lakes anteriores à chave por membro (ou em `previdenciario` 2026-T3 gerado antes da correção da colisão entre `PREV_-1` e `PREV_1`), apague os Parquets antigos da partição antes de reconverter (`--force` sozinho mantém o arquivo da chave antiga ao lado dos novos e duplica linhas). Para `sida` 2026-T3 e trimestres com CNPJ formatado (mesma chave), reconverta com `--force` para recuperar o `cnpj_basico`.
 
 ## Saiba mais
 

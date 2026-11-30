@@ -10,13 +10,9 @@ O `capes-fetcher` coleta os dados abertos da CAPES (pós-graduação stricto sen
 | | |
 |---|---|
 | **Fonte** | CAPES, portal de dados abertos (CKAN) |
-| **Formato** | CSV (XLSX, RDF e TTL nunca são baixados: o XLSX duplica o CSV) |
-| **Organização** | 11 grupos, 89 pacotes catalogados e 3 macro-aliases |
+| **Formato** | CSV e ZIP (XLSX, RDF e TTL nunca são baixados: o XLSX duplica o CSV) |
+| **Organização** | 11 grupos, 88 pacotes catalogados e 3 macro-aliases |
 | **Escopo do pacote** | download e conversão para Parquet. A carga em banco não faz parte dele |
-
-!!! note "Pacote ainda não publicado"
-
-    O pacote está na branch `feat/r1` e ainda não tem release no índice. Os comandos abaixo valem a partir da primeira publicação.
 
 !!! warning "Servidor lento"
 
@@ -51,11 +47,11 @@ quantilica capes sync teses -o ./data/capes
 | `quantilica capes discover [--json] [--fail-on-change]` | Consulta o `package_list` do CKAN e aponta pacotes novos (era nova de um tema) ou removidos. Resposta vazia vira erro, nunca "tudo removido" |
 | `quantilica capes check` | Compara o disco com o remoto, sem baixar |
 | `quantilica capes sync` | Baixa os grupos pedidos, um recurso por ano. Padrão de saída: `/data/capes` |
-| `quantilica capes convert <entrada> <lake>` | Converte o acervo bruto para o lake Hive |
+| `quantilica capes convert -i <entrada> --lake <lake>` | Converte o acervo bruto para o lake Hive |
 
 ## Conjuntos: R1 e listados
 
-O CKAN publicava 89 pacotes em 2026-11-03, fatias por era de 26 temas. O catálogo cobre os 89.
+O CKAN publicava 88 pacotes em 2026-11-28, fatias por era de 27 temas. O catálogo cobre os 88.
 
 | Grupo | Temas | Pacotes | R1 (baixa) | Listado |
 |---|---:|---:|---:|---:|
@@ -65,17 +61,17 @@ O CKAN publicava 89 pacotes em 2026-11-03, fatias por era de 26 temas. O catálo
 | pessoas | 2 | 8 | 0 | 8 |
 | producao | 3 | 16 | 0 | 16 |
 | projetos | 3 | 11 | 0 | 11 |
-| bolsas | 5 | 17 | 0 | 17 |
+| bolsas | 6 | 17 | 0 | 17 |
 | formacao-professores | 4 | 8 | 0 | 8 |
-| fomento | 3 | 9 | 0 | 9 |
+| fomento | 3 | 7 | 0 | 7 |
 | periodicos | 1 | 5 | 0 | 5 |
-| gestao | 2 | 5 | 0 | 5 |
+| gestao | 2 | 6 | 0 | 6 |
 
-`list` e `sync` operam só nos **10 pacotes R1** (teses, programas, cursos). Os outros 79 ficam listados. Macro-aliases: `pos-graduacao`, `bolsas-e-fomento` e `institucional`.
+`list` e `sync` operam só nos **10 pacotes R1** (teses, programas, cursos). Os outros 78 ficam listados. Macro-aliases: `pos-graduacao`, `bolsas-e-fomento` e `institucional`.
 
 ## Particionamento no lake
 
-O lake converte os 3 conjuntos R1 (`teses`, `programas`, `cursos`), particionados por `ano`. O ano vem de cada linha (`ano_base`), então um CSV com vários anos gera uma partição por ano. Linha sem ano válido vai para `ano=__HIVE_DEFAULT_PARTITION__`, com aviso de contagem. Sem `ano_base`, só um ano único declarado no nome do arquivo é aceito; caso contrário o arquivo vira erro.
+O lake converte os 3 conjuntos R1 (`teses`, `programas`, `cursos`), particionados por `ano`. O ano vem de cada linha (`ano_base` em `teses`, `an_base` em `programas` e `cursos`), então um CSV com vários anos gera uma partição por ano. Linha sem ano válido vai para `ano=__HIVE_DEFAULT_PARTITION__`, com aviso de contagem. Sem coluna de ano-base (`ano_base` ou `an_base`), só um ano único declarado no nome do arquivo é aceito; caso contrário o arquivo vira erro.
 
 Cada membro de ZIP é uma origem própria (`composite_file_key`), a leitura é em streaming e as colunas são lidas como texto.
 
@@ -87,11 +83,11 @@ Cada membro de ZIP é uma origem própria (`composite_file_key`), a leitura é e
 
 - O catálogo web de teses (`catalogodeteses.capes.gov.br`, POST, 20 por página) fica fora do fetcher: não serve para coleta em massa.
 - O `discover` consulta só o `package_list`, por causa da lentidão do servidor.
-- 79 pacotes estão apenas catalogados, sem download.
+- 78 pacotes estão apenas catalogados, sem download.
 
 ## Reconversão necessária
 
-Se o lake tiver `teses`, `programas` ou `cursos` convertidos por versão anterior, vale reconverter com `--force`: antes o ano da partição era o da primeira linha do arquivo, e linhas sem ano recebiam `2024` em silêncio.
+Se o lake tiver `teses`, `programas` ou `cursos` convertidos por versão anterior, apague `capes/teses`, `capes/programas` e `capes/cursos` do lake e reconverta (apenas `--force` não basta, pois a conversão só remove arquivos antigos dentro da partição gravada e deixaria partições antigas como `ano=2024` ao lado das novas).
 
 ## Saiba mais
 

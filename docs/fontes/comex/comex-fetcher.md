@@ -11,11 +11,11 @@ Dados de importação e exportação brasileira extraídos do Siscomex (Sistema 
 
 !!! warning "Pegadinhas da fonte oficial"
 
-    - **Arquivos em escala de GB.** Cada arquivo anual de transações (NCM 4-dígitos) atinge facilmente múltiplos gigabytes. Utilize `polars.scan_csv` (avaliação lazy) ou os converta para `.parquet`; um mero `pd.read_csv` causará Out Of Memory (OOM).
-    - **SSL frequentemente quebrado.** O servidor do Siscomex e do MDIC possui a fama de deixar a cadeia de certificados incompleta em curtas janelas de tempo. A CLI possui um fallback não-verificado (unverified context) configurável para não quebrar pipelines noturnos.
+    - **Arquivos em escala de GB.** Cada arquivo anual de transações (NCM 8 dígitos, ou SH4 4 dígitos nos arquivos municipais) atinge facilmente múltiplos gigabytes. Utilize `polars.scan_csv` (avaliação lazy) ou os converta para `.parquet`; um mero `pd.read_csv` causará Out Of Memory (OOM).
+    - **SSL frequentemente quebrado.** O servidor do Siscomex e do MDIC possui a fama de deixar a cadeia de certificados incompleta em curtas janelas de tempo. É possível desativar a verificação TLS pela variável de ambiente `QUANTILICA_SSL_VERIFY=0` (sem fallback automático nem flag na CLI).
     - **Schema NCM vs NBM.** A classificação NCM cobre as transações de 1997 em diante; a NBM cobre o buraco negro de 1989 a 1996 e possui colunas diferentes. Não os concatene de olhos fechados.
-    - **A matrix dimensional.** Os arquivos principais trazem apenas IDs numéricos (País=23, UF=1). O real valor analítico só surge quando você faz JOIN com as 20 tabelas auxiliares (países, municípios, vias de transporte), baixadas no grupo `auxiliary`.
-    - **Idempotência é temporal.** Como não há API moderna fornecendo Hashes, o fetcher usa requisições `HEAD` para validar o cabeçalho `Last-Modified` do servidor FTP/HTTP. Se o MDIC corrigir uma linha do passado, ele baixará novamente o arquivo modificado de forma indetectável para você.
+    - **A matriz dimensional.** Os arquivos principais trazem códigos numéricos e siglas de UF (ex.: `CO_PAIS=105`, `SG_UF_NCM=SP`), preservados como texto no lake. O real valor analítico só surge quando você faz JOIN com as 20 tabelas auxiliares (países, municípios, vias de transporte), baixadas no grupo `auxiliary`.
+    - **Idempotência é temporal.** Como não há API moderna fornecendo Hashes, o fetcher usa requisições `HEAD` para validar o cabeçalho `Last-Modified` do servidor HTTP. Se o MDIC corrigir uma linha do passado, ele baixará novamente o arquivo modificado de forma indetectável para você.
     - **`206` no lugar do arquivo.** O host atual (`balanca.mdic.gov.br`) responde `206` com o código-fonte PHP do Joomla quando o arquivo pedido não existe (ano fora da faixa ou ainda não publicado), em vez de `404`. O `sync` valida a primeira linha do CSV/JSON antes de gravar o arquivo e o `convert` confere de novo antes de escrever Parquet: a página de erro vira erro contado, nunca dado.
     - **NCM vigente sem validador de frescor.** O JSON do Portal Único não envia `Last-Modified` nem `ETag`, então o nome carimba a data do download e o `sync` deduplica por `sha256` — sem isso, cada dia nasceria uma "nova versão" do mesmo conteúdo.
 
@@ -119,7 +119,7 @@ df_ncm = pl.read_csv(
 # 2. Registra todos os anos de exportação no motor Lazy
 # (O Polars não lê os GBs agora, apenas examina o schema)
 df_export = pl.scan_csv(
-    "data/exp-mun/*.csv",
+    "data/exp/*.csv",
     separator=";",
     encoding="latin-1"
 )

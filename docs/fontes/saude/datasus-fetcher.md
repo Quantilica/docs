@@ -11,10 +11,10 @@ Dados de vigilância de saúde brasileira do DATASUS (Departamento de Dados de S
 
 !!! warning "Pegadinhas da fonte oficial"
 
-    - **`.dbc` não é `.dbf`.** É um formato proprietário compactado do DATASUS. Para abrir em Python, use `pyreaddbc` ou converta em massa com os pipelines da Quantilica.
+    - **`.dbc` não é `.dbf`.** É um formato proprietário compactado do DATASUS. Para abrir em Python, use `datasus_fetcher.decompress_dbc()` (extensão nativa em Rust) ou `datasus_fetcher.read_dbc()` (com o extra `analysis`), ou converta em massa para o lake com `quantilica datasus convert`.
     - **Nome de arquivo carrega significado.** `RDSP2001.dbc` = AIH Reduzido, SP, 2020, mês 01. O fetcher parseia isso para filtrar antes de baixar — não tente regex manual.
     - **FTP cai. Muito.** O servidor `ftp.datasus.gov.br` tem janelas de instabilidade quase diárias, especialmente em horário comercial. A CLI fará retries automáticos silenciosos.
-    - **Volume é colossal.** Baixar tudo são mais de 400 GB e centenas de milhares de arquivos (o catálogo lista mais de 184 mil). Sempre filtre por `--start`/`--end` e/ou `--regions` no primeiro recorte.
+    - **Volume é colossal.** Baixar tudo soma centenas de gigabytes e mais de 150 mil arquivos distribuídos em 113 datasets. Sempre filtre por `--start`/`--end` e/ou `--regions` no primeiro recorte.
     - **Atualizações retroativas acontecem.** O DATASUS republica arquivos antigos quando há correção. Os arquivos antigos ficam com a data da fonte no próprio nome (`@AAAAMMDD`), e `quantilica datasus archive --archive-data-dir <dir>` move os que deixaram de ser os mais recentes para `<dir>`.
     - **Dicionário de dados está em PDFs.** Sem os manuais baixados via `--docs`, códigos numéricos como `RACACOR=4` são opacos e intraduzíveis.
 
@@ -23,9 +23,12 @@ Dados de vigilância de saúde brasileira do DATASUS (Departamento de Dados de S
 ```bash
 # Via CLI unificada (recomendado)
 quantilica install datasus
+# Com o extra de análise (convert, pipeline, read_dbc)
+quantilica install datasus --extra analysis
 
 # Ou como biblioteca no seu projeto
 uv add datasus-fetcher --index https://index.quantilica.com/simple/
+uv add 'datasus-fetcher[analysis]' --index https://index.quantilica.com/simple/
 ```
 
 **Requisitos:** Python 3.12+
@@ -73,7 +76,7 @@ quantilica datasus sync --system sim --start 2022 -o ./data
 Passar um sistema como argumento posicional, onde se espera um dataset, encerra com erro de uso (código 2) antes de qualquer conexão.
 
 !!! note "Arquivos grandes e o SIA"
-    `read_dbc` e `convert` leem o `.dbf` em pedaços de 32 MiB e tipam cada pedaço antes de juntá-los. Num `.dbc` de 166 MB do SIA-PA (4,7 milhões de linhas, 62 colunas), o pico de memória foi de 18,8 GB para 4,7 GB, com o mesmo resultado. Os arquivos do SIA têm campos numéricos com lixo que o `fastdbf` recusa; nesses, cada pedaço cai para o `dbfread`, mais lento (cerca de 3,5 s por pedaço), e o arquivo acima levou cerca de 4,5 min. Evite `--workers` alto na conversão de SIA grande.
+    `read_dbc` e `convert` leem o `.dbf` em pedaços de 32 MiB e tipam cada pedaço antes de juntá-los. Num `.dbc` de 166 MB do SIA-PA (4,7 milhões de linhas, 62 colunas), o pico de memória foi de 18,8 GB para 4,7 GB, com o mesmo resultado. Os arquivos do SIA têm campos numéricos com lixo que o `fastdbf` recusa; nesses, cada pedaço cai para o `dbfread`, mais lento (cerca de 3,5 s por pedaço), e o arquivo acima levou cerca de 4,5 min. O subcomando `convert` processa os arquivos em sequência (sem opção `--workers`); na API Python (`convert_directory(..., workers=...)`) ou em `sync --convert --threads`, evite paralelismo alto na conversão de SIA grande.
 
 ---
 
@@ -81,31 +84,31 @@ Passar um sistema como argumento posicional, onde se espera um dataset, encerra 
 
 O DATASUS pulveriza os dados. Por exemplo, o SIM (Mortalidade) cria um arquivo separado por estado por ano. Se você baixar 20 anos para 27 UFs, terá 540 arquivos. Tentar concatenar tudo no Pandas consumirá gigabytes de RAM desnecessariamente.
 
-Assumindo que você já converteu os `.dbc` originais para `.parquet`, eis a forma idiomática de processar centenas de arquivos com o `Polars`:
+Assumindo que você já converteu os `.dbc` originais para o lake Parquet (por exemplo, com `quantilica datasus convert -i ./data --lake ./lake`), eis a forma idiomática de processar centenas de arquivos com o `Polars`:
 
 ```python
 import polars as pl
 import plotly.express as px
 
-# 1. Cria um LazyFrame apontando para o diretório inteiro do SIM
+# 1. Cria um LazyFrame apontando para o diretório inteiro do SIM no lake
 # A leitura só ocorre de fato quando chamamos o .collect() no final
-df_sim = pl.scan_parquet("data/sim-do-cid10/**/*.parquet")
+df_sim = pl.scan_parquet("lake/datasus/sim-do-cid10/**/*.parquet")
 
 # 2. Descobrir a evolução das mortes por doenças isquêmicas do coração (I20-I25)
 tendencia_mortalidade = (
     df_sim
     # Filtra direto no disco, economizando GBs de memória!
-    .filter(pl.col("CAUSABAS").str.starts_with("I2"))
-    # Agrega por ano e unidade federativa
-    .group_by(["DTOBITO_ANO", "SIGLA_UF"])
-    .agg(pl.len().alias("Total_Obitos"))
+    .filter(pl.col("causabas").str.starts_with("I2"))
+    # Agrega pela partição anual do lake e pela coluna de UF
+    .group_by(["ano", "uf"])
+    .agg(pl.len().alias("total_obitos"))
     .collect()
 )
 
 # 3. Agora o dataset está pequeno e pronto para visualização
 fig = px.line(
     tendencia_mortalidade.to_pandas(),
-    x="DTOBITO_ANO", y="Total_Obitos", color="SIGLA_UF"
+    x="ano", y="total_obitos", color="uf"
 )
 fig.show()
 ```
