@@ -1,0 +1,650 @@
+/**
+ * Quantilica Design System (QDS v2) — Ponte para ProperDocs + Material
+ *
+ * Mapeia os tokens semânticos de `styles/qds/tokens.css` (copiado de
+ * `branding/qds/tokens.css`) para as variáveis e componentes do tema Material.
+ * Sem Bootstrap, sem hex literal e sem sombra em repouso.
+ */
+
+/* ---------- 1. Mapeamento de variáveis do Material ---------- */
+:root,
+[data-md-color-scheme="default"],
+[data-md-color-scheme="slate"] {
+    --md-text-font: var(--q-font-ui);
+    --md-code-font: var(--q-font-data);
+
+    --md-default-bg-color: var(--q-color-bg);
+    --md-default-bg-color--light: color-mix(in srgb, var(--q-color-bg) 82%, transparent);
+    --md-default-bg-color--lighter: color-mix(in srgb, var(--q-color-bg) 54%, transparent);
+    --md-default-bg-color--lightest: color-mix(in srgb, var(--q-color-bg) 7%, transparent);
+
+    --md-default-fg-color: var(--q-color-text);
+    --md-default-fg-color--light: var(--q-color-text-muted);
+    --md-default-fg-color--lighter: var(--q-color-text-subtle);
+    --md-default-fg-color--lightest: var(--q-color-border);
+
+    --md-primary-fg-color: var(--q-color-accent);
+    --md-primary-fg-color--light: var(--q-color-accent-hover);
+    --md-primary-fg-color--dark: var(--q-color-accent-hover);
+    --md-primary-bg-color: var(--q-color-accent-contrast);
+    --md-primary-bg-color--light: color-mix(in srgb, var(--q-color-accent-contrast) 75%, transparent);
+
+    --md-accent-fg-color: var(--q-color-accent-hover);
+    --md-accent-fg-color--transparent: var(--q-color-accent-subtle);
+    --md-accent-bg-color: var(--q-color-accent-contrast);
+    --md-accent-bg-color--light: color-mix(in srgb, var(--q-color-accent-contrast) 75%, transparent);
+
+    --md-typeset-color: var(--q-color-text);
+    --md-typeset-a-color: var(--q-color-link);
+    --md-typeset-mark-color: var(--q-color-brand-soft);
+    --md-typeset-table-color: var(--q-color-border);
+    --md-typeset-table-color--light: var(--q-color-surface-sunken);
+    --md-typeset-kbd-color: var(--q-color-surface-sunken);
+    --md-typeset-kbd-accent-color: var(--q-color-surface);
+    --md-typeset-kbd-border-color: var(--q-color-border-strong);
+
+    --md-code-bg-color: var(--q-color-surface-sunken);
+    --md-code-fg-color: var(--q-color-code-inline);
+
+    --md-admonition-bg-color: var(--q-color-surface-sunken);
+    --md-admonition-fg-color: var(--q-color-text);
+
+    --md-footer-bg-color: var(--q-color-surface-sunken);
+    --md-footer-bg-color--dark: var(--q-color-surface-sunken);
+    --md-footer-fg-color: var(--q-color-text-muted);
+    --md-footer-fg-color--light: var(--q-color-text-muted);
+    --md-footer-fg-color--lighter: var(--q-color-text-subtle);
+
+    /* Sem sombras em repouso; elevação só em overlays (busca/modal) */
+    --md-shadow-z1: none;
+    --md-shadow-z2: var(--q-shadow-md);
+    --md-shadow-z3: var(--q-shadow-lg);
+}
+
+/* ---------- 2. Base e detalhes da marca ---------- */
+:root {
+    accent-color: var(--q-color-accent);
+    scrollbar-color: var(--q-color-scrollbar) transparent;
+}
+
+body {
+    font-family: var(--q-font-ui);
+    color: var(--q-color-text);
+    background-color: var(--q-color-bg);
+}
+
+::selection {
+    background-color: var(--q-color-selection-bg);
+    color: var(--q-color-selection-text);
+}
+
+input,
+textarea {
+    caret-color: var(--q-color-accent);
+}
+
+:is(a, button, summary, [tabindex], [role="button"]):focus-visible {
+    outline: 2px solid var(--q-color-focus);
+    outline-offset: 2px;
+}
+
+/* ---------- 3. Cabeçalho, abas e busca ---------- */
+.md-header {
+    background-color: var(--q-color-bg);
+    color: var(--q-color-text);
+    border-top: 3px solid var(--q-color-brand);
+    border-bottom: var(--q-border-width) solid var(--q-color-border);
+    box-shadow: none;
+}
+
+.md-header--shadow {
+    box-shadow: none;
+}
+
+.md-header__title {
+    font-family: var(--q-font-title);
+    font-weight: var(--q-weight-display);
+    letter-spacing: var(--q-tracking-tight);
+    color: var(--q-color-text);
+}
+
+.md-header__button,
+.md-source,
+.md-source__repository {
+    color: var(--q-color-text);
+}
+
+.md-header__button:hover,
+.md-source:hover {
+    color: var(--q-color-link);
+}
+
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.md-tabs {
+    background-color: var(--q-color-bg);
+    color: var(--q-color-text-muted);
+    border-bottom: var(--q-border-width) solid var(--q-color-border);
+}
+
+.md-tabs__link {
+    color: var(--q-color-text-muted);
+    font-weight: var(--q-weight-medium);
+    opacity: 1;
+}
+
+.md-tabs__link:hover,
+.md-tabs__link:focus-visible {
+    color: var(--q-color-link);
+}
+
+.md-tabs__item--active .md-tabs__link {
+    color: var(--q-color-link);
+    font-weight: var(--q-weight-bold);
+}
+
+/* Campo de busca sobre fundo claro/escuro do cabeçalho */
+@media screen and (min-width: 60em) {
+    .md-search__form {
+        background-color: var(--q-color-surface);
+        border: var(--q-border-width) solid var(--q-color-border);
+        border-radius: var(--q-radius-sm);
+        color: var(--q-color-text);
+    }
+
+    .md-search__form:hover {
+        background-color: var(--q-color-surface);
+        border-color: var(--q-color-border-strong);
+    }
+
+    .md-search__input {
+        color: var(--q-color-text);
+    }
+
+    .md-search__input::placeholder,
+    .md-search__icon {
+        color: var(--q-color-text-muted);
+    }
+}
+
+[data-md-toggle="search"]:checked ~ .md-header .md-search__form {
+    background-color: var(--q-color-surface);
+    color: var(--q-color-text);
+    border-color: var(--q-color-focus);
+    box-shadow: none;
+}
+
+.md-search__output {
+    border: var(--q-border-width) solid var(--q-color-border);
+    box-shadow: var(--q-shadow-lg);
+}
+
+.md-search-result__meta {
+    background-color: var(--q-color-surface-sunken);
+    color: var(--q-color-text-muted);
+}
+
+/* ---------- 4. Barra lateral e sumário ---------- */
+.md-nav__title {
+    color: var(--q-color-text);
+    font-weight: var(--q-weight-bold);
+}
+
+.md-nav__link {
+    color: var(--q-color-text-muted);
+}
+
+.md-nav__link:hover,
+.md-nav__link:focus-visible {
+    color: var(--q-color-link);
+}
+
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+    color: var(--q-color-link);
+    font-weight: var(--q-weight-bold);
+}
+
+.md-nav--secondary .md-nav__title {
+    color: var(--q-color-text-muted);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: var(--q-tracking-wide);
+}
+
+/* ---------- 5. Tipografia, links e prosa (.md-typeset) ---------- */
+.md-typeset h1 {
+    font-family: var(--q-font-title);
+    font-weight: var(--q-weight-display);
+    letter-spacing: var(--q-tracking-tight);
+    color: var(--q-color-text);
+    line-height: var(--q-leading-tight);
+}
+
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4 {
+    font-family: var(--q-font-title);
+    font-weight: var(--q-weight-bold);
+    letter-spacing: var(--q-tracking-tight);
+    color: var(--q-color-text);
+}
+
+.md-typeset a {
+    color: var(--q-color-link);
+    text-decoration-color: var(--q-color-link-underline);
+    text-underline-offset: 0.2em;
+}
+
+.md-typeset a:hover,
+.md-typeset a:focus-visible {
+    color: var(--q-color-link-hover);
+    text-decoration-color: currentColor;
+}
+
+.md-typeset mark {
+    background-color: var(--q-color-brand-soft);
+    color: inherit;
+    border-radius: var(--q-radius-sm);
+    padding: 0 0.15em;
+}
+
+.md-typeset ul > li::marker {
+    color: var(--q-color-brand);
+}
+
+.md-typeset ol > li::marker {
+    color: var(--q-color-brand-text);
+    font-weight: var(--q-weight-bold);
+}
+
+.md-typeset blockquote {
+    border-left: 3px solid var(--q-color-brand);
+    color: var(--q-color-text-muted);
+    padding-left: var(--q-space-4);
+}
+
+.md-typeset hr {
+    border-bottom: var(--q-border-width) solid var(--q-color-border);
+}
+
+.md-typeset :is(h1, h2, h3, h4, [id]):target {
+    scroll-margin-top: 4.5rem;
+}
+
+/* ---------- 6. Código em linha e blocos <pre> ---------- */
+.md-typeset code:not(pre code) {
+    background-color: var(--q-color-surface-sunken);
+    color: var(--q-color-code-inline);
+    border: var(--q-border-width) solid var(--q-color-border);
+    border-radius: var(--q-radius-sm);
+    font-family: var(--q-font-data);
+    font-size: max(0.85em, 0.6rem);
+    padding: 0.1em 0.35em;
+}
+
+.md-typeset a > code {
+    color: var(--q-color-link);
+}
+
+/* Blocos de código: fundo escuro (--q-night-975) consistente nos dois temas */
+.md-typeset .highlight,
+.md-typeset pre {
+    --md-code-bg-color: var(--q-color-code-bg);
+    --md-code-fg-color: var(--q-color-code-text);
+    --md-code-hl-color: var(--q-color-accent-subtle);
+    --md-code-hl-color--light: color-mix(in srgb, var(--q-teal-300) 14%, transparent);
+    --md-code-hl-comment-color: var(--q-night-300);
+    --md-code-hl-punctuation-color: var(--q-night-200);
+    --md-code-hl-operator-color: var(--q-teal-200);
+    --md-code-hl-keyword-color: var(--q-teal-300);
+    --md-code-hl-function-color: var(--q-tabby-300);
+    --md-code-hl-string-color: var(--q-paper-300);
+    --md-code-hl-number-color: var(--q-tabby-200);
+    --md-code-hl-constant-color: var(--q-teal-200);
+    --md-code-hl-special-color: var(--q-red-400);
+    --md-code-hl-name-color: var(--q-paper-100);
+    --md-code-hl-generic-color: var(--q-night-200);
+    --md-code-hl-variable-color: var(--q-paper-200);
+}
+
+.md-typeset pre > code {
+    background-color: var(--q-color-code-bg);
+    color: var(--q-color-code-text);
+    border: var(--q-border-width) solid var(--q-color-border);
+    border-radius: var(--q-radius-md);
+    font-family: var(--q-font-data);
+    scrollbar-width: thin;
+}
+
+.md-typeset .highlighttable {
+    border-radius: var(--q-radius-md);
+}
+
+.md-clipboard {
+    color: var(--q-night-300);
+}
+
+.md-clipboard:hover,
+.md-clipboard:focus-visible {
+    color: var(--q-paper-50);
+}
+
+/* ---------- 7. Botões (.md-button) ---------- */
+.md-typeset .md-button {
+    background-color: transparent;
+    border: var(--q-border-width) solid var(--q-color-border-strong);
+    border-radius: var(--q-radius-sm);
+    color: var(--q-color-text);
+    font-weight: var(--q-weight-medium);
+    margin: 0.2rem 0.3rem 0.2rem 0;
+    text-decoration: none;
+    transition: background-color var(--q-duration-fast) var(--q-ease-standard),
+                border-color var(--q-duration-fast) var(--q-ease-standard),
+                color var(--q-duration-fast) var(--q-ease-standard);
+}
+
+.md-typeset .md-button:hover,
+.md-typeset .md-button:focus-visible {
+    background-color: var(--q-color-surface-hover);
+    border-color: var(--q-color-border-strong);
+    color: var(--q-color-text);
+}
+
+.md-typeset .md-button--primary {
+    background-color: var(--q-color-accent);
+    border-color: var(--q-color-accent);
+    color: var(--q-color-accent-contrast);
+    font-weight: var(--q-weight-bold);
+}
+
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus-visible {
+    background-color: var(--q-color-accent-hover);
+    border-color: var(--q-color-accent-hover);
+    color: var(--q-color-accent-contrast);
+}
+
+@media (max-width: 768px) {
+    .md-typeset .md-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+    }
+}
+
+/* ---------- 8. Tabelas (padrão .q-table) ---------- */
+.md-typeset table:not([class]) {
+    background-color: var(--q-color-surface);
+    border: var(--q-border-width) solid var(--q-color-border);
+    border-radius: var(--q-radius-md);
+    box-shadow: none;
+}
+
+.md-typeset table:not([class]) th {
+    background-color: var(--q-color-surface-sunken);
+    color: var(--q-color-text-muted);
+    font-weight: var(--q-weight-bold);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: var(--q-tracking-wide);
+    border-bottom: 2px solid var(--q-color-brand);
+}
+
+.md-typeset table:not([class]) thead:not(:has(th:not(:empty))) {
+    display: none;
+}
+
+.md-typeset table:not([class]) td {
+    border-top: var(--q-border-width) solid var(--q-color-border);
+    font-variant-numeric: tabular-nums;
+}
+
+.md-typeset table:not([class]) thead:not(:has(th:not(:empty))) + tbody tr:first-child td {
+    border-top: none;
+}
+
+/* ---------- 9. Callouts / Admonitions e Abas ---------- */
+.md-typeset .admonition,
+.md-typeset details,
+.md-typeset .admonition:is(.note, .abstract, .info, .tip, .hint, .success, .warning, .caution, .attention, .danger, .error, .failure),
+.md-typeset details:is(.note, .abstract, .info, .tip, .hint, .success, .warning, .caution, .attention, .danger, .error, .failure) {
+    background-color: var(--q-color-surface-sunken);
+    border: var(--q-border-width) solid var(--q-color-border);
+    border-left: 3px solid var(--q-color-brand);
+    border-radius: var(--q-radius-md);
+    box-shadow: none;
+    color: var(--q-color-text);
+}
+
+.md-typeset .admonition:focus-within,
+.md-typeset details:focus-within {
+    box-shadow: none;
+    outline: 2px solid var(--q-color-focus);
+    outline-offset: 2px;
+}
+
+.md-typeset .admonition > .admonition-title,
+.md-typeset details > summary,
+.md-typeset :is(.admonition, details):is(.note, .abstract, .info, .tip, .hint, .success, .warning, .caution, .attention, .danger, .error, .failure) > :is(.admonition-title, summary) {
+    background-color: transparent;
+    color: var(--q-color-text);
+    border-bottom: var(--q-border-width) solid var(--q-color-border);
+}
+
+.md-typeset .admonition > .admonition-title::before,
+.md-typeset details > summary::before,
+.md-typeset :is(.admonition, details):is(.note, .abstract) > :is(.admonition-title, summary)::before {
+    background-color: var(--q-color-brand-text);
+}
+
+.md-typeset :is(.admonition, details):is(.warning, .caution, .attention) {
+    background-color: var(--q-color-warm-subtle);
+    border-color: var(--q-color-border);
+    border-left-color: var(--q-color-warning);
+}
+
+.md-typeset :is(.admonition, details):is(.warning, .caution, .attention) > :is(.admonition-title, summary) {
+    color: var(--q-color-warm-text);
+}
+
+.md-typeset :is(.admonition, details):is(.warning, .caution, .attention) > :is(.admonition-title, summary)::before {
+    background-color: var(--q-color-warning);
+}
+
+.md-typeset :is(.admonition, details):is(.danger, .error, .failure) {
+    background-color: var(--q-color-danger-bg);
+    border-color: var(--q-color-border);
+    border-left-color: var(--q-color-danger);
+}
+
+.md-typeset :is(.admonition, details):is(.danger, .error, .failure) > :is(.admonition-title, summary) {
+    color: var(--q-color-danger-text);
+}
+
+.md-typeset :is(.admonition, details):is(.danger, .error, .failure) > :is(.admonition-title, summary)::before {
+    background-color: var(--q-color-danger);
+}
+
+.md-typeset :is(.admonition, details):is(.tip, .hint, .success) {
+    background-color: var(--q-color-success-bg);
+    border-color: var(--q-color-border);
+    border-left-color: var(--q-color-success);
+}
+
+.md-typeset :is(.admonition, details):is(.tip, .hint, .success) > :is(.admonition-title, summary)::before {
+    background-color: var(--q-color-success);
+}
+
+.md-typeset :is(.admonition, details).info {
+    background-color: var(--q-color-info-bg);
+    border-color: var(--q-color-border);
+    border-left-color: var(--q-color-info);
+}
+
+.md-typeset :is(.admonition, details).info > :is(.admonition-title, summary)::before {
+    background-color: var(--q-color-info);
+}
+
+/* Abas de conteúdo (pymdownx.tabbed) */
+.md-typeset .tabbed-labels::before {
+    background-color: var(--q-color-brand-text);
+}
+
+.md-typeset .tabbed-labels > label {
+    color: var(--q-color-text-muted);
+    font-weight: var(--q-weight-medium);
+}
+
+.md-typeset .tabbed-labels > label:hover,
+.md-typeset .tabbed-set > input:checked + label {
+    color: var(--q-color-link);
+}
+
+/* ---------- 10. Cards, figuras geradas e botão topo ---------- */
+.md-typeset .grid > .card {
+    background-color: var(--q-color-surface);
+    border: var(--q-border-width) solid var(--q-color-border);
+    border-radius: var(--q-radius-md);
+    box-shadow: none;
+}
+
+.md-typeset .grid > .card:focus-within,
+.md-typeset .grid > .card:hover {
+    border-color: var(--q-color-border-strong);
+    box-shadow: none;
+}
+
+/* Gráficos estáticos (Altair/Vega) possuem fundo branco fixo; no escuro ganham base papel para leitura */
+[data-md-color-scheme="slate"] .md-typeset img[src*="assets/generated/"] {
+    background-color: var(--q-paper-50);
+    border-radius: var(--q-radius-md);
+    padding: 0.4rem;
+}
+
+.md-top {
+    background-color: var(--q-color-surface);
+    border: var(--q-border-width) solid var(--q-color-border);
+    color: var(--q-color-text);
+    box-shadow: var(--q-shadow-md);
+    min-height: 44px;
+}
+
+.md-top:hover,
+.md-top:focus-visible {
+    background-color: var(--q-color-accent);
+    border-color: var(--q-color-accent);
+    color: var(--q-color-accent-contrast);
+}
+
+/* ---------- 11. Consentimento de cookies e rodapé QDS ---------- */
+.md-consent__inner {
+    background-color: var(--q-color-surface);
+    border: var(--q-border-width) solid var(--q-color-border-strong);
+    border-radius: var(--q-radius-md);
+    box-shadow: none;
+    color: var(--q-color-text);
+}
+
+.md-consent__controls .md-button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.md-consent__controls button[type="reset"].md-button--primary {
+    background-color: transparent;
+    border-color: var(--q-color-border-strong);
+    color: var(--q-color-text);
+    font-weight: var(--q-weight-medium);
+}
+
+.md-consent__controls button[type="reset"].md-button--primary:hover,
+.md-consent__controls button[type="reset"].md-button--primary:focus-visible {
+    background-color: var(--q-color-surface-hover);
+    border-color: var(--q-color-border-strong);
+    color: var(--q-color-text);
+}
+
+.md-footer {
+    background-color: var(--q-color-surface-sunken);
+    color: var(--q-color-text-muted);
+    border-top: 3px solid var(--q-color-brand);
+}
+
+.md-footer__inner {
+    border-bottom: var(--q-border-width) solid var(--q-color-border);
+}
+
+.md-footer-meta {
+    background-color: var(--q-color-surface-sunken);
+}
+
+.q-docs-footer__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 0.8rem 1rem;
+    width: 100%;
+}
+
+.q-docs-footer__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.md-typeset ul.q-docs-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.65rem;
+}
+
+.md-typeset .q-docs-footer__links li {
+    margin: 0;
+    padding: 0;
+}
+
+.md-typeset .q-docs-footer__links a {
+    color: var(--q-color-text-muted);
+    text-decoration: none;
+}
+
+.md-typeset .q-docs-footer__links a:hover,
+.md-typeset .q-docs-footer__links a:focus-visible {
+    color: var(--q-color-link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.md-typeset .q-docs-footer__legal {
+    margin: 0;
+    font-size: 0.6rem;
+    color: var(--q-color-text-subtle);
+}
+
+.md-typeset .q-docs-footer__legal a {
+    color: var(--q-color-link);
+}
+
+.q-docs-footer__gata {
+    display: block;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    fill: currentColor;
+    color: var(--q-color-brand-text);
+}

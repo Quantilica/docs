@@ -9,6 +9,8 @@ repo_name: Quantilica
 edit_uri: blob/main/docs/
 
 extra_css:
+  - styles/qds/tokens.css
+  - styles/qds-material.css
   - styles/site.css
 
 theme:
@@ -17,8 +19,7 @@ theme:
   logo: assets/logo.png
   favicon: assets/favicon.ico
   language: pt-BR
-  font:
-    code: Google Sans Code
+  font: false
   features:
     - navigation.tabs
     - navigation.sections
@@ -38,15 +39,15 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: indigo
-      accent: indigo
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
         name: Modo escuro
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: indigo
-      accent: indigo
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Modo claro
@@ -204,8 +205,8 @@ plugins:
       fallback_to_build_date: true
   - social:
       cards_layout_options:
-        background_color: "#3f51b5"
-        color: "#ffffff"
+        background_color: "#101021"
+        color: "#F8F9F4"
 
 hooks:
   - hooks/llms_txt.py
