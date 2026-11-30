@@ -47,11 +47,37 @@ Todo repo publicável tem dois workflows em `.github/workflows/`.
 
 ### `test.yml` — lint + testes (todos os pacotes)
 
-Dispara em push/PR para `main` (+ `workflow_dispatch`); roda `ruff check`, `ruff format --check` e `pytest` numa matriz 3.12/3.13 via `uv`. **Três regras obrigatórias**, cada uma nascida de falha real de CI:
+O corpo do workflow vive num **workflow reutilizável** no repositório da organização, `Quantilica/.github/.github/workflows/python-tests.yml`. Cada pacote tem um `test.yml` curto que o chama, **fixado por SHA de commit** como as demais actions. O reutilizável faz `uv sync` com retry, `ruff check`, `ruff format --check`, `pytest` (com `--durations=10`), `pyright` e o audit de workflows (`zizmor`); o limite de cada job de teste é de 10 minutos.
 
-1. **Um único `uv sync` com retry** — o `--index` do índice próprio é sempre passado (pacotes âncora residem no PyPI, mas `quantilica-analytics`/`quantilica-catalog` só existem no índice), e o índice (GitHub Pages) já deu flake de DNS no runner (2026-08-23): sem retry, um push bom fica vermelho até o próximo push.
-2. **Todos os passos pós-sync usam `uv run --no-sync`** — cada `uv run` *sem* essa flag re-resolve o ambiente e **remove os extras** instalados no sync (caso `anp`: `ModuleNotFoundError: polars`, 2026-08-29).
-3. **O pyproject do repo não contém `[tool.uv.sources] { workspace = true }`** — é uma configuração do clone de desenvolvimento; num repo standalone o CI não resolve workspace (caso `anac`, 2026-08-29).
+O chamador decide o que roda pelo evento:
+
+| Evento | Matriz de Python | zizmor |
+|---|---|---|
+| `push` em `main` e `pull_request` | só a menor e a maior versão suportada (`python-versions-quick`) | só se `.github/workflows/**` mudou |
+| `push` de tag `v*`, agendamento semanal e `workflow_dispatch` | a lista completa (`python-versions`) | sempre |
+
+Regras do chamador:
+
+1. **`concurrency` por ref**, `group: ${{ github.workflow }}-${{ github.ref }}`, com `cancel-in-progress` verdadeiro **só fora de tag** (uma tag em curso nunca é cancelada).
+2. **Filtro de caminhos (`paths-ignore`) no push e no PR.** O push de tag não passa pelo filtro. Em biblioteca, ignora `**/*.md`, `docs/**` e `LICENSE`. **Em fetcher, `docs/` não é ignorado:** os testes leem `docs/README.md` e `docs/datasets/*.md` (norma de documentação dos dados), então só os `.md` da raiz (`*.md`) e o `LICENSE` ficam de fora. Se um teste lê o `README.md` ou o `CHANGELOG.md`, o repositório não usa filtro.
+3. **Agendamento semanal** com minuto e hora próprios do repositório, para os agendamentos não chegarem juntos à fila.
+4. **`permissions: contents: read`** no topo e **`uses` fixado por SHA de 40 caracteres**. O SHA é o do commit do `python-tests.yml` no `Quantilica/.github`; para adotar uma versão nova, troque só ele.
+
+O que é próprio do repositório fica em `with:`:
+
+| Entrada | Para quê | Padrão |
+|---|---|---|
+| `python-versions` | matriz completa, array JSON | `["3.12","3.13"]` |
+| `python-versions-quick` | matriz do push/PR (a menor e a maior); vazia usa a completa | vazio |
+| `extras` | extras do `uv sync` (ex.: `analysis`, que os fetchers exigem para importar `polars`) | nenhum |
+| `groups` | grupos de dependência | `dev` |
+| `apt-packages` e `apt-packages-fallback` | pacote de sistema que os testes exigem (7-Zip, libarchive) | nenhum |
+| `env-vars` | variáveis de ambiente, uma `NOME=valor` por linha (ex.: `INEP_REQUIRE_7Z=1`) | nenhuma |
+| `ruff-paths` | caminhos do ruff | `src/ tests/` |
+| `coverage` e `pytest-args` | `--cov` (limiar em `[tool.coverage.report] fail_under` do `pyproject`) e argumentos extras | `true` e vazio |
+| `pyright` e `pyright-with` | `off`, `informative` (não reprova) ou `blocking`; instalar o pyright na hora | `informative` e `false` |
+| `windows-python` | roda também no Windows com esta versão | vazio |
+| `timeout-minutes` | limite de cada job de teste | `10` |
 
 ```yaml
 name: Test
@@ -59,70 +85,38 @@ name: Test
 on:
   push:
     branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["*.md", "LICENSE"]
   pull_request:
     branches: [main]
+    paths-ignore: ["*.md", "LICENSE"]
+  schedule:
+    - cron: "23 6 * * 1"
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   test:
-    name: Test (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.12", "3.13"]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-
-      - name: Set up Python ${{ matrix.python-version }}
-        run: uv python install ${{ matrix.python-version }}
-
-      - name: Install dependencies
-        run: |
-          for i in 1 2 3; do
-            if uv sync --group dev --python ${{ matrix.python-version }} \
-                --index https://index.quantilica.com/simple/ \
-                --index-strategy unsafe-best-match; then
-              exit 0
-            fi
-            echo "::warning::uv sync falhou (tentativa $i/3); nova tentativa em 10s"
-            sleep 10
-          done
-          exit 1
-
-      - name: Lint with ruff
-        run: |
-          uv run --no-sync ruff check src/ tests/
-          uv run --no-sync ruff format --check src/ tests/
-
-      - name: Run tests
-        run: uv run --no-sync pytest
+    uses: Quantilica/.github/.github/workflows/python-tests.yml@<SHA de 40 caracteres>
+    with:
+      python-versions: '["3.12","3.13","3.14"]'
+      python-versions-quick: '["3.12","3.14"]'
+      extras: "analysis"
 ```
 
-Se o repo tem testes que exigem um extra opcional do próprio pacote, use a variante com `--extra <nome>` no `uv sync`. **Quando usar:** sempre que a suíte importar módulos do extra (ex.: `reader`/`contracts`/`wrangling` que importam `polars` via o extra `analysis`) — sem o extra, esses testes quebram com `ModuleNotFoundError` no CI mesmo passando no workspace. Já adotada em `anac`, `anp`, `cvm`, `inmet`, `rtn`, `pdet` e `datasus` (todos com `--extra analysis`):
+O reutilizável carrega as **três regras obrigatórias**, cada uma nascida de falha real de CI. Elas não aparecem mais no `test.yml` de cada repositório:
 
-```yaml
-      - name: Install dependencies
-        run: |
-          for i in 1 2 3; do
-            if uv sync --group dev --extra analysis --python ${{ matrix.python-version }} \
-                --index https://index.quantilica.com/simple/ \
-                --index-strategy unsafe-best-match; then
-              exit 0
-            fi
-            echo "::warning::uv sync falhou (tentativa $i/3); nova tentativa em 10s"
-            sleep 10
-          done
-          exit 1
-```
+1. **Um único `uv sync` com retry** — o índice próprio (GitHub Pages) já deu flake de DNS no runner (2026-08-23) e respondeu 503 a pacote que não hospeda (2026-11-15): sem retry, um push bom ficava vermelho até o próximo push. O `pyproject` declara o PyPI antes do índice próprio (`[[tool.uv.index]]`), por isso não há `--index` no comando.
+2. **Todos os passos pós-sync usam `uv run --no-sync`** — cada `uv run` *sem* essa flag re-resolve o ambiente e **remove os extras** instalados no sync (caso `anp`: `ModuleNotFoundError: polars`, 2026-08-29).
+3. **O pyproject do repo não contém `[tool.uv.sources] { workspace = true }`** — é uma configuração do clone de desenvolvimento; num repo standalone o CI não resolve workspace (caso `anac`, 2026-08-29).
 
-(todo o resto do `test.yml` permanece igual, sempre com `uv run --no-sync` — regra 2 acima).
+A regra 3 é do repositório, não do reutilizável: confira-a no `pyproject.toml` de cada pacote. Repositórios com serviço de banco no CI, job extra ou ambiente próprio (como o `quantilica-sql`) mantêm um `test.yml` próprio.
 
 > **Deriva cross-repo:** workflows por pacote não enxergam a quebra de um vizinho (ex.: função removida de `ibge-sidra-fetcher` quebrando `sidra-sql` em silêncio por ~1 mês). Para isso existe `integration.yml` em `quantilica-core` (cron diário): monta o uv workspace com todos os members, roda o suite conjunto e veta o vazamento de `workspace = true`.
 
