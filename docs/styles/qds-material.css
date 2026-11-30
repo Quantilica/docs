@@ -645,6 +645,12 @@ textarea {
     flex: none;
     width: 2rem;
     height: 2rem;
-    fill: currentColor;
     color: var(--q-color-brand-text);
+}
+
+.q-docs-footer__gata svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
 }

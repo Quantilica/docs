@@ -22,6 +22,7 @@ DEFAULT_BRANDING = ROOT.parent / "branding"
 
 QDS_DIR = ROOT / "docs" / "styles" / "qds"
 GATA_DIR = ROOT / "docs" / "assets" / "gata"
+PARTIALS_DIR = ROOT / "overrides" / "partials"
 
 #: arquivo em branding/qds/ -> arquivo em docs/styles/qds/
 QDS_FILES = {
@@ -31,6 +32,10 @@ QDS_FILES = {
 #: arquivo em branding/illustrations/gata/ -> mesmo nome em docs/assets/gata/
 GATA_FILES = (
     "gata-icone-16.svg",
+)
+
+#: SVGs embutidos em overrides/partials/ (sem <use href>, compatível com navigation.instant)
+PARTIAL_GATA_FILES = (
     "gata-linha.svg",
 )
 
@@ -59,6 +64,11 @@ def diverging_gata(branding: Path) -> list[str]:
         dst = GATA_DIR / name
         if not dst.exists() or src.read_bytes() != dst.read_bytes():
             out.append(f"illustrations/gata/{name} -> docs/assets/gata/{name}")
+    for name in PARTIAL_GATA_FILES:
+        src = branding / "illustrations" / "gata" / name
+        dst = PARTIALS_DIR / name
+        if not dst.exists() or src.read_bytes() != dst.read_bytes():
+            out.append(f"illustrations/gata/{name} -> overrides/partials/{name}")
     return out
 
 
@@ -102,6 +112,12 @@ def main() -> int:
     GATA_DIR.mkdir(parents=True, exist_ok=True)
     for name in GATA_FILES:
         (GATA_DIR / name).write_bytes(
+            (args.branding / "illustrations" / "gata" / name).read_bytes()
+        )
+
+    PARTIALS_DIR.mkdir(parents=True, exist_ok=True)
+    for name in PARTIAL_GATA_FILES:
+        (PARTIALS_DIR / name).write_bytes(
             (args.branding / "illustrations" / "gata" / name).read_bytes()
         )
 
