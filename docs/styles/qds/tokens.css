@@ -1,0 +1,518 @@
+/**
+ * Quantilica Design System (QDS v2) — Design Tokens
+ * Só tokens (sem seletores de componente). Fonte: branding/ e WCAG 2.1 AA.
+ *
+ * Paleta derivada da mascote (teal, tabby, petrol, night, fur, paper).
+ * Camadas: primitivos (escalas) -> semânticos (--q-color-*, usados pelos
+ * componentes) -> aliases legados (--q-accent, --q-text-main... mantidos para
+ * o CSS existente migrar aos poucos). O modo escuro redefine só os semânticos
+ * em [data-bs-theme="dark"]. O mapeamento --bs-* fica em bootstrap-theme.css.
+ */
+
+:root {
+    /* ---------- Paleta derivada da mascote (medida em logos/icon/quantilica-logo-icon.png) ----------
+       teal   = círculo/lua (#6FC8D3, #5AA0AB)   -> cor primária da interface
+       tabby  = pelagem caramelo (#CA986F)       -> acento quente secundário
+       petrol = contorno e sombra (#183447)      -> dado e fundos profundos
+       night  = noite (#101021) e slate (#2F3847) -> tinta e fundo escuro
+       fur    = cinza-pardo da pelagem (#5A5255) -> texto secundário e bordas
+       paper  = creme/sálvia (#CFD8B9) clareado  -> papel */
+
+    /* Papel (sálvia clareado; 400 = #CFD8B9 da mascote) */
+    --q-paper-50: #F8F9F4;
+    --q-paper-100: #F0F2E9;
+    --q-paper-200: #E4E8D9;
+    --q-paper-300: #D8DEC6;
+    --q-paper-400: #CFD8B9;
+    --q-paper-500: #A9B390;
+    --q-paper-600: #818B6B;
+    --q-paper-700: #646C52;
+    --q-paper-800: #4A503D;
+    --q-paper-900: #343829;
+    --q-paper-950: #20231A;
+
+    /* Pelagem: neutros quentes acinzentados (600 = #5A5255) */
+    --q-fur-50: #F7F6F6;
+    --q-fur-100: #EDEBEC;
+    --q-fur-200: #DEDADC;
+    --q-fur-300: #C6C0C3;
+    --q-fur-400: #9E9699;
+    --q-fur-500: #766E71;
+    --q-fur-600: #5A5255;
+    --q-fur-700: #443D40;
+    --q-fur-800: #302B2E;
+    --q-fur-900: #211D1F;
+    --q-fur-950: #151213;
+
+    /* Noite (950 = #101021; 700 = slate #2F3847) */
+    --q-night-50: #F1F3F6;
+    --q-night-100: #E1E5EB;
+    --q-night-200: #C5CCD6;
+    --q-night-300: #9AA4B3;
+    --q-night-400: #6F7A8C;
+    --q-night-500: #515C6E;
+    --q-night-600: #3E4858;
+    --q-night-700: #2F3847;
+    --q-night-800: #232B3A;
+    --q-night-900: #181C2E;
+    --q-night-950: #101021;
+    --q-night-975: #0A0A16;
+
+    /* Petróleo (900 = #183447) */
+    --q-petrol-50: #EBF3F7;
+    --q-petrol-100: #D3E4ED;
+    --q-petrol-200: #A9C8D8;
+    --q-petrol-300: #7FA9BF;
+    --q-petrol-400: #5688A3;
+    --q-petrol-500: #3B6D88;
+    --q-petrol-600: #2D566E;
+    --q-petrol-700: #244559;
+    --q-petrol-800: #1D3A4D;
+    --q-petrol-900: #183447;
+    --q-petrol-950: #0E202C;
+
+    /* Teal (300 = #6FC8D3 do círculo; 400 = #5AA0AB aproximado) */
+    --q-teal-50: #EEF9FA;
+    --q-teal-100: #D6F0F3;
+    --q-teal-200: #ADE2E8;
+    --q-teal-300: #6FC8D3;
+    --q-teal-400: #4DAEBB;
+    --q-teal-500: #38919F;
+    --q-teal-600: #277787;         /* AA: 4,9:1 sobre papel e branco */
+    --q-teal-700: #1F6371;         /* AA: 6,4:1 sobre papel */
+    --q-teal-800: #184F5B;
+    --q-teal-900: #123C45;
+    --q-teal-950: #0B262C;
+
+    /* Tabby / caramelo (400 = #CA986F da pelagem) */
+    --q-tabby-50: #FBF4EC;
+    --q-tabby-100: #F5E5D4;
+    --q-tabby-200: #EACDAF;
+    --q-tabby-300: #DDB08A;
+    --q-tabby-400: #CA986F;
+    --q-tabby-500: #AE7B52;
+    --q-tabby-600: #8F613D;        /* AA: 5,0:1 sobre papel */
+    --q-tabby-700: #724C30;
+    --q-tabby-800: #583B26;
+    --q-tabby-900: #3D281A;
+    --q-tabby-950: #24160E;
+
+    /* Neutro de tinta (aliases: texto e bordas vêm da pelagem; extremos da noite) */
+    --q-ink-50: var(--q-fur-50);
+    --q-ink-100: var(--q-fur-100);
+    --q-ink-200: var(--q-fur-200);
+    --q-ink-300: var(--q-fur-300);
+    --q-ink-400: var(--q-fur-400);
+    --q-ink-500: var(--q-fur-500);
+    --q-ink-600: var(--q-fur-600);
+    --q-ink-700: var(--q-fur-700);
+    --q-ink-800: var(--q-night-800);
+    --q-ink-900: var(--q-night-900);
+    --q-ink-950: var(--q-night-950);
+    --q-ink-975: var(--q-night-975);
+
+    /* Aliases legados das escalas anteriores (o CSS antigo do portal migra aos poucos) */
+    --q-sand-50: var(--q-paper-50);
+    --q-sand-100: var(--q-paper-100);
+    --q-sand-200: var(--q-paper-200);
+    --q-sand-300: var(--q-paper-300);
+    --q-sand-400: var(--q-paper-400);
+    --q-sand-500: var(--q-paper-500);
+    --q-sand-600: var(--q-paper-600);
+    --q-sand-700: var(--q-paper-700);
+    --q-sand-800: var(--q-paper-800);
+    --q-sand-900: var(--q-paper-900);
+    --q-sand-950: var(--q-paper-950);
+    --q-copper-50: var(--q-tabby-50);
+    --q-copper-100: var(--q-tabby-100);
+    --q-copper-200: var(--q-tabby-200);
+    --q-copper-300: var(--q-tabby-300);
+    --q-copper-400: var(--q-tabby-400);
+    --q-copper-500: var(--q-tabby-500);
+    --q-copper-600: var(--q-tabby-600);
+    --q-copper-700: var(--q-tabby-700);
+    --q-copper-800: var(--q-tabby-800);
+    --q-copper-900: var(--q-tabby-900);
+    --q-copper-950: var(--q-tabby-950);
+    --q-cyan-50: var(--q-teal-50);
+    --q-cyan-100: var(--q-teal-100);
+    --q-cyan-200: var(--q-teal-200);
+    --q-cyan-300: var(--q-teal-300);
+    --q-cyan-400: var(--q-teal-400);
+    --q-cyan-500: var(--q-teal-500);
+    --q-cyan-600: var(--q-teal-600);
+    --q-cyan-700: var(--q-teal-700);
+    --q-cyan-800: var(--q-teal-800);
+    --q-cyan-900: var(--q-petrol-900);
+    --q-cyan-950: var(--q-petrol-950);
+
+    /* ---------- Primitivos: estado (escala 600 digital, branding §4.1) ---------- */
+    --q-green-600: #16A34A;
+    --q-red-600: #DC2626;
+    --q-red-700: #B91C1C;
+    --q-red-400: #F87171;
+    --q-amber-600: #D97706;
+    --q-blue-600: #0284C7;
+
+    /* ---------- Semânticos: tema claro ---------- */
+    --q-color-bg: var(--q-paper-50);
+    --q-color-surface: #FFFFFF;
+    --q-color-surface-sunken: var(--q-paper-100);  /* tint de bloco/cartão/código */
+    --q-color-surface-hover: var(--q-paper-200);
+    --q-color-border: var(--q-fur-200);            /* só divisória estrutural */
+    --q-color-border-strong: var(--q-fur-300);
+    --q-color-text: var(--q-night-950);
+    --q-color-text-muted: var(--q-fur-600);
+    --q-color-text-subtle: var(--q-fur-500);
+    --q-color-text-inverse: #FFFFFF;
+    --q-color-accent: var(--q-teal-600);           /* botão: branco 4,9:1 */
+    --q-color-accent-hover: var(--q-teal-700);
+    --q-color-accent-subtle: var(--q-teal-50);
+    --q-color-accent-contrast: #FFFFFF;
+    --q-color-link: var(--q-teal-700);
+    --q-color-link-hover: var(--q-teal-800);
+    --q-color-warm: var(--q-tabby-600);            /* acento quente: numerais, kicker, marcações */
+    --q-color-warm-text: var(--q-tabby-700);
+    --q-color-warm-subtle: var(--q-tabby-50);
+    --q-color-focus: var(--q-teal-600);
+
+    /* Teal da lua da gata nos detalhes (seleção, cursor, filetes, marcadores) */
+    --q-color-brand: var(--q-teal-300);            /* só decorativo: filetes, régua do topo, marcadores */
+    --q-color-brand-display: var(--q-teal-500);    /* numerais grandes: 3,5:1 sobre papel */
+    --q-color-brand-text: var(--q-teal-700);       /* rótulos curtos em teal: 6,4:1 */
+    --q-color-brand-soft: var(--q-teal-100);       /* <mark>, âncora alvo */
+    --q-color-selection-bg: var(--q-teal-200);
+    --q-color-veil: color-mix(in srgb, var(--q-night-975) 55%, transparent);   /* véu atrás do diálogo modal */
+    --q-color-selection-text: var(--q-night-950);
+    --q-color-link-underline: color-mix(in srgb, var(--q-teal-500) 45%, transparent);
+    --q-color-scrollbar: color-mix(in srgb, var(--q-teal-500) 45%, transparent);
+    --q-color-success: var(--q-green-600);
+    --q-color-danger: var(--q-red-600);
+    --q-color-warning: var(--q-amber-600);
+    --q-color-info: var(--q-blue-600);
+    --q-color-success-bg: #DCFCE7;
+    --q-color-danger-bg: #FEE2E2;
+    --q-color-danger-text: var(--q-red-700);       /* erro em texto e borda: 6,1:1 sobre papel */
+    --q-color-warning-bg: #FEF3C7;
+    --q-color-info-bg: #E0F2FE;
+    --q-color-secondary: var(--q-fur-600);
+    --q-color-secondary-contrast: #FFFFFF;
+    --q-color-code-bg: var(--q-night-975);
+    --q-color-code-text: var(--q-paper-50);
+    --q-color-code-inline: var(--q-tabby-700);
+
+    /* Estados da matriz de calendário (q-cal) e do ponto de q-status: falha é erro (vermelho), aviso é atenção (caramelo) */
+    --q-color-state-fail-bg: var(--q-color-danger-bg);
+    --q-color-state-fail-border: var(--q-color-danger);
+    --q-color-state-fail-text: var(--q-color-danger-text);
+    --q-color-state-warn-bg: var(--q-color-warm-subtle);
+    --q-color-state-warn-border: var(--q-tabby-500);
+    --q-color-state-warn-text: var(--q-color-warm-text);
+
+    /* Tripletos RGB (o Bootstrap compõe rgba(var(--bs-*-rgb), alpha)) */
+    --q-color-text-rgb: 16, 16, 33;
+    --q-color-text-muted-rgb: 90, 82, 85;
+    --q-color-bg-rgb: 248, 249, 244;
+    --q-color-accent-rgb: 39, 119, 135;
+
+    /* Cores de dado (>= 3:1 sobre branco e sobre o fundo) */
+    --q-color-data-1: var(--q-teal-600);           /* série principal */
+    --q-color-data-2: var(--q-tabby-500);
+    --q-color-data-3: var(--q-petrol-600);
+    --q-color-data-4: #C0485F;                     /* rosa */
+    --q-color-data-5: #6B8A2E;                     /* sálvia escurecida */
+    --q-color-data-6: #B7791F;
+    --q-color-data-7: #86507D;
+    --q-color-data-8: var(--q-fur-500);
+    --q-color-data-mute: var(--q-night-400);      /* 4,1:1 sobre papel (SC 1.4.11) */
+    --q-color-data-pos: var(--q-green-600);
+    --q-color-data-neg: var(--q-red-600);
+    --q-color-data-grid: var(--q-fur-200);
+    --q-color-data-axis: var(--q-fur-600);
+
+    /* Rampa sequencial (mapas de calor e coropléticos) */
+    --q-color-heat-0: var(--q-teal-100);
+    --q-color-heat-1: var(--q-teal-200);
+    --q-color-heat-2: var(--q-teal-400);
+    --q-color-heat-2-fg: var(--q-color-text);
+    --q-color-heat-3: var(--q-petrol-800);
+    --q-color-heat-3-fg: var(--q-paper-50);
+    --q-color-heat-none: var(--q-fur-100);
+
+    /* Identificadores dos apps (ponto/filete; derivados das cores de cada mascote) */
+    --q-app-quantilica: var(--q-teal-500);
+    --q-app-bcb-sgs: #94644D;
+    --q-app-ibge-sidra: #C77D4B;
+    --q-app-rtn: #CF556C;
+    --q-app-datasus: #A8806C;
+    --q-app-tesouro-direto: #85715F;
+    --q-app-color: var(--q-app-quantilica);        /* sobrescrito por .q-app-mark--<app> */
+
+    /* ---------- Tipografia ---------- */
+    --q-font-ui: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --q-font-title: 'Inter Tight', 'Inter', -apple-system, sans-serif;
+    --q-font-data: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Escala modular (razão ~1,2; base 16px; clamp nos maiores) */
+    --q-text-2xs: 0.6875rem;
+    --q-text-xs: 0.75rem;
+    --q-text-sm: 0.875rem;
+    --q-text-md: 1rem;
+    --q-text-lg: 1.125rem;
+    --q-text-xl: 1.25rem;
+    --q-text-2xl: 1.5rem;
+    --q-text-3xl: clamp(1.625rem, 1.4rem + 0.9vw, 2rem);
+    --q-text-4xl: clamp(2rem, 1.6rem + 1.8vw, 2.75rem);
+    --q-text-5xl: clamp(2.5rem, 1.7rem + 3.4vw, 4rem);   /* display do H1 */
+    --q-text-stat: clamp(var(--q-text-xl), 14cqi, 2.75rem);   /* número de destaque: acompanha a largura da coluna (cqi) */
+    --q-text-stat-md: clamp(var(--q-text-xl), 12cqi, 2rem);   /* idem, versão média (uso, KPI) */
+    --q-text-prose: 1.05rem;   /* corpo de prosa longa (artigos, markdown): 16,8 px, um pouco acima do md para leitura */
+    --q-text-code: max(0.85em, var(--q-text-xs));   /* código em linha: 85% do texto ao redor, nunca abaixo de 12 px (usar sempre como font-size) */
+
+    --q-leading-tight: 1.2;
+    --q-leading-snug: 1.35;
+    --q-leading-normal: 1.5;
+    --q-leading-relaxed: 1.7;
+
+    --q-tracking-tight: -0.02em;
+    --q-tracking-normal: 0;
+    --q-tracking-wide: 0.05em;
+
+    /* Pesos oficiais: Inter 400/500/700; Inter Tight 600/800; Mono 400/700 */
+    --q-weight-regular: 400;
+    --q-weight-medium: 500;
+    --q-weight-bold: 700;
+    --q-weight-display: 800;
+
+    /* ---------- Espaço (base 4px) ---------- */
+    --q-space-0: 0;
+    --q-space-1: 0.25rem;
+    --q-space-2: 0.5rem;
+    --q-space-3: 0.75rem;
+    --q-space-4: 1rem;
+    --q-space-5: 1.25rem;
+    --q-space-6: 1.5rem;
+    --q-space-7: 1.75rem;
+    --q-space-8: 2rem;
+    --q-space-9: 2.25rem;
+    --q-space-10: 2.5rem;
+    --q-space-11: 2.75rem;
+    --q-space-12: 3rem;
+
+    /* ---------- Raio (máx. 8px; pílula só em chip de filtro) ---------- */
+    --q-radius-xs: 0.25rem;
+    --q-radius-sm: 0.375rem;
+    --q-radius-md: 0.5rem;
+    --q-radius-lg: 0.5rem;
+    --q-radius-full: 9999px;
+    --q-border-width: 1px;
+
+    /* ---------- Z-index ---------- */
+    --q-z-dropdown: 1000;
+    --q-z-sticky: 1020;
+    --q-z-fixed: 1030;
+    --q-z-overlay: 1040;
+    --q-z-modal: 1055;
+    --q-z-popover: 1070;
+    --q-z-toast: 1090;
+
+    /* ---------- Motion ---------- */
+    --q-duration-fast: 100ms;
+    --q-duration-base: 160ms;
+    --q-duration-slow: 280ms;
+    --q-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --q-ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+    /* ---------- Foco ---------- */
+    --q-focus-ring: 0 0 0 0.2rem color-mix(in srgb, var(--q-color-focus) 45%, transparent);
+
+    /* ---------- Layout e gráficos ---------- */
+    --q-grid-gap: clamp(0.75rem, 0.5rem + 1vw, 1.5rem);
+    --q-content-max: 1440px;
+    --q-container-max: 75rem;                              /* largura do conteúdo de página */
+    --q-gutter: clamp(var(--q-space-4), 0.5rem + 3vw, var(--q-space-10));
+    --q-section-pad: clamp(var(--q-space-10), 2rem + 3vw, calc(var(--q-space-12) * 1.5));
+    /* Ritmo vertical: três degraus. seção = respiro de cada lado de um bloco de primeiro nível (entre duas seções somam 2x);
+       bloco = espaço entre blocos dentro de uma seção (cabeçalho, números, filtros, lista, paginação);
+       item = espaço entre itens de um mesmo bloco (campos, links, cartões, linhas). */
+    --q-ritmo-secao: var(--q-section-pad);
+    --q-ritmo-bloco: var(--q-space-8);
+    --q-ritmo-item: var(--q-space-4);
+    --q-leitura-max: 42rem;                                /* largura de leitura (cerca de 65 caracteres) */
+    --q-toque: 2.75rem;                                    /* alvo de toque: 44 px */
+    --q-mark-size: 1.25rem;                                /* mascote pequeno (app_mark) */
+    --q-header-h: 4.25rem;                                 /* altura do .q-header (marca de 4rem + filetes de 3 px e 1 px): deslocamento do que cola abaixo dele */
+    --q-chart-h-sm: 260px;
+    --q-chart-h-md: 340px;
+    --q-chart-h-lg: 420px;
+    --q-chart-h-hero: 480px;
+
+    /* ---------- Elevação (só overlays: dropdown, modal; nunca em repouso) ---------- */
+    --q-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+    --q-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+}
+
+/* Aliases legados: apontam para os semânticos. Em `[data-bs-theme]` para
+   acompanhar o tema também em subárvores com tema próprio. */
+:root,
+[data-bs-theme] {
+    --q-brand-primary: var(--q-teal-300);
+    --q-brand-primary-light: var(--q-tabby-400);
+    --q-brand-cyan: var(--q-teal-300);
+    --q-brand-ocean: var(--q-petrol-900);
+    --q-brand-night: var(--q-night-950);
+
+    --q-bg-body: var(--q-color-bg);
+    --q-bg-surface: var(--q-color-surface);
+    --q-bg-surface-1: var(--q-color-surface);
+    --q-bg-surface-alt: var(--q-color-surface-sunken);
+    --q-surface-alt: var(--q-color-surface-sunken);
+    --q-bg-surface-hover: var(--q-color-surface-hover);
+
+    --q-border: var(--q-color-border);
+    --q-border-subtle: var(--q-color-border);
+    --q-border-medium: var(--q-color-border-strong);
+    --q-border-strong: var(--q-fur-400);
+
+    --q-text-main: var(--q-color-text);
+    --q-text-muted: var(--q-color-text-muted);
+    --q-text-subtle: var(--q-color-text-subtle);
+    --q-text-inverse: var(--q-color-text-inverse);
+
+    --q-status-success: var(--q-color-success);
+    --q-status-success-bg: var(--q-color-success-bg);
+    --q-status-danger: var(--q-color-danger);
+    --q-status-danger-bg: var(--q-color-danger-bg);
+    --q-status-warning: var(--q-color-warning);
+    --q-status-warning-bg: var(--q-color-warning-bg);
+    --q-status-info: var(--q-color-info);
+    --q-status-info-bg: var(--q-color-info-bg);
+
+    --q-accent: var(--q-color-accent);
+    --q-accent-hover: var(--q-color-accent-hover);
+    --q-accent-subtle: var(--q-color-accent-subtle);
+    --q-accent-contrast: var(--q-color-accent-contrast);
+
+    --q-chart-cat-1: var(--q-color-data-1);
+    --q-chart-cat-2: var(--q-color-data-2);
+    --q-chart-cat-3: var(--q-color-data-3);
+    --q-chart-cat-4: var(--q-color-data-4);
+    --q-chart-cat-5: var(--q-color-data-5);
+    --q-chart-cat-6: var(--q-color-data-6);
+    --q-chart-mute: var(--q-color-data-mute);
+    --q-chart-pos: var(--q-color-data-pos);
+    --q-chart-neg: var(--q-color-data-neg);
+    --q-chart-grid: var(--q-color-data-grid);
+    --q-chart-axis-text: var(--q-color-data-axis);
+
+    --q-heat-l0: var(--q-color-heat-0);
+    --q-heat-l1: var(--q-color-heat-1);
+    --q-heat-l2: var(--q-color-heat-2);
+    --q-heat-l2-fg: var(--q-color-heat-2-fg);
+    --q-heat-l3: var(--q-color-heat-3);
+    --q-heat-l3-fg: var(--q-color-heat-3-fg);
+    --q-heat-n-bg: var(--q-color-heat-none);
+}
+
+/* ---------- Modo escuro: só semânticos ---------- */
+[data-bs-theme="dark"] {
+    --q-color-bg: var(--q-night-950);
+    --q-color-surface: var(--q-night-900);
+    --q-color-surface-sunken: var(--q-night-975);
+    --q-color-surface-hover: var(--q-night-800);
+    --q-color-border: var(--q-night-800);
+    --q-color-border-strong: var(--q-night-700);
+    --q-color-text: var(--q-paper-100);
+    --q-color-text-muted: var(--q-fur-300);
+    --q-color-text-subtle: var(--q-fur-400);
+    --q-color-text-inverse: var(--q-night-950);
+    --q-color-accent: var(--q-teal-300);           /* botão: noite 9,3:1 */
+    --q-color-accent-hover: var(--q-teal-200);
+    --q-color-accent-subtle: color-mix(in srgb, var(--q-teal-300) 16%, transparent);
+    --q-color-accent-contrast: var(--q-night-950);
+    --q-color-link: var(--q-teal-300);
+    --q-color-link-hover: var(--q-teal-200);
+    --q-color-warm: var(--q-tabby-400);
+    --q-color-warm-text: var(--q-tabby-300);
+    --q-color-warm-subtle: color-mix(in srgb, var(--q-tabby-400) 16%, transparent);
+    --q-color-focus: var(--q-teal-300);
+    --q-color-brand: var(--q-teal-400);
+    --q-color-brand-display: var(--q-teal-300);
+    --q-color-brand-text: var(--q-teal-300);
+    --q-color-brand-soft: color-mix(in srgb, var(--q-teal-300) 22%, transparent);
+    --q-color-selection-bg: var(--q-teal-700);
+    --q-color-veil: color-mix(in srgb, var(--q-night-975) 72%, transparent);
+    --q-color-selection-text: var(--q-paper-50);
+    --q-color-link-underline: color-mix(in srgb, var(--q-teal-300) 45%, transparent);
+    --q-color-scrollbar: color-mix(in srgb, var(--q-teal-300) 35%, transparent);
+    --q-color-success-bg: rgba(22, 163, 74, 0.2);
+    --q-color-danger-bg: rgba(220, 38, 38, 0.2);
+    --q-color-danger-text: var(--q-red-400);       /* 6,8:1 sobre noite */
+    --q-color-warning-bg: rgba(217, 119, 6, 0.2);
+    --q-color-info-bg: rgba(2, 132, 199, 0.2);
+    --q-color-secondary: var(--q-night-700);
+    --q-color-secondary-contrast: var(--q-paper-100);
+    --q-color-code-bg: var(--q-night-975);
+    --q-color-code-inline: var(--q-tabby-300);
+    --q-color-state-fail-border: var(--q-red-400);
+    --q-color-state-warn-border: var(--q-tabby-400);
+    --q-color-text-rgb: 240, 242, 233;
+    --q-color-text-muted-rgb: 198, 192, 195;
+    --q-color-bg-rgb: 16, 16, 33;
+    --q-color-accent-rgb: 111, 200, 211;
+
+    --q-color-data-1: var(--q-teal-300);
+    --q-color-data-2: var(--q-tabby-400);
+    --q-color-data-3: var(--q-petrol-300);
+    --q-color-data-4: #E27C8B;
+    --q-color-data-5: #A9C46C;
+    --q-color-data-6: #E5B04A;
+    --q-color-data-7: #C792B8;
+    --q-color-data-8: var(--q-fur-400);
+    --q-color-data-mute: var(--q-fur-500);
+    --q-color-data-pos: #4ADE80;
+    --q-color-data-neg: #F87171;
+    --q-color-data-grid: var(--q-night-800);
+    --q-color-data-axis: var(--q-fur-300);
+
+    --q-color-heat-0: var(--q-petrol-900);
+    --q-color-heat-1: var(--q-petrol-700);
+    --q-color-heat-2: var(--q-teal-500);
+    /* teal-500 com texto claro dá 3,25:1; com texto escuro, 5,1:1. */
+    --q-color-heat-2-fg: var(--q-night-950);
+    --q-color-heat-3: var(--q-teal-200);
+    --q-color-heat-3-fg: var(--q-night-950);
+    --q-color-heat-none: var(--q-night-900);
+
+    --q-app-bcb-sgs: #C79479;
+    --q-app-ibge-sidra: #F5B460;
+    --q-app-rtn: #E27C8B;
+    --q-app-datasus: #D2AE9B;
+    --q-app-tesouro-direto: #B8A595;
+    --q-app-quantilica: var(--q-teal-300);
+
+    --q-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+    --q-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}
+
+/* Sem unidade de contêiner (`cqi`: Safari < 16, Firefox < 110) o `clamp()` dos números de destaque fica inválido e o
+   número cairia para 16 px: o tamanho de reserva vem dos tokens fluidos por viewport. */
+@supports not (width: 1cqi) {
+    :root {
+        --q-text-stat: var(--q-text-4xl);
+        --q-text-stat-md: var(--q-text-3xl);
+    }
+}
+
+/* Sem animação para quem pede menos movimento. `.q-spinner` fica de fora (sem `!important` novo): é o único sinal
+   de que algo está carregando e tem a própria regra de movimento reduzido (pulsa devagar, sem girar). */
+@media (prefers-reduced-motion: reduce) {
+    *:not(.q-spinner),
+    *:not(.q-spinner)::before,
+    *:not(.q-spinner)::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

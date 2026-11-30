@@ -1,6 +1,30 @@
 {% extends "base.html" %}
 
+{% block site_meta %}
+  {{ super() }}
+  <link rel="icon" type="image/svg+xml" href="{{ 'assets/gata/gata-icone-16.svg' | url }}">
+{% endblock %}
+
+{% block fonts %}
+  <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=inter:400,500,700|inter-tight:600,800|jetbrains-mono:400,700&display=swap">
+  <style>:root{--md-text-font:var(--q-font-ui);--md-code-font:var(--q-font-data);}</style>
+{% endblock %}
+
 {% block extrahead %}
+  <script>
+    (function () {
+      try {
+        var palette = typeof __md_get === "function" ? __md_get("__palette") : null;
+        var scheme = palette && palette.color && palette.color.scheme;
+        if (!scheme && window.matchMedia) {
+          scheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "slate" : "default";
+        }
+        document.documentElement.setAttribute("data-bs-theme", scheme === "slate" ? "dark" : "light");
+      } catch (e) {}
+    })();
+  </script>
+
   {#- O plugin `social` já emite og:* e twitter:* (com card por página); evita duplicar. -#}
   {% if "material/social" not in config.plugins %}
   {#-
@@ -42,4 +66,35 @@
   {{ {"@context": "https://schema.org", "@type": "TechArticle", "headline": page.meta.title, "description": page.meta.description | default(config.site_description, true), "inLanguage": "pt-BR", "url": page.canonical_url, "dateModified": page.meta.git_revision_date_localized_raw_iso_date | default(none), "publisher": {"@type": "Organization", "name": "Quantilica", "url": "https://github.com/Quantilica"}} | tojson }}
   </script>
   {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    (function () {
+      function syncQdsTheme() {
+        if (!document.body) { return; }
+        var scheme = document.body.getAttribute("data-md-color-scheme");
+        document.documentElement.setAttribute("data-bs-theme", scheme === "slate" ? "dark" : "light");
+      }
+      if (document.body) {
+        syncQdsTheme();
+        new MutationObserver(syncQdsTheme).observe(document.body, {
+          attributes: true,
+          attributeFilter: ["data-md-color-scheme"]
+        });
+      } else {
+        document.addEventListener("DOMContentLoaded", function () {
+          syncQdsTheme();
+          new MutationObserver(syncQdsTheme).observe(document.body, {
+            attributes: true,
+            attributeFilter: ["data-md-color-scheme"]
+          });
+        });
+      }
+      if (typeof document$ !== "undefined" && document$.subscribe) {
+        document$.subscribe(syncQdsTheme);
+      }
+    })();
+  </script>
 {% endblock %}
