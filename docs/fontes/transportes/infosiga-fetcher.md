@@ -14,10 +14,6 @@ O `infosiga-fetcher` baixa os dados abertos do Infosiga-SP (sistema de informaç
 | **Organização** | 2 grupos: `dados` (1 arquivo) e `dicionario` (1 arquivo) |
 | **Escopo do pacote** | download e conversão para Parquet. A carga em banco não faz parte dele |
 
-!!! note "Pacote ainda não publicado"
-
-    O pacote está na branch `feat/r1` e ainda não tem release no índice. Os comandos abaixo valem a partir da primeira publicação.
-
 ## Instalação
 
 ```bash
@@ -45,7 +41,7 @@ quantilica infosiga sync -o ./data/infosiga
 | `quantilica infosiga list` | Lista os arquivos dos grupos |
 | `quantilica infosiga check` | Compara o disco com o remoto, sem baixar |
 | `quantilica infosiga sync` | Baixa os grupos pedidos. Padrão de saída: `/data/infosiga` |
-| `quantilica infosiga convert <entrada> <lake>` | Converte o acervo bruto para o lake Hive |
+| `quantilica infosiga convert` | Converte o acervo bruto para o lake Hive (`-i`/`--input`, padrão `/data/infosiga`; `--lake`/`-o`/`--output`, padrão `QUANTILICA_LAKE_DIR`) |
 
 ## Conjuntos
 
@@ -57,7 +53,7 @@ O ZIP de dados traz vários CSVs por tabela (por exemplo, `veiculos_2015-2021` e
 
 Os três datasets são particionados por `ano`:
 
-- `sinistros`, `pessoas`, `veiculos`: o ano vem de `data_sinistro`/`ano_sinistro` por linha; sem essas colunas, do ano inicial da faixa do arquivo (coluna `periodo_arquivo`).
+- `sinistros`, `pessoas`, `veiculos`: o ano vem de `data_sinistro`/`ano_sinistro` por linha; em `pessoas` e `veiculos`, sem essas colunas, usa-se o ano inicial da faixa do nome do arquivo (coluna `periodo_arquivo`), enquanto em `sinistros` a ausência dessas colunas gera erro.
 - Linha sem ano válido vai para `ano=__HIVE_DEFAULT_PARTITION__` (quarentena); não há mais ano inventado.
 - Cada membro do ZIP é uma origem própria (`composite_file_key`, chave `zip__membro`), lido em streaming, com decodificação cp1252 estrita e colunas lidas como texto.
 
@@ -67,7 +63,7 @@ Os três datasets são particionados por `ano`:
 
 ## Limitações conhecidas
 
-- As colunas reais `data_sinistro`/`ano_sinistro` em `pessoas` e `veiculos` ainda não foram verificadas contra um download real; se faltarem, o ano cai na faixa do nome do arquivo.
+- Em `pessoas` e `veiculos`, as colunas `data_sinistro`/`ano_sinistro` estão presentes nos arquivos atuais; caso venham a faltar em algum CSV futuro dessas duas tabelas, o ano cai no início da faixa do nome do arquivo (`periodo_arquivo`).
 - A fonte não oferece validadores, então o ZIP pode ser rebaixado a cada execução.
 
 ## Reconversão necessária

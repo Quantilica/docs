@@ -7,7 +7,7 @@ description: Catálogo da ANP: preços de combustíveis, vendas, produção, com
 
 Dados abertos e estatísticos da ANP (Agência Nacional do Petróleo, Gás Natural e Biocombustíveis).
 
-**anp-fetcher** descobre datasets a partir de um catálogo declarativo (sem chamadas de rede) e baixa cada um com manifesto de proveniência (`quantilica-core`), organizados por grupo. O catálogo tem **63 grupos** e **45 aliases**, com mais de 1.700 arquivos. Ele foi projetado para esconder toda a complexidade e instabilidade da fonte original.
+**anp-fetcher** descobre datasets a partir de um catálogo declarativo (e consulta a página do SHPC em `sync`/`check` para os grupos mensais de 2026 em diante) e baixa cada um com manifesto de proveniência (`quantilica-core`), organizados por grupo. O catálogo tem **63 grupos** e **45 aliases**, com 1.550 arquivos catalogados. Ele foi projetado para esconder toda a complexidade e instabilidade da fonte original.
 
 !!! warning "Pegadinhas da fonte oficial (que o anp-fetcher resolve para você)"
 
@@ -48,7 +48,7 @@ Comandos:
         Baixar e converter em uma só execução.
 ```
 
-`DIR` padrão é `/data/anp`.
+`DIR` padrão dos dados brutos (`-o` no `sync`/`pipeline`, `-i` no `convert`) é `/data/anp`; `--lake` usa `QUANTILICA_LAKE_DIR` (`~/.local/share/quantilica/lake`).
 
 ### Exemplos
 
@@ -80,8 +80,8 @@ O catálogo unifica duas fontes principais da ANP:
 O Sistema de Levantamento de Preços (SHPC) é vasto e se divide em seis grupos. Não existe um macro-alias `shpc`: informe os grupos que precisar. O alias `precos-combustiveis` cobre apenas o `shpc-ca`.
 
 Os seis grupos da base de preços, desde 2004:
-- `shpc-ca`: Combustíveis automotivos (Semestral, 2004–2025)
-- `shpc-glp`: GLP P13 (Semestral, 2004–2025)
+- `shpc-ca`: Combustíveis automotivos (Semestral, 2004–hoje)
+- `shpc-glp`: GLP P13 (Semestral, 2004–hoje)
 - `shpc-diesel-gnv`: Diesel e GNV (Mensal, 2023–hoje)
 - `shpc-gasolina-etanol`: Gasolina e Etanol (Mensal, 2023–hoje)
 - `shpc-glp-mensal`: GLP (Mensal, 2023–hoje)
@@ -97,9 +97,9 @@ from pathlib import Path
 
 # Como a ANP altera encodings e separadores, uma leitura unificada
 # robusta em LazyFrames usa inferência agressiva e preenchimento de nulos.
-# (arquivos antigos do `shpc-ca` vêm em .zip e ficam fora deste glob)
+# (arquivos de 2022 em diante do `shpc-ca` vêm em .zip e ficam fora deste glob)
 df_lazy = pl.scan_csv(
-    "data/anp/shpc-*/*.csv",
+    "/data/anp/shpc-*/*.csv",
     separator=";",
     infer_schema_length=0, # Ler tudo como string primeiro para evitar erros de casting
     ignore_errors=True

@@ -53,7 +53,7 @@ O cadastro de companhias abertas (`cia-cad`) é um bom primeiro teste do fluxo.
 | `quantilica cvm list` | Lista os arquivos de cada grupo |
 | `quantilica cvm check` | Compara o disco com o remoto e mostra o que está desatualizado, sem baixar. `--json` e `--out` exportam o plano |
 | `quantilica cvm sync` | Baixa os grupos pedidos (padrão: todos). `--workers` (padrão 4), `--dry-run`, `--force` e `--from-plan` |
-| `quantilica cvm convert` | Converte os CSVs e ZIPs já baixados em Parquet. `-i` define a origem e `-o` o destino (padrão de ambos: `/data/cvm`) |
+| `quantilica cvm convert` | Converte os CSVs e ZIPs já baixados para o lake Parquet. `-i` define a origem (padrão: `/data/cvm`) e `--lake`/`-o` define a raiz do lake de destino (padrão: `QUANTILICA_LAKE_DIR`, ou `~/.local/share/quantilica/lake`) |
 
 ## Grupos disponíveis
 
@@ -93,13 +93,13 @@ Baixar um ou mais grupos:
 quantilica cvm sync cia-dfp fi-inf-diario -o ./data/cvm
 ```
 
-Converter os arquivos brutos já baixados:
+Converter os arquivos brutos já baixados para o lake Hive:
 
 ```bash
-quantilica cvm convert -i ./data/cvm -o ./data/cvm/parquet
+quantilica cvm convert -i ./data/cvm --lake ./data/lake
 ```
 
-A conversão lê CSVs soltos e CSVs dentro de ZIPs, com separador `;` e tratamento de encoding, e grava um Parquet por arquivo. Quando o arquivo de origem tem manifest, a proveniência vai para os metadados do Parquet.
+A conversão lê CSVs soltos e CSVs dentro de ZIPs, com separador `;` e tratamento de encoding, e grava os arquivos Parquet no layout Hive (`<lake>/cvm/<grupo>/...`), um por CSV. Quando o arquivo de origem tem manifest, a proveniência vai para os metadados do Parquet.
 
 ## Saiba mais
 

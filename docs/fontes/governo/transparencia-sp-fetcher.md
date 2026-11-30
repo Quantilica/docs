@@ -14,10 +14,6 @@ O `transparencia-sp-fetcher` coleta a remuneração dos servidores do Estado de 
 | **Organização** | 4 grupos: `corrente`, `historico`, `rar` e `dicionario` |
 | **Escopo do pacote** | download e conversão para Parquet. A carga em banco não faz parte dele |
 
-!!! note "Pacote ainda não publicado"
-
-    O pacote está na branch `feat/r1` e ainda não tem release no índice. Os comandos abaixo valem a partir da primeira publicação.
-
 ## Instalação
 
 ```bash
@@ -27,11 +23,11 @@ quantilica install transparencia-sp --extra analysis
 # Ou como biblioteca no seu projeto
 uv add 'transparencia-sp-fetcher[analysis]' --index https://index.quantilica.com/simple/
 
-# Para ler a série antiga em RAR é preciso também o extra rar (libarchive-c)
+# Para ler a série antiga em RAR, instale o extra rar (libarchive-c) ou use 7-Zip com codec RAR
 uv add 'transparencia-sp-fetcher[analysis,rar]' --index https://index.quantilica.com/simple/
 ```
 
-**Requisitos:** Python 3.12+. O extra `rar` depende da biblioteca `libarchive` instalada no sistema; sem ela, a conversão da série antiga falha com `RarUnavailableError`.
+**Requisitos:** Python 3.12+. Para ler a série antiga em RAR é necessário o extra `rar` (`libarchive-c` + `libarchive` do sistema) ou o 7-Zip oficial com codec RAR (`7z`/`7z.exe`/`7zz` no PATH, `%ProgramFiles%\7-Zip` ou `QUANTILICA_7Z`); sem nenhum dos dois, cada RAR é contado em erro com `RarUnavailableError`.
 
 ## Primeiro dado
 
@@ -46,7 +42,7 @@ quantilica transparencia-sp sync corrente -o ./data/transparencia-sp
 | `quantilica transparencia-sp list` | Lista os arquivos dos grupos |
 | `quantilica transparencia-sp check` | Compara o disco com o remoto, sem baixar |
 | `quantilica transparencia-sp sync` | Baixa os grupos pedidos. Padrão de saída: `/data/transparencia-sp` |
-| `quantilica transparencia-sp convert <entrada> <lake>` | Converte o acervo bruto para o lake Hive |
+| `quantilica transparencia-sp convert -i <entrada> --lake <lake>` | Converte o acervo bruto para o lake Hive (padrões: `-i /data/transparencia-sp`, `--lake $QUANTILICA_LAKE_DIR`) |
 
 ## Conjuntos
 
@@ -57,7 +53,7 @@ quantilica transparencia-sp sync corrente -o ./data/transparencia-sp
 | `rar` | Série antiga em RAR, 130 meses (jun/2012 a mar/2023) | `serie_antiga`, `historico_rar` |
 | `dicionario` | Dicionário de dados de remuneração (XLSX) | |
 
-Os arquivos da série histórica usam os `id` numéricos publicados na página (`downloadhistorico?id=...&f=zip`), não ano e mês. A descoberta sonda os cabeçalhos e ignora meses ainda não publicados (404) ou bloqueados (405). Na série em RAR o nome do mês é por extenso (`Março` até 2016, `Marco` de 2017 em diante).
+Os arquivos da série histórica usam os `id` numéricos publicados na página (`downloadhistorico?id=...&f=zip`), não ano e mês. A descoberta sonda os cabeçalhos e deixa fora do catálogo meses ainda não publicados (404) ou indisponíveis (405), registrando `warning` no log. Na série em RAR o nome do mês é por extenso (`Março` até 2016, `Marco` de 2017 em diante).
 
 ## Particionamento no lake
 
@@ -71,8 +67,8 @@ Cada membro (ZIP, RAR ou CSV solto) é uma origem própria (`composite_file_key`
 
 ## Limitações conhecidas
 
-- A série em RAR exige a `libarchive` no sistema (extra `rar`).
-- Meses ainda não publicados são ignorados na descoberta, sem alerta.
+- A série em RAR exige o extra `rar` com `libarchive` no sistema ou o 7-Zip oficial com codec RAR (`7z`/`7z.exe`/`7zz` ou `QUANTILICA_7Z`).
+- Meses ainda não publicados (HTTP 404/405 ou sem link na página) ficam fora do catálogo na descoberta e são registrados com `warning` no log.
 
 ## Reconversão necessária
 

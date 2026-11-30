@@ -11,12 +11,8 @@ O `ipeadata-fetcher` coleta as séries do Ipeadata (Instituto de Pesquisa Econô
 |---|---|
 | **Fonte** | Ipeadata, API OData (`www.ipeadata.gov.br/api/odata4`) |
 | **Formato** | JSON (uma série por arquivo, mais as tabelas de metadados) |
-| **Organização** | grupos `macro`, `social`, `regional` e `dimensoes`, mais grupos dinâmicos por base (`all`, `macro_all`, `social_all`, `regional_all`) |
+| **Organização** | grupos `all` e `dimensoes`, mais grupos dinâmicos por base (`macro_all`, `social_all`, `regional_all`, com aliases `macro`, `social` e `regional`) |
 | **Escopo do pacote** | download e conversão para Parquet. A carga em banco não faz parte dele |
-
-!!! note "Pacote ainda não publicado"
-
-    O pacote está na branch `feat/r1` e ainda não tem release no índice. Os comandos abaixo valem a partir da primeira publicação.
 
 ## Instalação
 
@@ -44,32 +40,33 @@ quantilica ipeadata sync macro -o ./data/ipeadata
 |---|---|
 | `quantilica ipeadata list` | Lista os datasets dos grupos |
 | `quantilica ipeadata check` | Compara o disco com o remoto, sem baixar |
-| `quantilica ipeadata sync` | Baixa os grupos pedidos. Padrão de saída: `/data/ipeadata` |
-| `quantilica ipeadata backfill` | Carga histórica exaustiva das séries. Filtros `--regional`, `--base`, `--theme`, `--source`, `--all-bases`; `--resume` (padrão) ou `--restart`; `--workers` (padrão 3) |
-| `quantilica ipeadata convert <entrada> <lake>` | Converte o acervo bruto para o lake Hive |
+| `quantilica ipeadata sync` | Baixa os grupos pedidos (aceita `--somente-ativas`). Padrão de saída: `/data/ipeadata` |
+| `quantilica ipeadata backfill` | Carga histórica exaustiva das séries. Filtros `--regional`, `--base`, `--theme`, `--source`, `--all`, `--somente-ativas`; `--resume` (padrão) ou `--restart`; `--workers` (padrão 3); `--rebuild-state` |
+| `quantilica ipeadata convert -i <entrada> --lake <lake>` | Converte o acervo bruto para o lake Hive (padrões: `/data/ipeadata` e `$QUANTILICA_LAKE_DIR`) |
 
 ## Conjuntos
 
-O catálogo completo tem cerca de 4.000 séries. Os grupos fixos trazem um núcleo pequeno, e o `backfill` cobre o restante:
+O catálogo completo tem cerca de 4.000 séries. Os grupos de séries trazem todas as séries de cada base (ou todo o catálogo), e o `backfill` também aceita filtros por base, tema ou fonte:
 
-| Grupo | Conteúdo | Séries no núcleo |
+| Grupo | Conteúdo | Escopo |
 |---|---|---:|
-| `macro` | IPCA, Selic, câmbio, PIB, IGP-M, INPC, PIB mensal (alias `padrao`, `macroeconomico`) | 7 |
-| `social` | IDHM, esperança de vida, PNAD (alias `sociais`) | 4 |
-| `regional` | despesas e crédito de municípios (alias `regioes`) | 3 |
-| `dimensoes` | tabelas de metadados: metadados das séries, temas, territórios e países (alias `metadados`) | 4 arquivos |
+| `all` | Todas as séries do catálogo via OData (aliases `todas`, `padrao`) | todo o catálogo |
+| `macro` (`macro_all`) | Todas as séries da base macroeconômica via OData (alias `macroeconomico`) | todas da base |
+| `social` (`social_all`) | Todas as séries da base social via OData (alias `sociais`) | todas da base |
+| `regional` (`regional_all`) | Todas as séries da base regional via OData (alias `regioes`) | todas da base |
+| `dimensoes` | Tabelas de metadados: metadados das séries, temas, territórios e países (alias `metadados`) | 4 arquivos |
 
-Os grupos dinâmicos (`all`, `macro_all`, `social_all`, `regional_all`; `todas` é alias de `all`) consultam o OData e incluem todas as séries da base. O `backfill`, sem nenhum filtro, baixa só as séries do núcleo.
+Os grupos dinâmicos (`all`, `macro_all`, `social_all`, `regional_all`; `todas` e `padrao` são aliases de `all`) consultam o OData e incluem todas as séries da base (ou todo o catálogo, em `all`). O `backfill`, sem nenhum filtro, baixa todas as séries do catálogo.
 
 ## Particionamento no lake
 
 | Dataset | Partição |
 |---|---|
 | `series`, `temas`, `territorios`, `paises` (dimensões) | sem partição |
-| `valores` | `base`, `periodicidade` |
-| `valores_regional` | `nivel`, `periodicidade` |
+| `valores` | `base`, `periodicidade`, `ano` |
+| `valores_regional` | `nivel`, `periodicidade`, `ano` |
 
-A `periodicidade` vem do `PERNOME` do metadado da série e o `nivel`, do `NIVNOME` de cada linha, então uma série que mistura Municípios, AMC, Estados e Brasil gera uma partição por nível. Sem metadado ou nível, o dado vai para `__HIVE_DEFAULT_PARTITION__`, com aviso.
+A `periodicidade` vem do `PERNOME` do metadado da série, o `nivel` vem do `NIVNOME` de cada linha e o `ano` é extraído de `VALDATA`; então uma série que mistura Municípios, AMC, Estados e Brasil gera uma partição por nível e ano. Sem metadado ou nível, o dado vai para `__HIVE_DEFAULT_PARTITION__`, com aviso (linhas sem data válida em `VALDATA` falham a conversão da série).
 
 ## Política de frescor
 
@@ -77,7 +74,7 @@ A `periodicidade` vem do `PERNOME` do metadado da série e o `nivel`, do `NIVNOM
 
 ## Limitações conhecidas
 
-- Séries vazias (`value: []`), respostas inválidas e falhas de rede contam como erro no resumo do `backfill`, que sai com código 1. Cerca de 2.300 séries com `SERSTATUS != A` podem ser legitimamente vazias e contar como erro; a decisão de filtrar por status está em aberto.
+- Séries vazias (`value: []`), respostas inválidas e falhas de rede contam como erro no resumo do `backfill`, que sai com código 1. Use `--somente-ativas` em `sync`, `check` ou `backfill` para ignorar séries inativas (`SERSTATUS` diferente de `A` e não vazio); no `sync` e no `check`, séries inativas já baixadas são puladas automaticamente (salvo com `--force`).
 - O pool de download aplica `HostPolicy` ao host do OData (`max_concurrency=N`, intervalo mínimo de 0,25 s e prazo de 900 s).
 
 ## Reconversão necessária

@@ -10,7 +10,7 @@ O `b3-fetcher` baixa três famílias de dados da B3 (Brasil, Bolsa, Balcão): a 
 | | |
 |---|---|
 | **Fonte** | B3: série histórica de cotações (`bvmf.bmfbovespa.com.br/InstDados/SerHist`), API de arquivos (`arquivos.b3.com.br/api`) e composição de índices (`sistemaswebb3-listados.b3.com.br`) |
-| **Cobertura** | COTAHIST de 1986 até o ano corrente, sem ajuste de proventos; derivativos e carteiras, em janela curta de dias úteis |
+| **Cobertura** | COTAHIST de 1986 até o ano corrente, sem ajuste de proventos; derivativos, em janela curta de dias úteis (padrão 5); carteiras de índices, apenas a composição vigente |
 | **Formato** | um ZIP por ano (`COTAHIST_A<ano>.zip`) com um TXT de largura fixa; CSV diário de derivativos; JSON de carteira |
 | **Grupo** | `cotacaohistorica` (por ano), `derivativos_agro` (por dia útil) e `indices_carteiras` (por índice) |
 | **Escopo do pacote** | download, leitura, conversão para o lake e manifest. A carga em banco não faz parte do fetcher |
@@ -21,7 +21,7 @@ O `b3-fetcher` baixa três famílias de dados da B3 (Brasil, Bolsa, Balcão): a 
     - **Vírgula implícita.** Preços e volumes não trazem separador decimal. `(11)V99` em 13 posições significa 2 casas decimais. O `reader` aplica isso lendo o layout, e entrega `Decimal` exato, nunca `float`.
     - **Preços sem ajuste.** Desdobramentos, grupamentos e proventos não são aplicados. Uma série longa de um papel tem saltos que não são movimento de mercado.
     - **Extensão do membro do ZIP muda.** Os arquivos recentes trazem um `.TXT`; os antigos, um único membro sem extensão. O `reader` trata os dois.
-    - **Arquivos diários não têm URL estável.** `derivativos_agro` é pedido por `requestname?fileName=...&date=...`, que devolve um token para o download; o `400` significa "sem arquivo" (fim de semana, feriado, data futura ou nome desconhecido) e é ignorado sem erro. `indices_carteiras` é lido do `GetPortfolioDay`, que só serve a carteira vigente — a data do arquivo vem do cabeçalho da resposta, não do pedido.
+    - **Arquivos diários não têm URL estável.** `derivativos_agro` é pedido por `requestname?fileName=...&date=...`, que devolve um token para o download; o `400` significa "sem arquivo" (fim de semana, feriado, data futura ou nome desconhecido): ocorrências isoladas são ignoradas sem erro, mas 5 dias úteis seguidos sem arquivo (`MAX_BUSINESS_DAYS_WITHOUT_FILE`) geram erro no `sync`. `indices_carteiras` é lido do `GetPortfolioDay`, que só serve a carteira vigente — a data do arquivo vem do cabeçalho da resposta, não do pedido.
     - **IBRx 100 se chama `IBXX` na API.** Pedir `IBRX100` devolve `200` com corpo vazio; o pacote traduz a sigla do Lake para o código aceito pela B3.
 
 ## Instalação
@@ -78,7 +78,7 @@ quantilica b3 sync indices_carteiras -o ./data/b3
 | `quantilica b3 check` | Compara o disco com o remoto e diz o que está desatualizado, sem baixar. `--json` imprime o plano e `--out` o grava. Datas sem arquivo aparecem como `skip-unavailable`, não como erro |
 | `quantilica b3 sync` | Baixa os grupos pedidos (padrão: todos). `--output`/`-o` define o diretório, `--workers` os downloads paralelos (padrão 4), `--dry-run` só lista e `--force` ignora a checagem de frescor |
 | `quantilica b3 convert` | Converte o acervo bruto para o lake Hive em Parquet. `-i/--input` é a origem (padrão `/data/b3`), `--lake` a raiz do lake (padrão `QUANTILICA_LAKE_DIR`), `--dataset` filtra datasets e `--force` reconverte mesmo com o `sha256` coincidindo |
-| `quantilica b3 pipeline` | Baixa e converte em uma só execução (`sync` + `convert`), com os mesmos grupos e flags dos dois comandos |
+| `quantilica b3 pipeline` | Baixa os grupos pedidos e converte o diretório bruto para o lake em uma só execução (`sync` + `convert`); aceita `-o/--output`, `--lake` (`--parquet-dir`), `--workers`, `--dry-run`, `--verbose` e `--summary-json` (não aceita `--from-plan`, `--force` nem `--dataset`, e converte todo o diretório de saída) |
 
 O fluxo recomendado é `check --out plano.json` seguido de `sync --from-plan plano.json`: baixa só o que mudou.
 
@@ -113,7 +113,7 @@ df = read_records(Path("data/b3/cotacaohistorica/1986/cotacaohistorica_1986@<dat
 print(df.schema)
 ```
 
-`read_records` aceita o `.zip` baixado ou o `.txt` já extraído e devolve só os registros `01`. As conversões são estritas: um campo em branco vira nulo, mas um valor que não cabe no tipo do layout levanta erro em vez de virar nulo em silêncio.
+`read_records` aceita o `.zip` baixado ou o `.txt` já extraído e devolve só os registros `01`. As conversões são estritas: campos numéricos e de data em branco viram nulo (campos de texto em branco viram `""`), mas um valor que não cabe no tipo do layout levanta erro em vez de virar nulo em silêncio.
 
 Colunas principais:
 
@@ -160,7 +160,7 @@ Posições em aberto de derivativos do segmento `AGRIBUSINESS`, um arquivo por d
 
 - **Pedido em duas etapas.** `GET requestname?fileName=DerivativesOpenPosition&date=AAAA-MM-DD` devolve JSON com o token; o download é `GET download/?token=...`. O `400` do `requestname` vira "sem arquivo" e a data é pulada sem erro (fim de semana, feriado, data futura).
 - **Só o segmento agro.** O arquivo traz todos os segmentos; o conversor filtra `AGRIBUSINESS` e grava **um Parquet por ativo-objeto** (`BGI`, `CCM`, `ICF`, `SJC`, `ETH`, `CNL`...).
-- **Leitura estrita.** Tudo entra como texto primeiro (ticker e ISIN nunca viram número); só as colunas de quantidade são convertidas, com erro em vez de nulo silencioso. `preco_termo` chega como vírgula decimal e vira `Decimal`. As colunas são renomeadas para português: `data_referencia`, `ticker`, `codigo_isin`, `ativo_objeto`, `contratos_em_aberto`, `variacao_contratos_em_aberto`, `total_posicoes` e assim por diante.
+- **Leitura estrita.** Tudo entra como texto primeiro (ticker e ISIN nunca viram número); `data_referencia` vira `Date`, as colunas de quantidade viram `Int64` e `preco_termo` chega como vírgula decimal e vira `Decimal`, todos com conversão estrita (erro em vez de nulo silencioso). As colunas são renomeadas para português: `data_referencia`, `ticker`, `codigo_isin`, `ativo_objeto`, `contratos_em_aberto`, `variacao_contratos_em_aberto`, `total_posicoes` e assim por diante.
 - **Cabeçalho pode vir com uma linha antes.** Quando o arquivo começa com `Status do Arquivo: Final`, essa linha é pulada; cabeçalho inesperado é erro contado.
 
 ## Carteiras de índices (`indices_carteiras`)
