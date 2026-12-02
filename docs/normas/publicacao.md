@@ -67,8 +67,8 @@ O que é próprio do repositório fica em `with:`:
 
 | Entrada | Para quê | Padrão |
 |---|---|---|
-| `python-versions` | matriz completa, array JSON | `["3.12","3.13"]` |
-| `python-versions-quick` | matriz do push/PR (a menor e a maior); vazia usa a completa | vazio |
+| `python-versions` | matriz completa (tag, agendamento, dispatch), array JSON; o padrão inclui o 3.14 | `["3.12","3.13","3.14"]` |
+| `python-versions-quick` | matriz do push/PR (a menor e a maior versão estáveis); vazia usa a completa. Quem muda `python-versions` para um conjunto sem essas duas versões passa também esta | `["3.12","3.13"]` |
 | `extras` | extras do `uv sync` (ex.: `analysis`, que os fetchers exigem para importar `polars`) | nenhum |
 | `groups` | grupos de dependência | `dev` |
 | `apt-packages` e `apt-packages-fallback` | pacote de sistema que os testes exigem (7-Zip, libarchive) | nenhum |
@@ -206,51 +206,24 @@ jobs:
 - `skip-existing: true` **só** no TestPyPI (permite re-run com a mesma versão); no PyPI real deixe falhar se a versão já existir.
 - `uv build` gera sdist + wheel. **Atenção:** valide que o sdist→wheel contém o código (um `[tool.hatch.build]` mal configurado pode gerar wheel vazio — cheque com `unzip -l dist/*.whl`).
 
-### `publish.yml` — Fluxo B: build → GitHub Release → dispatch (índice estático)
+### `publish.yml` — Fluxo B: build e atestação → GitHub Release → dispatch (índice estático)
 
-Para todos os `*-fetcher`, `*-sql`, `quantilica-analytics` e `quantilica-catalog`. Dispara em push de tag `v*`. Cria um GitHub Release com os artefatos e dispara o rebuild do índice estático.
+Para todos os `*-fetcher`, `*-sql`, `quantilica-analytics` e `quantilica-catalog`. Dispara em push de tag `v*`. São dois jobs, para que o token de escrita não esteja no job que compila:
 
-```yaml
-name: Release to GitHub & Notify Index
+| Job | Permissões | O que faz |
+|---|---|---|
+| `build` | `contents: read`, `id-token: write`, `attestations: write` | `uv build`; extrai o `METADATA` de cada wheel para `<wheel>.metadata` (PEP 658); atesta wheel e sdist com `actions/attest-build-provenance` (SLSA); sobe `dist/` como artefato |
+| `release` | `contents: write` | baixa `dist/`, cria o GitHub Release com `*.whl`, `*.whl.metadata` e `*.tar.gz` e dispara o rebuild do índice estático |
 
-on:
-  push:
-    tags:
-      - "v*"
+As actions vêm fixadas por SHA de commit, com a versão em comentário (o modelo está em `fetcher-template`, `.github/workflows/publish.yml.jinja`; `copier update` o leva aos fetchers). O `<wheel>.metadata` precisa estar no mesmo endereço do wheel mais `.metadata`: por isso é asset da release, e o índice o anuncia em `data-core-metadata` (ver o README do `quantilica-index`); releases antigas ganham o asset com `scripts/backfill_metadata.py`.
 
-jobs:
-  release:
-    name: Create Release & Dispatch
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+**Verificar a procedência** de um arquivo baixado de uma release:
 
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-
-      - name: Build sdist and wheel
-        run: uv build
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            dist/*.whl
-            dist/*.tar.gz
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Dispatch Event to quantilica-index
-        uses: peter-evans/repository-dispatch@v3
-        with:
-          token: ${{ secrets.INDEX_DISPATCH_TOKEN }}
-          repository: Quantilica/quantilica-index
-          event-type: fetcher_released
-          client-payload: '{"repository": "${{ github.repository }}", "tag": "${{ github.ref_name }}"}'
+```bash
+gh attestation verify <arquivo>.whl --repo Quantilica/<repositório>
 ```
+
+O comando confere a assinatura e que o arquivo foi construído pelo workflow `publish.yml` do repositório, a partir da tag.
 
 ---
 
