@@ -14,11 +14,10 @@ graph TD
     Sources["Fontes de Dados Governamentais<br/>(IBGE, Tesouro, BCB, Trabalho, Saúde, Receita Federal, Educação, Aviação, CVM, TSE, etc)"]
 
     Sources -->|IBGE SIDRA| SF["ibge-sidra-fetcher"]
-    Sources -->|IBGE SIDRA| SQL["sidra-sql"]
+    Sources -->|IBGE SIDRA| SQL["quantilica-sql"]
     Sources -->|Tesouro Direto| TD["tesouro-direto-fetcher"]
     Sources -->|RTN/STN| RTN["rtn-fetcher"]
     Sources -->|BCB SGS| BCB["bcb-sgs-fetcher"]
-    Sources -->|BCB SGS| BCBSQL["bcb-sgs-sql"]
     Sources -->|RAIS/CAGED| PD["pdet-fetcher"]
     Sources -->|Siscomex| CX["comex-fetcher"]
     Sources -->|DATASUS| DS["datasus-fetcher"]
@@ -30,8 +29,7 @@ graph TD
     Sources -->|CVM| CVM["cvm-fetcher"]
     Sources -->|TSE ODSele| TSE["tse-fetcher"]
 
-    SP["sidra-pipelines<br/>catálogo declarativo"] --> SQL
-    BP["bcb-sgs-pipelines<br/>catálogo declarativo"] --> BCBSQL
+    PL["quantilica-pipelines<br/>catálogo declarativo"] --> SQL
 
     SF --> Processing["Processamento & Transformação<br/>(Polars vetorial / DuckDB)"]
     SQL --> Processing
@@ -75,8 +73,8 @@ A fundação é dividida em dois pilares para equilibrar leveza e poder:
 | :--- | :--- | :--- |
 | **Client (Fetcher)** | Biblioteca Python + CLI simples | `ibge-sidra-fetcher`, `bcb-sgs-fetcher` |
 | **Data Extractor (Bulk)** | Download massivo com manifestos. Só alguns têm `convert` para Parquet (extra `analysis`) | `rfb-cnpj-fetcher` e `inep-fetcher` (só baixam); `pdet-fetcher` e `datasus-fetcher` (também convertem) |
-| **Pipeline DB** | Motor ETL + definições TOML/SQL | `sidra-sql`, `bcb-sgs-sql` |
-| **Catálogo de pipelines** | Repositório Git com `manifest.toml` + `fetch.toml`/`transform.sql` por pipeline | `sidra-pipelines`, `bcb-sgs-pipelines` |
+| **Pipeline DB** | Motor ETL + definições TOML/SQL | `quantilica-sql` (substituiu `sidra-sql` e `bcb-sgs-sql`) |
+| **Catálogo de pipelines** | Repositório Git com `manifest.toml` + `fetch.toml`/`transform.sql` por pipeline | `quantilica-pipelines` (substituiu `sidra-pipelines` e `bcb-sgs-pipelines`) |
 | **CLI Host** | Hub unificado (PyPI) com instalação de fontes sob demanda (`quantilica install`) | `quantilica-cli` |
 
 > **Escopo deste site:** documentamos apenas contratos públicos (instalação, CLI, schemas, pipelines declarativos). Componentes operacionais internos — agendadores, rotinas de produção, infraestrutura — são intencionalmente indocumentados aqui.
