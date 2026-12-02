@@ -10,11 +10,11 @@ Os pacotes públicos do ecossistema Quantilica seguem **dois fluxos de release d
 | Fluxo | Canal | Pacotes | Workflow |
 |---|---|---|---|
 | **A — PyPI (OIDC)** | PyPI oficial | `quantilica-core`, `quantilica-cli` | `publish.yml` com Trusted Publishing |
-| **B — GitHub Releases** | Índice estático próprio | `quantilica-analytics`, `quantilica-catalog`, todos os `*-fetcher` e `*-sql` (inclui `ibge-sidra-fetcher`, `sidra-sql`, `bcb-sgs-sql`) | `publish.yml` com GitHub Release + dispatch |
+| **B — GitHub Releases** | Índice estático próprio | `quantilica-analytics`, `quantilica-catalog`, todos os `*-fetcher` e `*-sql` (inclui `ibge-sidra-fetcher` e `quantilica-sql`) | `publish.yml` com GitHub Release + dispatch |
 
-> Pacotes distribuídos via índice próprio não passam pelo PyPI. Instalam-se via `quantilica install <fonte>`, que consulta o índice hospedado em `quantilica-index` no GitHub Pages. Aqui, `<fonte>` é a chave do `SOURCES_REGISTRY` local (`quantilica-cli/src/quantilica/cli/sources.py`) mesclada com o `sources.json` remoto do índice; chaves remotas atuais: `anac`, `anp`, `bcb-sgs`, `bcb-sgs-sql`, `comex`, `cvm`, `datasus`, `inep`, `inmet`, `pdet`, `rfb-cnpj`, `rtn`, `sidra`, `sidra-sql`, `tesouro-direto`, `tse`, `quantilica-analytics`, `quantilica-catalog` (o registro local tem também `td`) — não necessariamente o nome do pacote (ex.: `td` → `tesouro-direto-fetcher`).
+> Pacotes distribuídos via índice próprio não passam pelo PyPI. Instalam-se via `quantilica install <fonte>`, que consulta o índice hospedado em `quantilica-index` no GitHub Pages. Aqui, `<fonte>` é a chave do `SOURCES_REGISTRY` local (`quantilica-cli/src/quantilica/cli/sources.py`) mesclada com o `sources.json` remoto do índice; chaves remotas atuais: o id de cada fonte do registro público (`anac`, `anp`, `bcb-sgs`, `comex`, `cvm`, `datasus`, `ibge-sidra`, `inep`, `inmet`, `pdet`, `rfb-cnpj`, `rtn`, `tesouro-direto`, `tse`, entre outras), `sql` (`quantilica-sql`), `quantilica-analytics` e `quantilica-catalog` (o registro local tem também os apelidos `td` e `sidra`) — não necessariamente o nome do pacote (ex.: `td` → `tesouro-direto-fetcher`).
 >
-> `sidra-fetcher 0.10.5` (hoje `ibge-sidra-fetcher`), `sidra-sql 2.0.1` e `bcb-sgs-sql 0.2.2` (2026-10-08) foram os primeiros releases no Fluxo B; versões anteriores permanecem congeladas no PyPI.
+> `sidra-fetcher 0.10.5` (hoje `ibge-sidra-fetcher`), `sidra-sql 2.0.1` e `bcb-sgs-sql 0.2.2` (2026-10-08) foram os primeiros releases no Fluxo B (os dois motores SQL foram depois arquivados e substituídos pelo `quantilica-sql`); versões anteriores permanecem congeladas no PyPI.
 
 ---
 
@@ -118,7 +118,7 @@ O reutilizável carrega as **três regras obrigatórias**, cada uma nascida de f
 
 A regra 3 é do repositório, não do reutilizável: confira-a no `pyproject.toml` de cada pacote. Repositórios com serviço de banco no CI, job extra ou ambiente próprio (como o `quantilica-sql`) mantêm um `test.yml` próprio.
 
-> **Deriva cross-repo:** workflows por pacote não enxergam a quebra de um vizinho (ex.: função removida de `ibge-sidra-fetcher` quebrando `sidra-sql` em silêncio por ~1 mês). Para isso existe `integration.yml` em `quantilica-core` (cron diário): monta o uv workspace com todos os members, roda o suite conjunto e veta o vazamento de `workspace = true`.
+> **Deriva cross-repo:** workflows por pacote não enxergam a quebra de um vizinho (ex.: função removida de `ibge-sidra-fetcher` quebrando o consumidor (então o `sidra-sql`, hoje `quantilica-sql`) em silêncio por ~1 mês). Para isso existe `integration.yml` em `quantilica-core` (cron diário): monta o uv workspace com todos os members, roda o suite conjunto e veta o vazamento de `workspace = true`.
 
 ### `public-hygiene.yml` — termos internos (todos os repositórios públicos)
 
@@ -304,7 +304,7 @@ Quando uma funcionalidade afetar múltiplos pacotes interdependentes (ex: uma al
 [ ] test.yml verde no main
 [ ] git tag vX.Y.Z && git push origin vX.Y.Z
 [ ] aprovar o gate do Environment pypi (se houver required reviewer)
-[ ] verificar: pip install <pacote>==X.Y.Z em venv limpa
+[ ] verificar: uv pip install <pacote>==X.Y.Z em venv limpa
 ```
 
 ### Fluxo B — GitHub Releases

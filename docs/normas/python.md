@@ -83,4 +83,4 @@ def main(
 
 1.  **Single Source of Truth:** A versão é definida apenas no `pyproject.toml`.
 2.  **Standard Library:** `importlib.metadata` faz parte da biblioteca padrão desde o Python 3.8.
-3.  **Robustez:** Funciona corretamente mesmo se o pacote for instalado via `pip install -e .` (modo editável) ou se o ambiente não estiver totalmente configurado (fallback para `0.0.0`).
+3.  **Robustez:** Funciona corretamente mesmo se o pacote for instalado via `uv pip install -e .` (modo editável) ou se o ambiente não estiver totalmente configurado (fallback para `0.0.0`).

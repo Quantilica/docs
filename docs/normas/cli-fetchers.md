@@ -80,7 +80,7 @@ Regras de ouro:
   de uma entidade. Exceção: `check` (ADR 2026-10-07) não é listagem — é
   verificação remoto × local com plano consumível (`--json` →
   `sync --from-plan`), etapa operacional distinta do download.
-- **Exceção declarada: `bcb-sgs-fetcher`** (ADR `2026-10-07-check-obrigatorio-e-sidra-sync-rename.md`): o SGS é uma API de séries temporais, consultada por janela de datas num endpoint REST dinâmico (`/dados/serie/bcdata.sgs.<n>/dados`), e não uma URL estável por arquivo. O fetcher grava um snapshot JSON por série e por dia (`--skip-existing` pula as séries cujo snapshot do dia já existe), sem o plano remoto × local do `check`. A carga no Postgres é responsabilidade do `bcb-sgs-sql`.
+- **Exceção declarada: `bcb-sgs-fetcher`** (ADR `2026-10-07-check-obrigatorio-e-sidra-sync-rename.md`): o SGS é uma API de séries temporais, consultada por janela de datas num endpoint REST dinâmico (`/dados/serie/bcdata.sgs.<n>/dados`), e não uma URL estável por arquivo. O fetcher grava um snapshot JSON por série e por dia (`--skip-existing` pula as séries cujo snapshot do dia já existe), sem o plano remoto × local do `check`. A carga no Postgres é responsabilidade do `quantilica-sql` (`quantilica sql load bcb-sgs`).
 
     !!! note "O que a API oferece (verificado em 2026-10-13, série 11)"
         A API aceita `HEAD`, não envia `Last-Modified` e devolve um `ETag` fraco que acompanha o corpo da resposta (muda com a janela pedida), com `304` para `If-None-Match`. Um `check` baseado nesse `ETag` seria viável; o ADR de 2026-10-07 o descartou por outro motivo e a exceção continua em vigor até que alguém o implemente.

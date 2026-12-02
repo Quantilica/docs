@@ -58,7 +58,7 @@ uv add comex-fetcher --index https://index.quantilica.com/simple/
 
     - [Construa uma URL `/values` SIDRA com `Parametro`](fontes/ibge/ibge-sidra-fetcher.md)
     - [Carregue tudo em PostgreSQL com `quantilica-sql`](fundacoes/quantilica-sql.md#sidra-ibge_sidra)
-    - [Use um pipeline pronto do catálogo](fontes/ibge/sidra-pipelines.md)
+    - [Use um pipeline pronto do catálogo](fundacoes/quantilica-pipelines.md)
 
 === "Tesouro — Yield Curve"
 
@@ -156,8 +156,8 @@ uv add comex-fetcher --index https://index.quantilica.com/simple/
     **Próximos passos:**
 
     - [Catálogo completo de metadados e séries importantes](fontes/bcb/bcb-sgs-fetcher.md)
-    - [Carregue em PostgreSQL com histórico de revisões](fontes/bcb/bcb-sgs-sql.md)
-    - [Use um pipeline pronto do catálogo](fontes/bcb/bcb-sgs-pipelines.md)
+    - [Carregue em PostgreSQL com histórico de revisões](fundacoes/quantilica-sql.md#bcb-sgs-bcb_sgs)
+    - [Use um pipeline pronto do catálogo](fundacoes/quantilica-pipelines.md)
 
 ---
 

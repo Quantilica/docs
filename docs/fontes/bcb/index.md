@@ -41,21 +41,20 @@ graph LR
     C --> D[Polars / análise]
 ```
 
-### Stack 2 — Produção (legado: `bcb-sgs-sql` + PostgreSQL)
+### Stack 2 — Produção (`quantilica-sql` + PostgreSQL; legado: `bcb-sgs-sql`)
 
-Para carga recorrente e consumo BI: `bcb-sgs-sql` carrega catálogo, temas e observações no
-PostgreSQL, com *soft-versioning* (histórico de revisões sem tabela de auditoria). Funciona
-de dois modos — buscando direto do SGS (Via A) ou a partir de arquivos JSON já em disco
-(Via B; o JSON vem do fetcher).
+Para carga recorrente e consumo BI: o [quantilica-sql](../../fundacoes/quantilica-sql.md#bcb-sgs-bcb_sgs) carrega observações e metadados
+(`series_data` e `series_metadata`) das séries no PostgreSQL a partir dos JSONs que o fetcher
+grava em disco, com histórico de revisões (só a linha cujo valor mudou é desativada). O
+`quantilica-sql` não baixa nada: a coleta é do `bcb-sgs-fetcher`. O legado `bcb-sgs-sql` também
+buscava direto do SGS (Via A).
 
 ```mermaid
 graph LR
     A[SGS] --> B[bcb-sgs-fetcher]
     B --> C[JSON locais]
-    C --> D[bcb-sgs-sql load<br/>Via B]
-    A --> E[bcb-sgs-sql run<br/>Via A]
+    C --> D[quantilica sql load bcb-sgs]
     D --> F[(PostgreSQL)]
-    E --> F
     F --> G[Power BI / Metabase]
 ```
 
@@ -77,13 +76,13 @@ graph LR
   artefatos em disco.
 - **[bcb-sgs-pipelines](bcb-sgs-pipelines.md)** (legado, substituído pelo [quantilica-pipelines](../../fundacoes/quantilica-pipelines.md)) — catálogo pré-construído de 13 pipelines
   production-ready (preços, juros, câmbio, atividade, crédito, monetário e setoriais).
-  Deploy one-command via `bcb-sgs-sql run std <pipeline>`.
+  Hoje: `quantilica sql run macro/<pipeline>`.
 - **[bcb-microdados-fetcher](bcb-microdados-fetcher.md)** — microdados do BCB: crédito SCR.data (um ZIP por ano), estatística bancária ESTBAN e balancetes COSIF em 8 segmentos, convertidos para Parquet.
 
 Os [Princípios de Design](../../conceitos/principios.md) aparecem aqui de forma clara:
 idempotência (recarga com zero churn), reprodutibilidade (histórico de revisões na própria
 tabela-fato) e a separação de camadas fetcher/sql — o mesmo padrão de
-[ibge-sidra-fetcher](../ibge/ibge-sidra-fetcher.md) / [sidra-sql](../ibge/sidra-sql.md).
+[ibge-sidra-fetcher](../ibge/ibge-sidra-fetcher.md) / [quantilica-sql](../../fundacoes/quantilica-sql.md).
 
 ## Temas do SGS
 

@@ -107,7 +107,7 @@ onde `i` é a Selic do mês e `π` o IPCA do mês. O acumulado em 12 meses **nã
 
 - **Taxa real ex-ante:** troque o IPCA realizado pela expectativa Focus (`bcb-sgs series search "expectativa"`) e obtenha o juro real esperado pelo mercado.
 - **Janela longa:** filtre `painel` a partir de 2003 para estudar o ciclo completo de queda da taxa real (de ~10% para ~2% e de volta).
-- **Em PostgreSQL:** carregue as séries com [`bcb-sgs-sql`](../../fontes/bcb/bcb-sgs-sql.md) e compute `real_12m` numa view wide-pivot do [catálogo](../../fontes/bcb/bcb-sgs-pipelines.md).
+- **Em PostgreSQL:** carregue as séries com o [`quantilica-sql`](../../fundacoes/quantilica-sql.md#bcb-sgs-bcb_sgs) e compute `real_12m` numa view wide-pivot do [catálogo](../../fundacoes/quantilica-pipelines.md).
 
 ## Veja também
 

@@ -5,7 +5,7 @@ description: "Histórico sem auditoria, ingestão streaming, API, formato TOML, 
 
 # bcb-sgs-sql — referência
 
-> Parte da documentação do [bcb-sgs-sql](../bcb-sgs-sql.md). Instalação, configuração e o exemplo rápido ficam na página principal.
+> Parte da documentação do [bcb-sgs-sql](../bcb-sgs-sql.md), **pacote arquivado**: esta página é referência histórica. O que vale hoje está em [quantilica-sql](../../../fundacoes/quantilica-sql.md#bcb-sgs-bcb_sgs). Instalação, configuração e o exemplo rápido do pacote legado ficam na página principal.
 
 ## Governança de Dados: Histórico sem Auditoria
 

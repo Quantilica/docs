@@ -51,7 +51,7 @@ dev = [
 
 ### Por que não `[project.optional-dependencies]`?
 
-`[project.optional-dependencies]` é projetado para **extras de runtime** instaláveis pelo usuário final (ex: `pip install pacote[postgres]`). Usar esse mecanismo para dependências de desenvolvimento é um abuso semântico — esses extras aparecem nos metadados publicados do pacote e não fazem sentido fora do contexto de desenvolvimento.
+`[project.optional-dependencies]` é projetado para **extras de runtime** instaláveis pelo usuário final (ex: `uv add "pacote[postgres]"`). Usar esse mecanismo para dependências de desenvolvimento é um abuso semântico — esses extras aparecem nos metadados publicados do pacote e não fazem sentido fora do contexto de desenvolvimento.
 
 `[dependency-groups]` foi introduzido exatamente para separar esse caso: dependências que só existem durante o desenvolvimento e não integram os metadados de distribuição.
 
