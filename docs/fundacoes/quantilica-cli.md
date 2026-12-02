@@ -13,7 +13,7 @@ A arquitetura híbrida (argparse no fetcher + Typer no plugin) está descrita em
 
 ```bash
 uv tool install quantilica-cli
-# Ou via pip:
+# Ou, sem uv, via pip:
 pip install quantilica-cli
 ```
 
