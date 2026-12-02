@@ -5,7 +5,11 @@ description: Onde os pacotes SQL do ecossistema Quantilica armazenam configuraç
 
 # Configuração Global das Ferramentas
 
-Os pacotes SQL do ecossistema Quantilica (`bcb-sgs-sql`, `sidra-sql`) precisam de
+!!! warning "Página dos pacotes legados"
+
+    Esta página descreve os arquivos `config.ini` dos pacotes `bcb-sgs-sql` e `sidra-sql`, hoje arquivados. O [quantilica-sql](../fundacoes/quantilica-sql.md#configuração), que os substitui, não usa `config.ini`: a conexão vem de `DATABASE_URL` e o armazenamento de `QUANTILICA_STORAGE_ROOT`.
+
+Os pacotes SQL legados do ecossistema Quantilica (`bcb-sgs-sql`, `sidra-sql`) precisam de
 configuração persistente para conectar ao banco de dados PostgreSQL e localizar
 os dados baixados pelos fetchers. Esta página explica onde essa configuração
 fica, como configurá-la e qual é a ordem de precedência.
@@ -167,6 +171,6 @@ rm -rf ~/.config/sidra-sql
 
 ## Saiba mais
 
-- [bcb-sgs-sql](../fontes/bcb/bcb-sgs-sql.md) — carregar séries do SGS/BCB no PostgreSQL.
-- [sidra-sql](../fontes/ibge/sidra-sql.md) — carregar agregados do IBGE SIDRA no PostgreSQL.
+- [quantilica-sql](../fundacoes/quantilica-sql.md) — carregar fontes públicas (SIDRA, SGS e outras) no PostgreSQL; substitui os pacotes abaixo.
+- [bcb-sgs-sql](../fontes/bcb/bcb-sgs-sql.md) e [sidra-sql](../fontes/ibge/sidra-sql.md) — páginas históricas dos pacotes legados.
 - [Convenções de Armazenamento](../conceitos/storage.md) — onde os fetchers salvam os dados brutos.

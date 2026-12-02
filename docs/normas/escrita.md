@@ -13,7 +13,7 @@ Este documento define o padrão de README adotado por todos os repositórios da 
 
 - **Idioma:** Todo o texto em prosa (descrições, títulos de seção, comentários) é escrito em **português**. Exemplos de código, flags de CLI, identificadores e nomes de funções permanecem em inglês.
 - **Emoji:** Nenhum emoji decorativo em cabeçalhos ou prosa. Usar somente onde necessário para clareza técnica (ex: tabelas comparativas).
-- **Instalação:** apenas `quantilica-core` e `quantilica-cli` são publicados no PyPI e usam `pip install <pacote>` / `uv add <pacote>`; os demais (`ibge-sidra-fetcher`, `sidra-sql`, `bcb-sgs-sql`, fetchers restantes, analytics, catalog) são instalados via `quantilica install <fonte>` ou com `--index https://index.quantilica.com/simple/`.
+- **Instalação:** apenas `quantilica-core` e `quantilica-cli` são publicados no PyPI e usam `uv add <pacote>` (ou `pip install <pacote>`, para quem não usa uv); os demais (`ibge-sidra-fetcher`, `quantilica-sql`, fetchers restantes, analytics, catalog) são instalados via `quantilica install <fonte>` ou com `--index https://index.quantilica.com/simple/`.
 
 ---
 
@@ -118,13 +118,13 @@ Para pacotes **publicados no PyPI** (apenas `quantilica-core` e `quantilica-cli`
 ## Instalação
 
 \`\`\`bash
-pip install <pacote>
+uv add <pacote>
 \`\`\`
 
-Com [uv](https://github.com/astral-sh/uv):
+Sem [uv](https://github.com/astral-sh/uv), com pip:
 
 \`\`\`bash
-uv add <pacote>
+pip install <pacote>
 \`\`\`
 ```
 
@@ -142,7 +142,7 @@ uv add <pacote> --index https://index.quantilica.com/simple/
 \`\`\`
 ```
 
-Para extras opcionais: `pip install "<pacote>[extra]"` (PyPI) ou `uv add "<pacote>[extra]" --index https://index.quantilica.com/simple/` (índice próprio). Nunca use `git+https` em snippets públicos — o padrão foi abolido pelo ADR de distribuição (2026-07-30).
+Para extras opcionais: `uv add "<pacote>[extra]"` (PyPI; com pip, `pip install "<pacote>[extra]"`) ou `uv add "<pacote>[extra]" --index https://index.quantilica.com/simple/` (índice próprio). Nunca use `git+https` em snippets públicos — o padrão foi abolido pelo ADR de distribuição (2026-07-30).
 
 ### `## Desenvolvimento`
 
@@ -182,7 +182,6 @@ MIT — veja [LICENSE](LICENSE).
 | Pacote | Tipo | Idioma | Badges |
 |---|---|---|---|
 | `bcb-sgs-fetcher` | Data Package | PT | ✓ |
-| `bcb-sgs-sql` | Motor ETL | PT | ✓ |
 | `comex-fetcher` | Data Package | PT | ✓ |
 | `datasus-fetcher` | Data Package | PT | ✓ |
 | `inmet-fetcher` | Data Package | PT | ✓ |
@@ -193,8 +192,8 @@ MIT — veja [LICENSE](LICENSE).
 | `quantilica-analytics` | Infraestrutura | PT | ✓ |
 | `rtn-fetcher` | Data Package | PT | ✓ |
 | `ibge-sidra-fetcher` | Client Library | PT | ✓ |
-| `sidra-pipelines` | Catálogo ETL | PT | ✓ |
-| `sidra-sql` | Motor ETL | PT | ✓ |
+| `quantilica-pipelines` | Catálogo ETL | PT | ✓ |
+| `quantilica-sql` | Motor ETL | PT | ✓ |
 | `tesouro-direto-fetcher` | Data Package | PT | ✓ |
 
 ---

@@ -60,8 +60,7 @@ A camada de confiança entre você e os dados públicos do Brasil — para que v
 | Ferramenta | A dor que ela elimina |
 |---|---|
 | **[ibge-sidra-fetcher](fontes/ibge/ibge-sidra-fetcher.md)** | API REST do IBGE instável, rate limiting, períodos em strings ambíguas |
-| **[quantilica-sql](fundacoes/quantilica-sql.md)** | Bulk load de SIDRA e de outras 14 fontes em PostgreSQL, com revisões preservadas por versão e consulta no tempo (`dados_em`). Substitui o `sidra-sql` (arquivado; [página histórica](fontes/ibge/sidra-sql.md)) |
-| **[sidra-pipelines](fontes/ibge/sidra-pipelines.md)** | Catálogo declarativo de pipelines IBGE prontos para rodar |
+| **[quantilica-sql](fundacoes/quantilica-sql.md)** | Bulk load de SIDRA e de outras 14 fontes em PostgreSQL, com revisões preservadas por versão e consulta no tempo (`dados_em`). Substitui o `sidra-sql` e o `bcb-sgs-sql` (arquivados; páginas históricas em [sidra-sql](fontes/ibge/sidra-sql.md) e [bcb-sgs-sql](fontes/bcb/bcb-sgs-sql.md)) |
 | **[tesouro-direto-fetcher](fontes/tesouro/tesouro-direto-fetcher.md)** | CKAN do Tesouro, leitores por dataset, gráficos prontos |
 | **[rtn-fetcher](fontes/tesouro/rtn-fetcher.md)** | Planilhas hierárquicas do RTN viradas em DataFrame tipado |
 | **[pdet-fetcher](fontes/trabalho/pdet-fetcher.md)** | CAGED/RAIS de 50M+ linhas, processadas com Polars sem estourar memória |
@@ -69,8 +68,6 @@ A camada de confiança entre você e os dados públicos do Brasil — para que v
 | **[datasus-fetcher](fontes/saude/datasus-fetcher.md)** | FTP legado do DATASUS, crawler multithread, mais de 400 GB de microdados |
 | **[inmet-fetcher](fontes/clima/inmet-fetcher.md)** | INMET BDMEP, séries climáticas históricas com encoding limpo |
 | **[bcb-sgs-fetcher](fontes/bcb/bcb-sgs-fetcher.md)** | SGS/BCB sem API de metadados, séries diárias truncadas, scraping stateful |
-| **[bcb-sgs-sql](fontes/bcb/bcb-sgs-sql.md)** | Bulk load de séries do BCB SGS em PostgreSQL com histórico de revisões (soft-versioning) |
-| **[bcb-sgs-pipelines](fontes/bcb/bcb-sgs-pipelines.md)** | Catálogo declarativo de 13 pipelines macro BCB prontos para rodar |
 | **[anac-fetcher](fontes/aviacao/anac-fetcher.md)** | Dados abertos da Aviação Civil (voos, aeronaves, aeródromos) |
 | **[anp-fetcher](fontes/petroleo/anp-fetcher.md)** | Dados de preços de combustíveis, produção, vendas e royalties |
 | **[inep-fetcher](fontes/educacao/inep-fetcher.md)** | Download dos microdados educacionais do INEP por grupo (ENEM, SAEB, ENADE e outros) |

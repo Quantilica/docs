@@ -69,7 +69,7 @@ Para descobrir outros IDs na CLI:
 
 ## Cookbook Analítico: Séries Temporais com Polars
 
-O `bcb-sgs-fetcher` despeja JSONs contendo as séries no disco, pois é uma ponte desenhada principalmente para alimentar a camada de ETL do [`bcb-sgs-sql`](bcb-sgs-sql.md). Mas se você deseja consumi-los puramente via scripts analíticos:
+O `bcb-sgs-fetcher` despeja JSONs contendo as séries no disco, pois é uma ponte desenhada principalmente para alimentar a camada de ETL do [`quantilica-sql`](../../fundacoes/quantilica-sql.md#bcb-sgs-bcb_sgs). Mas se você deseja consumi-los puramente via scripts analíticos:
 
 ```python
 import polars as pl
@@ -124,5 +124,5 @@ print(points[0].date, points[0].value)
 
 ## Saiba Mais
 
-- **[bcb-sgs-sql](bcb-sgs-sql.md)** — Motor ETL que envia estas séries para PostgreSQL com histórico de revisões.
+- **[quantilica-sql](../../fundacoes/quantilica-sql.md#bcb-sgs-bcb_sgs)** — Motor SQL que envia estas séries para PostgreSQL com histórico de revisões (substitui o arquivado [bcb-sgs-sql](bcb-sgs-sql.md)).
 - **[Arquitetura do Ecossistema](../../conceitos/arquitetura.md)** — Como as bibliotecas se conectam.
