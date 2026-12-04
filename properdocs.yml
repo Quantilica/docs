@@ -121,7 +121,6 @@ nav:
       - Padronização de CHANGELOG.md: normas/changelog.md
       - Documentação dos dados: normas/documentacao-dados.md
       - Publicação e Release: normas/publicacao.md
-      - Operação de Crons: normas/operacao-crons.md
 
   - Projeto:
       - Status das fontes: status.md
@@ -170,6 +169,7 @@ plugins:
         mercado-capitais/b3-fetcher.md: fontes/mercado-capitais/b3-fetcher.md
         mercado-capitais/cvm-fetcher.md: fontes/mercado-capitais/cvm-fetcher.md
         mercado-capitais/index.md: fontes/mercado-capitais/index.md
+        normas/operacao-crons.md: contribuir.md
         personas/analista-macro.md: guias/perfis/analista-macro.md
         personas/cientista-saude.md: guias/perfis/cientista-saude.md
         personas/engenheiro-dados.md: guias/perfis/engenheiro-dados.md
