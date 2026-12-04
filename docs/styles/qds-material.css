@@ -1,8 +1,8 @@
 /**
  * Quantilica Design System (QDS v2) — Ponte para ProperDocs + Material
  *
- * Mapeia os tokens semânticos de `styles/qds/tokens.css` (copiado de
- * `branding/qds/tokens.css`) para as variáveis e componentes do tema Material.
+ * Mapeia os tokens semânticos de `styles/qds/tokens.css` (a cópia local
+ * do QDS) para as variáveis e componentes do tema Material.
  * Sem Bootstrap, sem hex literal e sem sombra em repouso.
  */
 
