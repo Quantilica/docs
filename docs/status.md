@@ -21,7 +21,7 @@ Um snapshot informal do estado conhecido das fontes oficiais brasileiras que os 
 | **IBGE Agregados v3** (`servicodados.ibge.gov.br`) | ✅ estável | 2026-10-25 | Janelas curtas de 502 em manutenção |
 | **DATASUS FTP** (`ftp.datasus.gov.br`) | ⚠️ intermitente | 2026-10-25 | Cai frequentemente em horário comercial; reduzir `--threads` (FTP alcançável na verificação) |
 | **Tesouro Transparente CKAN** | ✅ estável | 2026-10-25 | Dataset com timestamp no nome (API `package_list` responde 200) |
-| **INMET BDMEP** | ⚠️ intermitente | 2026-10-25 | ZIPs por ano; latin-1; valores `-9999`. O cron da madrugada baixou os 27 ZIPs (1,9 GB) em cerca de 11 min, mas à noite o portal reiniciou conexões de `curl` e `urllib` e um ZIP de 91 MB levou 7 min 40 s pelo cliente do fetcher |
+| **INMET BDMEP** | ⚠️ intermitente | 2026-10-25 | ZIPs por ano; latin-1; valores `-9999`. Uma coleta de madrugada baixou os 27 ZIPs (1,9 GB) em cerca de 11 min, mas à noite o portal reiniciou conexões de `curl` e `urllib` e um ZIP de 91 MB levou 7 min 40 s pelo cliente do fetcher |
 | **Siscomex** (Comex Stat, `balanca.mdic.gov.br`) | ✅ estável | 2026-10-29 | O host antigo `balanca.economia.gov.br` saiu do ar (falha de TLS); o fetcher passou para `balanca.mdic.gov.br`. Arquivo inexistente devolve 206 com código PHP, não 404: validar o conteúdo. Arquivos GB |
 | **PDET FTP** (`ftp.mtps.gov.br`) | ⚠️ intermitente | 2026-10-25 | Cai com frequência (FTP alcançável na verificação); a velocidade oscila de dezenas a centenas de KB/s por conexão (um CAGED de 51 MB levou 1 min 46 s); CAGED schema diferente em 2020+ |
 | **Tesouro Nacional RTN** | ✅ estável | 2026-10-13 | Excel multi-aba publicado mensalmente |
