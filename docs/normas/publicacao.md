@@ -118,14 +118,13 @@ O reutilizável carrega as **três regras obrigatórias**, cada uma nascida de f
 
 A regra 3 é do repositório, não do reutilizável: confira-a no `pyproject.toml` de cada pacote. Repositórios com serviço de banco no CI, job extra ou ambiente próprio (como o `quantilica-sql`) mantêm um `test.yml` próprio.
 
-> **Deriva cross-repo:** workflows por pacote não enxergam a quebra de um vizinho (ex.: função removida de `ibge-sidra-fetcher` quebrando o consumidor (então o `sidra-sql`, hoje `quantilica-sql`) em silêncio por ~1 mês). Para isso existe `integration.yml` em `quantilica-core` (cron diário): monta o uv workspace com todos os members, roda o suite conjunto e veta o vazamento de `workspace = true`.
+> **Deriva cross-repo:** workflows por pacote não enxergam a quebra de um vizinho (ex.: função removida de `ibge-sidra-fetcher` quebrando o consumidor (então o `sidra-sql`, hoje `quantilica-sql`) em silêncio por ~1 mês). Para isso existe `integration.yml` em `quantilica-core` (cron diário): monta um ambiente conjunto com todos os pacotes, roda o suite conjunto e veta o vazamento de `workspace = true`.
 
 ### `public-hygiene.yml` — termos internos (todos os repositórios públicos)
 
 Mesma lógica em todos os repositórios públicos (a variação é só o _pinning_ do
 checkout), independente do fluxo de publicação. A lista de termos não está no
-arquivo: o workflow a lê do segredo de organização `HYGIENE_TERMS`, mantido a
-partir de um arquivo privado da skill `quantilica-ci`. Veta termos internos (planos, decisões, repositórios privados,
+arquivo: o workflow a lê do segredo de organização `HYGIENE_TERMS`. Veta termos internos (planos, decisões, repositórios privados,
 infraestrutura) em `CHANGELOG.md`, `README*` e nas mensagens de commit dos PRs. A
 regra e as categorias estão em [Padronização de CHANGELOG.md](changelog.md#51-o-que-um-changelog-nunca-cita);
 deve estar verde no `main` antes de criar a tag, como o `test.yml`.
@@ -251,11 +250,11 @@ O ecossistema Quantilica adere estritamente ao [Semantic Versioning 2.0.0](https
 
 ### 4.2. Delineamento: Bibliotecas vs. Aplicações Web
 
-| Dimensão | Bibliotecas & Fetchers (Fluxo A / Fluxo B) | Aplicações Web (`quantilica-portal`) |
+| Dimensão | Bibliotecas & Fetchers (Fluxo A / Fluxo B) | Aplicações Web |
 |---|---|---|
 | **Arquivos tocados no bump** | `pyproject.toml` + `CHANGELOG.md` | `pyproject.toml` + `uv.lock` |
 | **Versionamento do `uv.lock`** | **PROIBIDO**. Bibliotecas não versionam `uv.lock` para permitir resolução dinâmica por consumidores. | **OBRIGATÓRIO**. `uv.lock` é commitado (`uv lock && uv lock --check`) para garantir deploys 100% determinísticos no servidor. |
-| **`CHANGELOG.md`** | **OBRIGATÓRIO** no formato Keep a Changelog. | **ISENTO** (rastreado por releases git e notas internas). |
+| **`CHANGELOG.md`** | **OBRIGATÓRIO** no formato Keep a Changelog. | **ISENTO** (rastreado pelas releases do git). |
 | **Tipo de Tag Git** | `vX.Y.Z` simples ou anotada. | `git tag -a vX.Y.Z -m "vX.Y.Z"` anotada. |
 
 ### 4.3. Regra de Isolamento Absoluto do Commit de Release (Zero-Feature Release)
@@ -283,7 +282,7 @@ Dependa **sempre por versão de registro** (`pacote>=X.Y`), nunca por `git+https
 ### Ordem Obrigatória de Publicação (Upstream $\to$ Downstream)
 Quando uma funcionalidade afetar múltiplos pacotes interdependentes (ex: uma alteração em `quantilica-core` que é consumida por `quantilica-analytics` e depois por `ibge-sidra-fetcher`):
 1. Faça o release e push da tag do pacote upstream (`quantilica-core`).
-2. **Aguarde a conclusão do workflow de CI/CD** (PyPI ou GitHub Release + `quantilica-index`) e certifique-se de que a nova versão já está resolúvel no índice.
+2. **Aguarde a conclusão do workflow de CI/CD** (PyPI ou GitHub Release + índice) e certifique-se de que a nova versão já está resolúvel no índice.
 3. Somente então atualize o pin mínimo no `pyproject.toml` do pacote downstream (ex: `quantilica-core>=0.5.0`), teste localmente e proceda com o release do downstream.
 
 > **Atenção:** Atualizar o pin downstream antes da publicação do upstream fará com que o workflow `test.yml` ou `publish.yml` do downstream falhe no GitHub Actions por pacote não encontrado.
@@ -325,77 +324,40 @@ Quando uma funcionalidade afetar múltiplos pacotes interdependentes (ex: uma al
 
 ## 7. Renomear um fetcher
 
-Renomear é uma operação com contrato: o resultado é o mesmo em qualquer fetcher e quase tudo é derivado do registro público. A meta é tocar à mão **no máximo quatro repositórios** (o fetcher, a raiz do workspace, `quantilica-index` e, quando houver import, `quantilica-workers`); portal, dashboard, `quantilica-cli`, site e skills não recebem commit. O docs recebe um commit, mas **gerado pelo script**: ele move a página e regera os blocos, sem edição à mão. Por isso o script lista o docs entre os repositórios tocados. O nome novo segue a [convenção de nomes](cli-fetchers.md#nomes-de-fetchers).
+Renomear um fetcher é uma mudança com contrato: quem usa o pacote sabe de antemão o que muda e o que continua funcionando. O nome novo segue a [convenção de nomes](cli-fetchers.md#nomes-de-fetchers).
 
-### Contrato
+### Contrato para quem usa o fetcher
 
-1. **O id antigo vira apelido.** O `FetcherInfo` do fetcher passa a declarar o id novo e traz o antigo em `aliases`. A distribuição e o repositório antigos entram no `historico` da seção do fetcher em `quantilica-index/registro.toml`, com `distribution`, `repo`, `id` e `data`.
-2. **O que já está persistido continua válido sem migração manual.**
-    - URLs públicas: o apelido de fonte redireciona (301) para o id canônico.
-    - `catalog.dataset.fetcher_id` e `core.fetcher_run` no portal: o `registry sync` canoniza o id que virou apelido (`fetcher_id` é a identidade do fetcher).
-    - Fichas do catálogo (`catalog.source`, `catalog.dataset` e filhos): o comando `catalog-canonizar` do portal (o `deploy.sh` o roda depois do `registry sync`) aplica a regra do `aliases.py`. Fetcher **fora** do `hub_catalog.json` tem as fichas renomeadas para o id novo, com fusão se a ficha nova já existir; fetcher **do** hub (`rtn`, `anp`, `bcb-sgs`...) mantém a fonte do hub, e o apelido não a renomeia. O `registry sync` do workers não toca nas chaves do catálogo, porque só o portal conhece o hub.
-    - Os **dados em disco acompanham o id novo**: `source_id`, `raw_subdir` e os diretórios do bruto (`/data/<id>`), do Drive e do lake passam ao id novo. O script grava o `source_id` novo no `FetcherApp` e o `raw_subdir` novo em `infra/fetchers.toml`, e imprime o passo de migração dos diretórios. Os manifests já gravados não são reescritos: o `source_id` antigo neles é apelido do novo. Os nomes de cron **não mudam** (`cron_names` fica).
-3. **O inevitável é feito por script**: `infra/rename_fetcher.py`.
-4. **Sem módulo de compatibilidade.** O módulo e a distribuição antigos deixam de existir; o índice mantém as wheels antigas congeladas em `/simple/<id-antigo>-fetcher/` e o `historico` alimenta os redirects do docs, o `quantilica install` do apelido e as sondas do cli. A quebra entra no `CHANGELOG.md` do fetcher, em versão MINOR (pré-1.0) ou MAJOR.
+1. **O id antigo vira apelido.** O fetcher passa a declarar o id novo e traz o antigo em `aliases` no `FetcherInfo`. Comandos, links e referências que usam o id antigo continuam resolvendo para o id canônico; as URLs públicas do apelido redirecionam (301) para o id novo.
+2. **A distribuição e o repositório antigos entram no `historico`** da seção do fetcher no registro público, com `distribution`, `repo`, `id` e `data`. É o `historico` que alimenta os redirecionamentos das páginas de documentação e o `quantilica install` do apelido.
+3. **Sem módulo de compatibilidade.** O módulo e a distribuição antigos deixam de existir. O índice mantém as wheels antigas congeladas em `/simple/<id-antigo>-fetcher/`, de modo que instalações fixadas em versões anteriores continuam funcionando. Para migrar, troque a dependência pela distribuição nova e ajuste os imports (`import <id_antigo>` passa a `import <id_novo>`).
+4. **A quebra é anunciada.** Ela entra no `CHANGELOG.md` do fetcher, em versão MINOR (pré-1.0) ou MAJOR.
+5. **Dados já gravados continuam válidos.** Os manifestos já gravados não são reescritos: o `source_id` antigo neles é apelido do novo. Os dados novos passam a usar o id novo (`source_id`, subdiretório do bruto e do lake); o lake e o bruto antigos podem ser movidos para o nome novo, ou lidos pelo apelido.
 
-### O script
+### O que muda no repositório do fetcher
 
-```bash
-# ensaio (padrão): imprime o plano e não escreve nada
-python3 infra/rename_fetcher.py --de transparencia-sp --para ensaio-sp
-# aplica
-python3 infra/rename_fetcher.py --de transparencia-sp --para ensaio-sp --aplicar
-```
+- `pyproject.toml`: nome da distribuição, script de console, entry points `quantilica.fetchers` e `quantilica.lake`, URLs e `packages`;
+- o diretório do módulo (use `git mv`, para preservar o histórico) e os imports;
+- `FetcherApp(name=)`, `producer=` e `SOURCE_ID` dos módulos do pacote;
+- `FetcherInfo`: o id novo, com o antigo em `aliases`;
+- README, documentação e testes;
+- `CHANGELOG.md`, com a entrada de quebra.
 
-| Opção | Efeito |
-|---|---|
-| `--aplicar` | escreve; sem ela é ensaio |
-| `--forcar` | trabalha mesmo com repositório git que tem arquivo rastreado alterado (o padrão é recusar) |
-| `--raiz DIR` | raiz do workspace (padrão: a do script) |
-| `--registro URL\|ARQUIVO` | registro público de origem (padrão: o do índice) |
-| `--data AAAA-MM-DD` | data do `historico` (padrão: hoje) |
+No repositório de documentação, a página do fetcher é movida para o nome novo e os blocos gerados do registro são regenerados; o redirecionamento da página antiga vem do `historico`, sem edição manual.
 
-O script recusa um id novo fora da convenção, um id que já existe (id ou apelido) e uma árvore suja. É determinístico: a mesma árvore e a mesma `--data` produzem o mesmo resultado.
-
-**O que ele reescreve:**
-
-- no pacote do fetcher: `pyproject.toml` (nome, script, entry points `quantilica.fetchers` e `quantilica.lake`, URLs, `packages`), o diretório do módulo (`git mv`), os imports, `FetcherApp(name=)`, `producer=`, README, docs e testes, e acrescenta a entrada de quebra no `CHANGELOG.md`;
-- no `FetcherInfo`: o id novo e o antigo em `aliases`; o `source_id` passa ao id novo; o mesmo vale para o lake: `SOURCE_ID = "<id>"` dos módulos do pacote (ex.: `lake.py`) e a chave do entry point `quantilica.lake`;
-- em `infra/fetchers.toml`: a seção renomeada e o `raw_subdir` com o id novo, com `cron_names` mantidos;
-- em `quantilica-index/registro.toml`: a seção renomeada e a entrada no `historico`;
-- nos outros repositórios do workspace: imports do módulo antigo em `.py` e a dependência em `pyproject.toml` (só nas listas de dependências e em `[tool.uv.sources]`; comentários e descrições não mudam);
-- no docs: `git mv` de `docs/fontes/<pasta>/<distribuição-antiga>.md` para a página nova, a troca da distribuição, do módulo e do comando no texto da página, os links `<distribuição-antiga>.md` do `index.md` da pasta e os blocos gerados (`hooks/registro.py --escrever`, lendo o registro com o id novo; um id citado na `ordem` do `properdocs.yml` segue valendo pelo apelido), de modo que `tools/check_pages.py` passa sem edição à mão. O redirect da página antiga para a nova vem do `historico`, sem edição;
-- nas listas geradas (`pyproject.toml`, `bootstrap.sh`, `bootstrap.ps1`, `.gitignore`, tabelas do `README.md` e do `AGENTS.md`, matriz do CI de integração): chama `registry_build.py --listas` com o registro já com o id novo.
-
-**O que ele imprime e não faz:** a lista dos repositórios tocados (a métrica da meta), os *residuais* (menções ao nome antigo que ficam para revisão: muitas são dado persistido, como os manifests já gravados e os nomes de cron, que devem ficar) e o checklist abaixo.
-
-### Passos fora do git
-
-Em ordem, depois de revisar o ensaio, aplicar e commitar por repositório:
+### Passos de publicação
 
 ```text
-[ ] testes e lint do fetcher; commit em cada repositório tocado (commits separados da release)
+[ ] testes e lint do fetcher; commit separado da release
 [ ] release MINOR do fetcher (o índice precisa da wheel nova antes do registro)
-[ ] workflow_dispatch do quantilica-index: publica o registro com o id novo e /simple/<id-novo>-fetcher/
-[ ] registry sync no servidor do portal LOGO DEPOIS da publicação e ANTES de instalar a versão nova nas máquinas que rodam os fetchers:
-    canoniza o fetcher_id e faz o portal conhecer o apelido. Se uma máquina sincronizar o catálogo com o id
-    novo antes disso, nasce uma ficha nova ao lado da antiga e a canonização do catálogo passa a fundir.
-[ ] catálogo do portal: o deploy roda o catalog-canonizar; sem deploy, rode
-    docker compose run --rm --no-deps -T quantilica-portal python -m quantilica_portal.cli catalog-canonizar --dry-run
-    e depois sem --dry-run (fonte do hub não muda; fora do hub vira o id novo)
+[ ] publicar o registro com o id novo e /simple/<id-novo>-fetcher/
 [ ] gh repo rename <id-novo>-fetcher --repo Quantilica/<id-antigo>-fetcher
     (nunca crie outro repositório com o nome antigo: quebra o redirecionamento do GitHub)
 [ ] git remote set-url origin https://github.com/Quantilica/<id-novo>-fetcher.git
-    em todas as máquinas que têm o clone
-[ ] mv <id-antigo>-fetcher <id-novo>-fetcher na raiz do workspace de cada máquina
-[ ] dados em disco: mover /data/<id-antigo> para /data/<id-novo> em cada máquina que coleta,
-    e as pastas do Drive (quantilica/<id-antigo>, quantilica-lake/<id-antigo>) para o id novo
-[ ] uv sync --all-packages --all-extras  (um `uv sync` puro remove o cli e os fetchers do ambiente)
-[ ] registry_build.py --check --listas e fetchers_ops.py check contra o registro publicado
-[ ] ambientes do lake que instalam o pacote: trocar a distribuição antiga pela nova
+    em cada clone local
+[ ] ambientes que instalam o pacote: trocar a distribuição antiga pela nova
 ```
 
 ### O que não é renome de fetcher
 
-Vocabulário de produto (o nome SIDRA, `/hub/ibge`, rotas, agendas, schemas) e nomes de cron persistidos ficam como estão: nada se renomeia em banco. Os dados em disco (`source_id`, bruto, Drive e lake) seguem o id canônico do fetcher (ADR `2026-11-19-layout-bruto-ibge-sidra`).
-
+Nomes de produto e vocabulário da fonte (por exemplo, o nome SIDRA) permanecem como estão: o id canônico do fetcher é o que muda, e só ele.
