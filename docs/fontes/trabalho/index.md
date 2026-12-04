@@ -36,7 +36,7 @@ Para pipelines diários/mensais que produzem artefatos versionados. RAIS é anua
 
 ```mermaid
 graph LR
-    A[FTP MTE] --> B[scheduler<br/>cron / Airflow]
+    A[FTP MTE] --> B[agendador<br/>Airflow etc.]
     B --> C[quantilica pdet pipeline]
     C --> D[Parquet versionado]
     D --> E[(PostgreSQL<br/>opcional)]

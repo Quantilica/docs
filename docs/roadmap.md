@@ -35,14 +35,14 @@ O desenvolvimento da Quantilica está estruturado em ciclos incrementais que def
 *Objetivo: Transformar a Quantilica na camada de confiança entre os usuários e a instabilidade das fontes oficiais.*
 
 1.  **Sistema de Observabilidade Proativa (Health Checks)**:
-    *   Implementar cron jobs semanais que testam a conectividade e integridade dos endpoints governamentais.
+    *   Implementar cron jobs semanais que testam a conectividade e integridade dos endpoints governamentais. <!-- hygiene-ok -->
     *   Criar uma "Status Page" pública informando se uma fonte (ex: FTP do DATASUS) está instável.
     *   Alertas automáticos via GitHub Issues quando um fetcher falhar por mudança externa.
 2.  **Padronização Rigorosa de CI/CD** *(entregue para o padrão; cobertura segue como meta)*:
     *   ✅ Matrix de testes em Python 3.12 e 3.13 para todos os pacotes (workflow `test.yml` canônico: `uv sync` único com retry no índice, passos pós-sync com `uv run --no-sync`, `workflow_dispatch`).
     *   ✅ Bloqueio de PRs que não atendam às regras do `ruff` (`ruff check` + `ruff format --check` no CI).
     *   ✅ Publicação automatizada — Fluxo A via Trusted Publishing no PyPI (OIDC) e Fluxo B via GitHub Releases + índice próprio — ver [Publicação e Release](normas/publicacao.md).
-    *   ✅ Anti-deriva cross-repo: `integration.yml` em `quantilica-core` (cron diário) monta um ambiente conjunto com todos os pacotes e roda o suite conjunto.
+    *   ✅ Anti-deriva cross-repo: `integration.yml` em `quantilica-core` (cron diário) monta um ambiente conjunto com todos os pacotes e roda o suite conjunto. <!-- hygiene-ok -->
     *   ⏳ Obrigatoriedade de 80%+ de cobertura de testes para novos PRs.
 3.  **Distribuição via Container (Docker Oficiais)**:
     *   Publicar imagens Docker no GitHub Container Registry (GHCR) para cada fetcher.
@@ -60,7 +60,7 @@ O desenvolvimento da Quantilica está estruturado em ciclos incrementais que def
     *   Detectar se a fonte oficial removeu colunas ou alterou tipos de dados silenciosamente.
     *   Versionamento de schemas no `catalog.json`.
 3.  **Proveniência Avançada e Imutabilidade**:
-    *   Integrar os hashes SHA256 dos manifestos em um sistema de armazenamento endereçável por conteúdo (CAS).
+    *   Integrar os hashes SHA256 dos manifestos em um sistema de armazenamento endereçável por conteúdo (CAS). <!-- hygiene-ok -->
     *   Habilitar o "Time Travel": capacidade de referenciar exatamente o conjunto de dados usado em uma pesquisa científica passada.
 4.  **Ingestão Inteligente (Smart Sync)**:
     *   Desenvolver o `State Store` para rastrear fatias (partições) já baixadas.

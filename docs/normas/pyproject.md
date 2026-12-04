@@ -58,7 +58,7 @@ dev = [
 ### Instalando o grupo de desenvolvimento
 
 ```bash
-# ambiente com vários pacotes (uv workspace): instala tudo, incluindo dev
+# ambiente com vários pacotes (uv workspace): instala tudo, incluindo dev  # hygiene-ok
 uv sync --all-packages
 
 # pacote isolado

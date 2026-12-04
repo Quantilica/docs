@@ -91,7 +91,7 @@ on:
     branches: [main]
     paths-ignore: ["*.md", "LICENSE"]
   schedule:
-    - cron: "23 6 * * 1"
+    - cron: "23 6 * * 1"  # hygiene-ok
   workflow_dispatch:
 
 permissions:
@@ -114,11 +114,11 @@ O reutilizável carrega as **três regras obrigatórias**, cada uma nascida de f
 
 1. **Um único `uv sync` com retry** — o índice próprio (GitHub Pages) já deu flake de DNS no runner (2026-08-23) e respondeu 503 a pacote que não hospeda (2026-11-15): sem retry, um push bom ficava vermelho até o próximo push. O `pyproject` declara o PyPI antes do índice próprio (`[[tool.uv.index]]`), por isso não há `--index` no comando.
 2. **Todos os passos pós-sync usam `uv run --no-sync`** — cada `uv run` *sem* essa flag re-resolve o ambiente e **remove os extras** instalados no sync (caso `anp`: `ModuleNotFoundError: polars`, 2026-08-29).
-3. **O pyproject do repo não contém `[tool.uv.sources] { workspace = true }`** — é uma configuração do clone de desenvolvimento; num repo standalone o CI não resolve workspace (caso `anac`, 2026-08-29).
+3. **O pyproject do repo não contém `[tool.uv.sources] { workspace = true }`** — é uma configuração do clone de desenvolvimento; num repo standalone o CI não resolve workspace (caso `anac`, 2026-08-29). <!-- hygiene-ok -->
 
 A regra 3 é do repositório, não do reutilizável: confira-a no `pyproject.toml` de cada pacote. Repositórios com serviço de banco no CI, job extra ou ambiente próprio (como o `quantilica-sql`) mantêm um `test.yml` próprio.
 
-> **Deriva cross-repo:** workflows por pacote não enxergam a quebra de um vizinho (ex.: função removida de `ibge-sidra-fetcher` quebrando o consumidor (então o `sidra-sql`, hoje `quantilica-sql`) em silêncio por ~1 mês). Para isso existe `integration.yml` em `quantilica-core` (cron diário): monta um ambiente conjunto com todos os pacotes, roda o suite conjunto e veta o vazamento de `workspace = true`.
+> **Deriva cross-repo:** workflows por pacote não enxergam a quebra de um vizinho (ex.: função removida de `ibge-sidra-fetcher` quebrando o consumidor (então o `sidra-sql`, hoje `quantilica-sql`) em silêncio por ~1 mês). Para isso existe `integration.yml` em `quantilica-core` (cron diário): monta um ambiente conjunto com todos os pacotes, roda o suite conjunto e veta o vazamento de `workspace = true`. <!-- hygiene-ok -->
 
 ### `public-hygiene.yml` — termos internos (todos os repositórios públicos)
 
