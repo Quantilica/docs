@@ -42,7 +42,7 @@ O desenvolvimento da Quantilica está estruturado em ciclos incrementais que def
     *   ✅ Matrix de testes em Python 3.12 e 3.13 para todos os pacotes (workflow `test.yml` canônico: `uv sync` único com retry no índice, passos pós-sync com `uv run --no-sync`, `workflow_dispatch`).
     *   ✅ Bloqueio de PRs que não atendam às regras do `ruff` (`ruff check` + `ruff format --check` no CI).
     *   ✅ Publicação automatizada — Fluxo A via Trusted Publishing no PyPI (OIDC) e Fluxo B via GitHub Releases + índice próprio — ver [Publicação e Release](normas/publicacao.md).
-    *   ✅ Anti-deriva cross-repo: `integration.yml` em `quantilica-core` (cron diário) monta o workspace e roda o suite conjunto.
+    *   ✅ Anti-deriva cross-repo: `integration.yml` em `quantilica-core` (cron diário) monta um ambiente conjunto com todos os pacotes e roda o suite conjunto.
     *   ⏳ Obrigatoriedade de 80%+ de cobertura de testes para novos PRs.
 3.  **Distribuição via Container (Docker Oficiais)**:
     *   Publicar imagens Docker no GitHub Container Registry (GHCR) para cada fetcher.

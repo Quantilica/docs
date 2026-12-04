@@ -124,8 +124,8 @@ A regra 3 é do repositório, não do reutilizável: confira-a no `pyproject.tom
 
 Mesma lógica em todos os repositórios públicos (a variação é só o _pinning_ do
 checkout), independente do fluxo de publicação. A lista de termos não está no
-arquivo: o workflow a lê do segredo de organização `HYGIENE_TERMS`. Veta termos internos (planos, decisões, repositórios privados,
-infraestrutura) em `CHANGELOG.md`, `README*` e nas mensagens de commit dos PRs. A
+arquivo: o workflow a lê do segredo de organização `HYGIENE_TERMS`. Veta termos internos (planos, decisões, repositórios privados, <!-- hygiene-ok -->
+infraestrutura) em `CHANGELOG.md`, `README*`, na documentação (`docs/**/*.md` e `properdocs.yml`) e nas mensagens de commit dos PRs. A <!-- hygiene-ok -->
 regra e as categorias estão em [Padronização de CHANGELOG.md](changelog.md#51-o-que-um-changelog-nunca-cita);
 deve estar verde no `main` antes de criar a tag, como o `test.yml`.
 
