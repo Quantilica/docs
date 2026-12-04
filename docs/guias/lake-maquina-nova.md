@@ -41,8 +41,6 @@ O ledger — uma exportação com o caminho e o SHA-256 de cada arquivo bruto �
 2. **Exclusões geradas, não mantidas à mão.** A lista do `--exclude` pode sair do ledger em vez de um arquivo editado manualmente.
 3. **Prova contra o registro, não só contra o disco.** Com `audit --ledger`, a proveniência é conferida também contra o que o acervo registra como vigente — e o audit distingue um lake defeituoso de um bruto local desatualizado (veja [Problemas comuns](#bruto-desatualizado-arquivo-republicado-pela-fonte)).
 
-Quem opera o acervo da Quantilica faz esse caminho com ledger por um comando só, o `quantilica-workers ingest lake-sync`; quem instala os pacotes publicados usa os três comandos deste guia.
-
 Para o `audit --ledger`, o formato é um arquivo UTF-8 com um registro por arquivo bruto — JSON Lines ou CSV com cabeçalho, sempre com `path` (relativo à raiz do bruto) e `sha256`:
 
 ```json

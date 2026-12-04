@@ -9,7 +9,7 @@ description: "Norma da interface de linha de comando dos fetchers: cli.py (wrapp
 >
 > Para o contexto conceitual por trás destas regras, veja [Arquitetura de CLI](../conceitos/arquitetura.md#arquitetura-de-cli) (os dois níveis) e o padrão [UX de CLI: progresso vs. logs](../conceitos/padroes.md#cli-ux).
 
-Este documento é o guia normativo para a construção de interfaces de linha de comando nos pacotes fetcher do ecossistema Quantilica. Cobre os dois níveis de interface que cada fetcher implementa: o **wrapper da CLI standalone** (`cli.py`) e o **plugin para o hub unificado** (`plugin.py`, Typer + Rich). A estrutura canônica de `cli.py` segue o ADR `2026-10-08-fetcher-cli-wrapper-e-canal-de-distribuicao`: para fetchers baseados no `FetcherApp`, `cli.py` é apenas um **wrapper fino** do app Typer do `plugin.py`; `argparse` completo ([§2](cli-fetchers/cli-nativa.md)) fica restrito a fetchers com comandos customizados fora do `FetcherApp` (hoje, `ibge-sidra-fetcher`).
+Este documento é o guia normativo para a construção de interfaces de linha de comando nos pacotes fetcher do ecossistema Quantilica. Cobre os dois níveis de interface que cada fetcher implementa: o **wrapper da CLI standalone** (`cli.py`) e o **plugin para o hub unificado** (`plugin.py`, Typer + Rich). A estrutura canônica de `cli.py` é: para fetchers baseados no `FetcherApp`, `cli.py` é apenas um **wrapper fino** do app Typer do `plugin.py`; `argparse` completo ([§2](cli-fetchers/cli-nativa.md)) fica restrito a fetchers com comandos customizados fora do `FetcherApp` (hoje, `ibge-sidra-fetcher`).
 
 Seguir este guia garante comportamento consistente entre fetchers, integração correta com `quantilica-cli` e UX homogênea para o usuário final.
 
@@ -43,7 +43,7 @@ O `quantilica-cli` descobre plugins dinamicamente via entry points — nunca dec
 
 - **UX superior no hub**: quando carregado via `quantilica-cli`, o ambiente já tem Typer e Rich disponíveis. O `plugin.py` usa isso sem declarar dependência.
 - **Implementação única**: com o `FetcherApp`, a gramática de subcomandos (`sync`, `check`, `--from-plan`, ...) vive uma vez só em `plugin.py`; a `cli.py` apenas delega a ela, sem duplicar a lógica de CLI.
-- **Instalação mínima apenas como biblioteca**: um usuário que consome o fetcher como biblioteca (`import`) não precisa de Typer nem Rich. **Executar a CLI standalone sem o host não é objetivo** (ADR `2026-10-08-fetcher-cli-wrapper-e-canal-de-distribuicao`): a instalação canônica é `quantilica install <fonte>`, que já traz o host; sem ele, o wrapper imprime `instale via "quantilica install <fonte>"` e sai com código 1. Aqui, `<fonte>` é a chave do `SOURCES_REGISTRY` (ver [§3.6](cli-fetchers/plugin.md)) — não necessariamente o nome do pacote.
+- **Instalação mínima apenas como biblioteca**: um usuário que consome o fetcher como biblioteca (`import`) não precisa de Typer nem Rich. **Executar a CLI standalone sem o host não é objetivo:** a instalação canônica é `quantilica install <fonte>`, que já traz o host; sem ele, o wrapper imprime `instale via "quantilica install <fonte>"` e sai com código 1. Aqui, `<fonte>` é a chave do `SOURCES_REGISTRY` (ver [§3.6](cli-fetchers/plugin.md)) — não necessariamente o nome do pacote.
 
 ### 1.2 Vocabulário canônico de subcomandos
 
@@ -77,13 +77,13 @@ Regras de ouro:
 - **Pré-visualização é uma flag, não um comando.** Use `--dry-run` no `sync`
   para listar o que seria baixado **sem tocar a rede**; não crie um comando
   `info`/`status` separado só para listar. `info` é reservado para metadados
-  de uma entidade. Exceção: `check` (ADR 2026-10-07) não é listagem — é
+  de uma entidade. Exceção: `check` não é listagem — é
   verificação remoto × local com plano consumível (`--json` →
   `sync --from-plan`), etapa operacional distinta do download.
-- **Exceção declarada: `bcb-sgs-fetcher`** (ADR `2026-10-07-check-obrigatorio-e-sidra-sync-rename.md`): o SGS é uma API de séries temporais, consultada por janela de datas num endpoint REST dinâmico (`/dados/serie/bcdata.sgs.<n>/dados`), e não uma URL estável por arquivo. O fetcher grava um snapshot JSON por série e por dia (`--skip-existing` pula as séries cujo snapshot do dia já existe), sem o plano remoto × local do `check`. A carga no Postgres é responsabilidade do `quantilica-sql` (`quantilica sql load bcb-sgs`).
+- **Exceção declarada: `bcb-sgs-fetcher`** (o `check` é obrigatório nos demais fetchers): o SGS é uma API de séries temporais, consultada por janela de datas num endpoint REST dinâmico (`/dados/serie/bcdata.sgs.<n>/dados`), e não uma URL estável por arquivo. O fetcher grava um snapshot JSON por série e por dia (`--skip-existing` pula as séries cujo snapshot do dia já existe), sem o plano remoto × local do `check`. A carga no Postgres é responsabilidade do `quantilica-sql` (`quantilica sql load bcb-sgs`).
 
     !!! note "O que a API oferece (verificado em 2026-10-13, série 11)"
-        A API aceita `HEAD`, não envia `Last-Modified` e devolve um `ETag` fraco que acompanha o corpo da resposta (muda com a janela pedida), com `304` para `If-None-Match`. Um `check` baseado nesse `ETag` seria viável; o ADR de 2026-10-07 o descartou por outro motivo e a exceção continua em vigor até que alguém o implemente.
+        A API aceita `HEAD`, não envia `Last-Modified` e devolve um `ETag` fraco que acompanha o corpo da resposta (muda com a janela pedida), com `304` para `If-None-Match`. Um `check` baseado nesse `ETag` seria viável, mas ainda não foi implementado; a exceção continua em vigor até que seja.
 - **Fetchers FTP (`pdet-fetcher`, `datasus-fetcher`) — `check` herdado é conforme.** Servidores
   FTP não provêm `HEAD` nem `Last-Modified` confiável; o `check` canônico do
   `FetcherApp` (HEAD sobre os mesmos URLs do `download_entry`) pressupõe
@@ -107,7 +107,7 @@ Regras de ouro:
 
 Fetchers padrão (que fazem download de datasets estruturados via HTTP estático) devem instanciar o `FetcherApp` em `plugin.py` e passar seus metadados, estrutura de catálogos (ex: `GROUPS`, `GROUP_ALIASES`) e uma factory de rotas (`path_builder`). Com isso, a `cli.py` atua apenas como wrapper de execução, removendo totalmente a necessidade de escrever `argparse`, subcomandos manuais, e formatações Rich descritas nas seções 2 a 5.
 
-Fetchers mais complexos (como os baseados em FTP ou APIs REST paginadas, ex: `datasus-fetcher` e `ibge-sidra-fetcher`) não estão isentos desta regra: eles **devem** herdar da `FetcherApp` ou sobrepor seus comandos canônicos via `aliases_dict` e composição (`_build_commands`), e aproveitar o `FtpClient` do `quantilica-core` para manter o plugin alinhado à SDK padrão. Ressalva: o `ibge-sidra-fetcher` instancia o `FetcherApp` no `plugin.py`, mas mantém uma `cli.py` com `argparse` dedicado (única exceção, conforme o ADR 2026-10-08); logo, sua `cli.py` não é um wrapper fino.
+Fetchers mais complexos (como os baseados em FTP ou APIs REST paginadas, ex: `datasus-fetcher` e `ibge-sidra-fetcher`) não estão isentos desta regra: eles **devem** herdar da `FetcherApp` ou sobrepor seus comandos canônicos via `aliases_dict` e composição (`_build_commands`), e aproveitar o `FtpClient` do `quantilica-core` para manter o plugin alinhado à SDK padrão. Ressalva: o `ibge-sidra-fetcher` instancia o `FetcherApp` no `plugin.py`, mas mantém uma `cli.py` com `argparse` dedicado (única exceção); logo, sua `cli.py` não é um wrapper fino.
 
 As seções a seguir (2 a 5) devem ser aplicadas **apenas** para o entendimento da engenharia por trás do `FetcherApp` ou quando, em último caso, um fetcher precisar estender a CLI nativamente e customizar intensamente.
 
@@ -168,12 +168,12 @@ As fontes públicas brasileiras distribuem-se em **7 arquétipos canônicos de t
 
 Um fetcher que muda o esquema de nomes dos arquivos que grava (diretório, prefixo, sufixo de data, forma do `<dataset_id>`) **publica o mapa antigo→novo** junto da versão que muda o esquema. O mapa lista, para cada versão já coletada, o caminho antigo e o caminho novo do mesmo conteúdo (mesmo `sha256`).
 
-- **O mapa vira alias no ledger.** O registro de ingestão passa a conhecer os nomes novos como alias dos conteúdos já registrados. Sem isso, a primeira coleta com o esquema novo trata cada arquivo como conteúdo inédito: baixa, grava e envia de novo o acervo inteiro.
-- **Nada de renomear arquivo à mão.** Quem aplica o mapa é o ledger; renomear no disco, no espelho ou no lake de forma avulsa desalinha as três cópias do mesmo bruto. A versão antiga continua acessível pelo nome antigo.
+- **O mapa vira alias no registro de ingestão.** O registro de ingestão passa a conhecer os nomes novos como alias dos conteúdos já registrados. Sem isso, a primeira coleta com o esquema novo trata cada arquivo como conteúdo inédito: baixa, grava e envia de novo o acervo inteiro.
+- **Nada de renomear arquivo à mão.** Quem aplica o mapa é o registro de ingestão; renomear no disco, em um espelho ou no lake de forma avulsa desalinha as cópias do mesmo bruto. A versão antiga continua acessível pelo nome antigo.
 - **A quebra entra no `CHANGELOG.md` do fetcher** (MINOR em 0.x, MAJOR depois), com o esquema antigo, o novo e onde fica o mapa. Um fetcher que não traz o mapa não muda o esquema.
 - **Mudança de id canônico não é mudança de esquema.** O renome de um fetcher (id, diretório do bruto e do lake) segue o [§7 de Publicação](publicacao.md#7-renomear-um-fetcher), que move as pastas inteiras e deixa os nomes dos arquivos como estão.
 
-Exemplo: o `ibge-sidra-fetcher` 0.13.0 (ADR `2026-11-19-layout-bruto-ibge-sidra`) trocou o NDJSON mesclado por um arquivo por consulta.
+Exemplo: o `ibge-sidra-fetcher` 0.13.0 trocou o NDJSON mesclado por um arquivo por consulta.
 
 ---
 
@@ -302,14 +302,9 @@ Duas consequências práticas:
 
 ### Checagem automática
 
-`infra/nomes_fetchers.py` (no repositório do workspace) valida a gramática, a regra da UF e o aviso de `-federal` sem irmão:
+Uma checagem automática valida os ids do registro contra a gramática, a regra da UF e o aviso de `-federal` sem irmão. Ela roda sobre o registro público (`https://index.quantilica.com/registry.json`) e também antes de aceitar um renome.
 
-```bash
-python3 infra/nomes_fetchers.py ssp-sp transparencia-federal
-python3 infra/nomes_fetchers.py --registro https://index.quantilica.com/registry.json
-```
-
-O script de renome (`infra/rename_fetcher.py`) recusa um id novo que a checagem reprova. O prefixo de órgão e o nome de sistema são decisões editoriais e ficam fora da máquina.
+Um renome é recusado se o id novo for reprovado pela checagem. O prefixo de órgão e o nome de sistema são decisões editoriais e ficam fora da máquina.
 
 ---
 

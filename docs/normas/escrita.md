@@ -142,7 +142,7 @@ uv add <pacote> --index https://index.quantilica.com/simple/
 \`\`\`
 ```
 
-Para extras opcionais: `uv add "<pacote>[extra]"` (PyPI; com pip, `pip install "<pacote>[extra]"`) ou `uv add "<pacote>[extra]" --index https://index.quantilica.com/simple/` (índice próprio). Nunca use `git+https` em snippets públicos — o padrão foi abolido pelo ADR de distribuição (2026-07-30).
+Para extras opcionais: `uv add "<pacote>[extra]"` (PyPI; com pip, `pip install "<pacote>[extra]"`) ou `uv add "<pacote>[extra]" --index https://index.quantilica.com/simple/` (índice próprio). Nunca use `git+https` em snippets públicos — o padrão foi abolido: a distribuição é pelo PyPI ou pelo índice próprio.
 
 ### `## Desenvolvimento`
 
