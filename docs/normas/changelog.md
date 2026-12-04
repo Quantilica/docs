@@ -115,16 +115,16 @@ público e fica no histórico para sempre, inclusive depois de editado. Por isso
 
 | Categoria | Exemplos do que não escrever | Escreva em vez disso |
 |---|---|---|
-| **Planos e fases de trabalho** | "Onda 3A", "Fase 2 do plano `AAAA-MM-DD-nome`", nomes de arquivos de planejamento | A mudança em si: "`reader.write_parquet` delega ao `to_parquet` do `quantilica-analytics`" |
-| **Decisões internas** | "ADR de distribuição", "decisão `AAAA-MM-DD-nome`" | O efeito: "a URL do índice mudou para `https://index.quantilica.com/simple/`" |
-| **Repositórios e serviços privados** | Nome de qualquer repositório, aplicação ou plugin que não seja público; "consumidores internos" | Descreva o contrato: "quem guarda contas pelo código passa a ver `10` no lugar de `1.0`" |
-| **Infraestrutura e operação** | Agendadores, horários de execução, servidores, ambientes de ingestão, filas, armazenamento interno, "o cron falhou" | O sintoma público: "centenas de respostas 404", "o servidor derruba a conexão a cada ~4 MB" |
-| **Ferramentas e processo de desenvolvimento** | Arquivos de agentes de IA, "workspace" privado de desenvolvimento, auditorias e relatórios internos | Omita. Se não muda nada para quem usa o pacote, não é entrada de changelog |
+| **Planos e fases de trabalho** | "Onda 3A", "Fase 2 do plano `AAAA-MM-DD-nome`", nomes de arquivos de planejamento | A mudança em si: "`reader.write_parquet` delega ao `to_parquet` do `quantilica-analytics`" <!-- hygiene-ok --> |
+| **Decisões internas** | "ADR de distribuição", "decisão `AAAA-MM-DD-nome`" | O efeito: "a URL do índice mudou para `https://index.quantilica.com/simple/`" <!-- hygiene-ok --> |
+| **Repositórios e serviços privados** | Nome de qualquer repositório, aplicação ou plugin que não seja público; "consumidores internos" | Descreva o contrato: "quem guarda contas pelo código passa a ver `10` no lugar de `1.0`" <!-- hygiene-ok --> |
+| **Infraestrutura e operação** | Agendadores, horários de execução, servidores, ambientes de ingestão, filas, armazenamento interno, "o cron falhou" | O sintoma público: "centenas de respostas 404", "o servidor derruba a conexão a cada ~4 MB" <!-- hygiene-ok --> |
+| **Ferramentas e processo de desenvolvimento** | Arquivos de agentes de IA, "workspace" privado de desenvolvimento, auditorias e relatórios internos | Omita. Se não muda nada para quem usa o pacote, não é entrada de changelog <!-- hygiene-ok --> |
 | **Credenciais e caminhos** | Tokens, hosts, IPs, e-mails, caminhos de máquina | Nunca, em nenhuma circunstância |
 
 Teste prático antes de commitar: _"alguém que só vê o GitHub e o PyPI entenderia
 essa linha e conseguiria agir sobre ela?"_ Se a frase só faz sentido para quem
-tem acesso a um repositório privado, ela não entra — mesmo que seja verdadeira.
+tem acesso a um repositório privado, ela não entra — mesmo que seja verdadeira. <!-- hygiene-ok -->
 
 A mesma regra vale para **README** e para as **mensagens de commit**: o histórico
 git é público e permanente, e reescrevê-lo depois exige _force-push_.
@@ -132,13 +132,12 @@ git é público e permanente, e reescrevê-lo depois exige _force-push_.
 **Verificação automática.** Todo repositório público tem o workflow
 `.github/workflows/public-hygiene.yml`, com a mesma lógica em todos eles. Ele roda em
 `push`, em `pull_request` e sob demanda, e falha o CI quando encontra termos
-internos em `CHANGELOG.md`, `README*` e `docs/changelog.md` — e, nos PRs, nas
+internos em `CHANGELOG.md`, `README*`, `docs/changelog.md` e, nos repositórios de
+documentação, em `docs/**/*.md` e `properdocs.yml` — e, nos PRs, nas
 mensagens dos commits. A lista de termos **não é pública**: listá-la num
 repositório público revelaria justamente o que ela protege. Ela vive num segredo
-de organização do GitHub (`HYGIENE_TERMS`), lido pelo workflow, e a fonte
-editável fica em arquivo privado da skill `quantilica-ci`. Para alterá-la, edite
-esse arquivo e republique o segredo com `driver.py hygiene-secret`; nenhum
-repositório precisa de commit. Em PRs de _forks_ o segredo não existe: o job avisa
+de organização do GitHub (`HYGIENE_TERMS`), lido pelo workflow; para alterá-la, a organização <!-- hygiene-ok -->
+atualiza o segredo e nenhum repositório precisa de commit. Em PRs de _forks_ o segredo não existe: o job avisa
 e passa, e a verificação roda quando o mantenedor integra. Falso positivo
 legítimo: termine a linha com
 `<!-- hygiene-ok -->`. O workflow é uma rede de segurança, não um substituto
@@ -220,7 +219,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 [ ] entrada da nova versão no topo: ## [x.y.z] - AAAA-MM-DD (§3)
 [ ] só as categorias de §4, sem seções vazias nem inventadas
 [ ] versão casa com pyproject.toml e com a tag vX.Y.Z
-[ ] nenhuma entrada cita planos, decisões, repositórios privados ou infraestrutura (§5.1)
+[ ] nenhuma entrada cita planos, decisões, repositórios privados ou infraestrutura (§5.1) <!-- hygiene-ok -->
 [ ] README aponta para o CHANGELOG.md (ver norma de escrita)
 [ ] entrada escrita antes de criar a tag de release
 ```
