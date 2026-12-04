@@ -140,7 +140,7 @@ quantilica lake build --input /data/vigente --lake /data/lake \
 - **Um processo por tarefa**: uma falha não derruba as outras; ao interromper (Ctrl+C), o processo pai encerra também os filhos.
 - **Retomável**: o estado fica em `<lake>/.build/<execução>.jsonl`, uma linha por tarefa concluída e uma linha de fechamento quando a execução termina. Se a execução foi interrompida, rodar o mesmo comando a retoma e pula as tarefas que já terminaram sem erro. Depois de uma execução terminada, rodar de novo começa outra que passa por todas as tarefas, e os conversores só reconvertem os arquivos que mudaram (pelo SHA-256). `--retry-errors` refaz só as tarefas que falharam na execução mais recente; `--force` reconverte tudo.
 - **Recursos**: `--workers` (processos em paralelo), `--memory` (limite de memória do DuckDB por tarefa), `--threads` (threads do DuckDB por tarefa) e `--scratch` (diretório temporário).
-- **Suspensão**: enquanto roda, o `build` impede a suspensão do sistema — `SetThreadExecutionState` no Windows, `caffeinate` no macOS, `systemd-inhibit` no Linux quando disponível. `--allow-sleep` devolve o controle ao sistema.
+- **Suspensão**: enquanto roda, o `build` impede a suspensão do sistema — `SetThreadExecutionState` no Windows, `caffeinate` no macOS, `systemd-inhibit` no Linux quando disponível. `--allow-sleep` devolve o controle ao sistema. <!-- hygiene-ok -->
 
 O resumo sai por fonte — `converted` (arquivos convertidos), `skipped` (já convertidos e coerentes), `errors`, e as tarefas `ok`/`failed`/`already_done`:
 

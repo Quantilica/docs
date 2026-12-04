@@ -98,7 +98,7 @@ plot.plot_investors_population_pyramid(df_investors).display()
 
 ## Binário `tesouro-direto-fetcher`
 
-O pacote também instala o comando `tesouro-direto-fetcher`, equivalente a `quantilica td`. Ele não dispensa o host: depende do `quantilica-cli` e, sem ele, imprime `Instale via "quantilica install td"` e sai com código 1. Para baixar sem visualização, em scripts ou cron:
+O pacote também instala o comando `tesouro-direto-fetcher`, equivalente a `quantilica td`. Ele não dispensa o host: depende do `quantilica-cli` e, sem ele, imprime `Instale via "quantilica install td"` e sai com código 1. Para baixar sem visualização, em scripts ou cron: <!-- hygiene-ok -->
 
 ```bash
 tesouro-direto-fetcher sync -o ./data

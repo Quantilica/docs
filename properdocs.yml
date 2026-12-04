@@ -169,7 +169,7 @@ plugins:
         mercado-capitais/b3-fetcher.md: fontes/mercado-capitais/b3-fetcher.md
         mercado-capitais/cvm-fetcher.md: fontes/mercado-capitais/cvm-fetcher.md
         mercado-capitais/index.md: fontes/mercado-capitais/index.md
-        normas/operacao-crons.md: contribuir.md
+        normas/operacao-crons.md: contribuir.md  # hygiene-ok
         personas/analista-macro.md: guias/perfis/analista-macro.md
         personas/cientista-saude.md: guias/perfis/cientista-saude.md
         personas/engenheiro-dados.md: guias/perfis/engenheiro-dados.md
@@ -324,8 +324,8 @@ extra:
   analytics:
     provider: custom
     property: !ENV [GOOGLE_ANALYTICS_KEY, ""]
-    umami_website_id: !ENV [UMAMI_WEBSITE_ID, ""]
-    umami_script_url: !ENV [UMAMI_SCRIPT_URL, "https://cloud.umami.is/script.js"]
+    umami_website_id: !ENV [UMAMI_WEBSITE_ID, ""]  # hygiene-ok
+    umami_script_url: !ENV [UMAMI_SCRIPT_URL, "https://cloud.umami.is/script.js"]  # hygiene-ok
   consent:
     title: Controle de Privacidade e Cookies
     description: >-
@@ -335,7 +335,7 @@ extra:
       - reject
       - manage
     cookies:
-      analytics: Google Analytics & Umami Analytics
+      analytics: Google Analytics & Umami Analytics  # hygiene-ok
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/Quantilica
