@@ -33,7 +33,7 @@ build-backend = "hatchling.build"
 - **Licença — PEP 639:** use a expressão SPDX (`license = "MIT"`) + `license-files`, **não** a forma antiga `license = { file = "LICENSE" }` nem o classifier `License :: OSI Approved :: MIT License`. Requer `hatchling>=1.27`.
 - **Exceção — backend `maturin` (extensão nativa):** fetchers com extensão nativa compilada usam `maturin` como backend em vez de `hatchling`, mantendo os demais campos PEP 639 iguais (`license = "MIT"` + `license-files`, classifier `Typing :: Typed` quando aplicável). Hoje, o único caso é o `datasus-fetcher` (módulo Rust `_datasus_dbc`): `requires = ["maturin>=1.5,<2.0"]`, `build-backend = "maturin"`, com `[tool.maturin] python-source = "src"` e `module-name` apontando para o módulo nativo (ver `datasus-fetcher/pyproject.toml`). A extensão usa a ABI estável (`abi3-py312` na feature do `pyo3`), então um wheel por plataforma serve do Python 3.12 em diante; o workflow reutilizável `.github/workflows/wheels.yml` o compila para Linux (x86_64 e aarch64, `manylinux2014`), macOS e Windows, e o `publish.yml` anexa todos ao Release. Troque o classifier `Operating System :: OS Independent` pelos sistemas atendidos.
 - **Tipagem — PEP 561:** um pacote tipado envia um arquivo marcador `py.typed` (vazio) em `src/<pacote>/py.typed` e declara o classifier `Typing :: Typed`. Sem o marcador, consumidores com mypy/pyright não enxergam os tipos. Os dois andam juntos: ou tem ambos, ou nenhum.
-- **`uv.lock` em bibliotecas:** bibliotecas e fetchers **nunca versionam `uv.lock`** no repositório. O lockfile é restrito a aplicações web privadas (como `quantilica-portal`).
+- **`uv.lock` em bibliotecas:** bibliotecas e fetchers **nunca versionam `uv.lock`** no repositório. O lockfile é restrito a aplicações web, que o versionam para deploys reproduzíveis.
 
 ---
 
@@ -58,7 +58,7 @@ dev = [
 ### Instalando o grupo de desenvolvimento
 
 ```bash
-# workspace (padrão — instala tudo incluindo dev)
+# ambiente com vários pacotes (uv workspace): instala tudo, incluindo dev
 uv sync --all-packages
 
 # pacote isolado
@@ -77,7 +77,7 @@ analysis = ["quantilica-analytics>=0.2.0"]
 
 Exemplos corretos:
 - **Fetchers** usam a tag `analysis` para dependências analíticas pesadas (como `quantilica-analytics`, `polars` ou `pandas`), já que fetchers são focados primariamente em extração leve. Subcomandos analíticos (como `convert` ou `pipeline`) devem tratar a ausência dessas dependências graciosamente.
-- **Declare `polars` explicitamente no extra `analysis`** sempre que um módulo do pacote importar `polars` diretamente (`import polars` / `from polars import ...` em `reader`, `contracts`, `wrangling` ou equivalentes). Não dependa da transitividade via `quantilica-analytics`: o pin transitivo pode mudar e o pacote quebra fora do workspace. Referência conforme: `cvm-fetcher` declara `"polars>=X.Y"` ao lado de `"quantilica-analytics>=X.Y"` no extra `analysis`.
+- **Declare `polars` explicitamente no extra `analysis`** sempre que um módulo do pacote importar `polars` diretamente (`import polars` / `from polars import ...` em `reader`, `contracts`, `wrangling` ou equivalentes). Não dependa da transitividade via `quantilica-analytics`: o pin transitivo pode mudar e o pacote quebra fora de um ambiente que reúne vários pacotes. Referência conforme: `cvm-fetcher` declara `"polars>=X.Y"` ao lado de `"quantilica-analytics>=X.Y"` no extra `analysis`.
 
 O teste canônico da importabilidade sem o extra e a mensagem de erro exigida para módulos analíticos estão em [Padronização de CLI](cli-fetchers/plugin.md#35-comandos-analíticos-e-dependências-opcionais).
 
@@ -85,7 +85,7 @@ O teste canônico da importabilidade sem o extra e a mensagem de erro exigida pa
 
 ## 3. Configuração do ruff
 
-Como cada pacote é um **repositório independente publicado standalone**, a configuração do ruff vive no próprio `pyproject.toml` — para que `ruff check`/`ruff format --check` (rodados pelo CI `test.yml` dentro do repo) apliquem as regras sem depender de um arquivo externo do workspace.
+Como cada pacote é um **repositório independente publicado standalone**, a configuração do ruff vive no próprio `pyproject.toml` — para que `ruff check`/`ruff format --check` (rodados pelo CI `test.yml` dentro do repo) apliquem as regras sem depender de um arquivo externo ao repositório.
 
 ```toml
 [tool.ruff]
@@ -101,7 +101,7 @@ select = ["E", "F", "I", "UP", "B"]
 ```
 
 - `line-length = 88`, `select = ["E", "F", "I", "UP", "B"]` — valores canônicos do ecossistema.
-- O `ruff.toml` na raiz do workspace serve à conveniência de rodar o linter a partir da raiz durante o desenvolvimento; ele **não** substitui o `[tool.ruff]` de cada pacote, que é o que acompanha o pacote publicado.
+- Um `ruff.toml` na raiz de um repositório-pai que reúna vários pacotes serve à conveniência de rodar o linter de uma vez durante o desenvolvimento; ele **não** substitui o `[tool.ruff]` de cada pacote, que é o que acompanha o pacote publicado.
 
 ## 4. Configuração do pytest
 

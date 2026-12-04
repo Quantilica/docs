@@ -20,7 +20,7 @@ Este documento define o padrão de `.gitignore` adotado pelos pacotes-biblioteca
 
 ## 2. Política de `uv.lock` nos pacotes-biblioteca
 
-`uv.lock` **não é versionado** em pacotes-biblioteca (libs e fetchers). O pacote é distribuído via PyPI ou índice próprio ([Fluxo A / Fluxo B](publicacao.md)); quem instala não usa o lockfile. Contribuidores trabalham no workspace, onde a `.venv` raiz já fornece um ambiente reproduzível. Versionar o lockfile cria ruído de merge sem ganho. (`git+https` não é rota de distribuição — ver [Publicação e Release](publicacao.md).)
+`uv.lock` **não é versionado** em pacotes-biblioteca (libs e fetchers). O pacote é distribuído via PyPI ou índice próprio ([Fluxo A / Fluxo B](publicacao.md)); quem instala não usa o lockfile. Contribuidores trabalham com a `.venv` do próprio clone, que já fornece um ambiente reproduzível. Versionar o lockfile cria ruído de merge sem ganho. (`git+https` não é rota de distribuição — ver [Publicação e Release](publicacao.md).)
 
 Em todos os casos, **nunca** versionar `.venv/`, `.uv-cache/` ou outros artefatos de runtime.
 
@@ -106,19 +106,19 @@ O arquivo `uv.lock` permanece em disco — apenas deixa de ser rastreado pelo gi
 
 ---
 
-## 6. `.gitignore` por pacote vs. workspace
+## 6. `.gitignore` por pacote vs. repositório-pai
 
-Pacotes membros do workspace **não precisam de `.gitignore` próprio** se seu diretório está coberto pelo `.gitignore` da raiz do workspace. A ausência de `.gitignore` em um subdiretório é uma decisão intencional, não uma omissão.
+Quando vários pacotes ficam dentro de um mesmo repositório (um monorepo ou uma pasta de desenvolvimento que reúne clones), os subdiretórios **não precisam de `.gitignore` próprio** se o `.gitignore` do repositório-pai já os cobre. A ausência de `.gitignore` em um subdiretório é uma decisão intencional, não uma omissão.
 
-O `.gitignore` raiz do workspace já lista os padrões do template canônico (`__pycache__/`, `.venv/`, `.ruff_cache/`, etc.) e aplica a todos os subdiretórios via herança normal do git.
+O `.gitignore` do repositório-pai lista os padrões do template canônico (`__pycache__/`, `.venv/`, `.ruff_cache/`, etc.) e aplica a todos os subdiretórios via herança normal do git.
 
 ### Quando criar `.gitignore` próprio no pacote
 
 Crie `.gitignore` no diretório do pacote apenas em um destes casos:
 
-1. **O pacote tem entradas específicas** não cobertas pelo `.gitignore` raiz (ex: `data/`, `output/`, `*.sqlite`). Nesse caso, o `.gitignore` local contém **apenas** o bloco `# Específico do repo` — não replica o template inteiro.
+1. **O pacote tem entradas específicas** não cobertas pelo `.gitignore` do repositório-pai (ex: `data/`, `output/`, `*.sqlite`). Nesse caso, o `.gitignore` local contém **apenas** o bloco `# Específico do repo` — não replica o template inteiro.
 
-2. **O pacote é (ou será) desenvolvido fora do workspace** como repo standalone. Nesse caso, inclui o template completo.
+2. **O pacote é (ou será) desenvolvido fora do repositório-pai** como repo standalone. Nesse caso, inclui o template completo.
 
 ### Exemplo: `.gitignore` com apenas entradas locais
 
@@ -129,11 +129,11 @@ output/
 *.sqlite
 ```
 
-O template base não é replicado — o workspace root já o cobre.
+O template base não é replicado — o `.gitignore` do repositório-pai já o cobre.
 
 ---
 
-## 7. Template canônico — aplicação web (`quantilica-portal`)
+## 7. Template canônico — aplicação web
 
 Diferente das bibliotecas, aplicações web versionam `uv.lock` para deploys reproduzíveis e ignoram artefatos de runtime web (`static/collected/`, sockets, pids):
 
