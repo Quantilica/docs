@@ -1,6 +1,6 @@
 /**
  * Quantilica Design System (QDS v2) — Design Tokens
- * Só tokens (sem seletores de componente). Fonte: branding/ e WCAG 2.1 AA.
+ * Só tokens (sem seletores de componente). Fonte: guia de identidade visual do QDS e WCAG 2.1 AA.
  *
  * Paleta derivada da mascote (teal, tabby, petrol, night, fur, paper).
  * Camadas: primitivos (escalas) -> semânticos (--q-color-*, usados pelos
@@ -111,7 +111,7 @@
     --q-ink-950: var(--q-night-950);
     --q-ink-975: var(--q-night-975);
 
-    /* Aliases legados das escalas anteriores (o CSS antigo do portal migra aos poucos) */
+    /* Aliases legados das escalas anteriores (CSS antigo migra aos poucos) */
     --q-sand-50: var(--q-paper-50);
     --q-sand-100: var(--q-paper-100);
     --q-sand-200: var(--q-paper-200);
@@ -146,7 +146,7 @@
     --q-cyan-900: var(--q-petrol-900);
     --q-cyan-950: var(--q-petrol-950);
 
-    /* ---------- Primitivos: estado (escala 600 digital, branding §4.1) ---------- */
+    /* ---------- Primitivos: estado (escala 600 digital, guia de identidade §4.1) ---------- */
     --q-green-600: #16A34A;
     --q-red-600: #DC2626;
     --q-red-700: #B91C1C;
