@@ -36,10 +36,15 @@ Para cada artefato bruto baixado (ex.: `exp_2024@20240315.csv`), existe um sidec
   "size_bytes": 184520910,
   "source_id": "comex",
   "source_meta": {
+    "content_length": 184520910,
+    "content_type": "text/csv; charset=utf-8",
     "etag": "\"65f41a-2b10c\"",
     "expected_cadence": null,
-    "last_modified": "Fri, 15 Mar 2024 12:00:00 GMT",
-    "published_at": null
+    "last_modified": "2024-03-15T12:00:00Z",
+    "modified_source": "header",
+    "published_at": null,
+    "requested_url": "https://balanca.economia.gov.br/balanca/bd/comexstat-bd/ncm/EXP_2024.csv",
+    "server_date": "2026-05-10T14:23:00Z"
   },
   "url": "https://balanca.economia.gov.br/balanca/bd/comexstat-bd/ncm/EXP_2024.csv"
 }
@@ -68,13 +73,27 @@ Além dos campos nucleares, o `DownloadManifest` v2 define **5 grupos opcionais*
 
 | Campo no JSON | Dataclass (`quantilica.core.manifests`) | Atributos | Finalidade |
 |---|---|---|---|
-| `source_meta` | `SourceMetadata` | `etag`, `last_modified`, `published_at`, `expected_cadence` | Metadados informados pelo servidor de origem. `HttpClient.download_with_manifest` preenche `etag` e `last_modified` automaticamente a partir dos cabeçalhos HTTP. |
+| `source_meta` | `SourceMetadata` | `etag`, `last_modified`, `published_at`, `expected_cadence`, `content_type`, `content_length`, `requested_url`, `server_date`, `modified_source` | Metadados informados pela origem. `last_modified` e `server_date` usam formato ISO-8601 UTC com sufixo `Z` (leitores aceitam RFC 1123 em sidecars legados). `requested_url` guarda a URL solicitada antes de redirecionamentos (`url` registra a URL final). |
 | `fingerprint` | `ContentFingerprint` | `content_type`, `schema_hash`, `row_count`, `column_count`, `temporal_extent`, `geographic_extent` | Impressão digital estrutural do conteúdo (formato, hash das colunas/tipos, contagem de linhas/colunas e cobertura temporal/geográfica) para detectar mudanças estruturais sem diff completo. |
 | `lineage` | `Lineage` | `derived_from` (`list[str]`), `pipeline_id` | Rastreabilidade de linhagem: hashes SHA-256 dos artefatos de entrada dos quais o arquivo deriva e identificador do pipeline transformador. |
 | `quality` | `QualitySignals` | `validation_status`, `null_ratio`, `diff_from_previous` | Sinais de qualidade calculados na ingestão (status de validação, proporção de nulos e resumo de linhas adicionadas/removidas em relação à versão anterior). |
 | `execution` | `ExecutionInfo` | `duration_ms`, `retry_count`, `environment`, `data_license` | Contexto operacional e de reprodutibilidade (tempo de download em ms, número de retentativas, dados do ambiente e licença do dado). |
 
-> **Comportamento de leitura (`read_json` e `read_manifest_sidecar`):** Ao reconstruir um `DownloadManifest` a partir do disco via `DownloadManifest.read_json()` ou `read_manifest_sidecar()`, o `quantilica-core` restaura os campos nucleares de proveniência e o grupo `source_meta` (`etag` e `last_modified`), necessários para verificação de integridade e checagem de frescor HTTP. Os demais grupos analíticos (`fingerprint`, `lineage`, `quality`, `execution`) são ignorados na desserialização leve do core.
+#### Procedência da data de modificação (`modified_source`)
+
+O campo `source_meta.modified_source` (enum `ModifiedSource`) identifica de onde veio `last_modified` — ou explicita por que não há data de modificação na origem:
+
+| Valor | Origem | Precisão e observações |
+|---|---|---|
+| `header` | Cabeçalho HTTP `Last-Modified` | UTC com precisão de segundo; prevalece sobre qualquer outra origem. |
+| `mdtm` | Resposta FTP `MDTM` (RFC 3659) | UTC com precisão de segundo. |
+| `list` | Listagem FTP `LIST` | Precisão de minuto ou dia; registra o relógio do servidor sem fuso explícito (tratado como UTC). |
+| `api` | Endpoint de API ou metadados da fonte | Data de atualização informada pela própria API da fonte. |
+| `catalogo` | Catálogo ou índice do conjunto | Data extraída do catálogo publicado pelo órgão (ex.: índice de séries ou CKAN). |
+| `nome` | Carimbo no nome do arquivo | Precisão de dia (ex.: `@AAAAMMDD`), usado apenas quando o sufixo reflete a publicação oficial. |
+| `coleta` | Momento da coleta | A origem não informa data de modificação; `last_modified` permanece `null` e `modified_source` explicita a ausência. |
+
+> **Comportamento de leitura (`read_json` e `read_manifest_sidecar`):** Ao reconstruir um `DownloadManifest` a partir do disco via `DownloadManifest.read_json()` ou `read_manifest_sidecar()`, o `quantilica-core` restaura os campos nucleares de proveniência e **todos os campos de `source_meta`** (`etag`, `last_modified`, `published_at`, `expected_cadence`, `content_type`, `content_length`, `requested_url`, `server_date` e `modified_source`). Os demais grupos analíticos (`fingerprint`, `lineage`, `quality`, `execution`) são ignorados na desserialização leve do core; sidecars antigos sem os novos campos carregam normalmente com eles em `None`.
 
 ## Escrevendo e enriquecendo um manifesto
 
@@ -140,9 +159,13 @@ else:
     print("Arquivo ausente ou hash divergente — re-baixe.")
 ```
 
-### Frescor via sidecar (`source_meta`)
+### Frescor, precedência e enriquecimento do sidecar (`source_meta`)
 
-A diretriz padrão do ecossistema é preservar permanentemente todos os arquivos brutos (`@timestamp`) ao lado de seus manifestos ("nada se apaga"). Adicionalmente, quando `HttpClient.download_with_manifest` ou `HttpClient.is_remote_more_recent` verificam se um recurso precisa ser baixado em ambientes intermediários onde apenas o sidecar `<arquivo>.manifest.json` permanece no diretório local após transferência para um arquivo definitivo, o cliente compara o `ETag` (`source_meta.etag`), o `Last-Modified` (`source_meta.last_modified`) e o `Content-Length` (`size_bytes`) com o servidor remoto e evita o re-download quando a origem não mudou.
+A diretriz padrão do ecossistema é preservar permanentemente todos os arquivos brutos (`@timestamp`) ao lado de seus manifestos ("nada se apaga"). Quando `HttpClient.download_with_manifest` ou `FtpClient.download_with_manifest` verificam frescor ou deduplicam conteúdo:
+
+- **Regra "o servidor vence":** em requisições HTTP, se o cabeçalho `Last-Modified` da resposta for válido, ele sempre prevalece sobre uma data conhecida informada pelo chamador (`source_modified`), gravando `modified_source = "header"`. Na ausência do cabeçalho, usa-se a data conhecida do chamador com sua procedência (`api`, `catalogo`, etc.). No FTP, `MDTM` (em UTC) tem precedência sobre `LIST`.
+- **Enriquecimento sem re-download:** tanto quando a checagem de frescor confirma que o arquivo não mudou (incluindo ambientes intermediários com apenas o `.manifest.json` local) quanto quando um `GET` é descartado por deduplicação de `sha256` (CAS), `enrich_sidecar_source_meta` preenche **apenas campos ainda ausentes** de `source_meta` no sidecar existente — sem sobrescrever valores já gravados e preservando `mtime` e permissões do arquivo.
+- **Proteção contra veredito fraco de frescor:** se o arquivo bruto ainda está em disco e o servidor respondeu ao `HEAD` sem `Last-Modified` (decisão baseada apenas em tamanho igual ou `check_size=False`), somente campos descritivos (`content_type`, `server_date`, `requested_url`, e `content_length` quando igual ao `size_bytes` gravado) são adicionados ao sidecar. Validadores (`etag`, `last_modified`) não são preenchidos nesse caso, evitando congelar o estado local sem confirmação temporal do servidor.
 
 ## Manifestos de catálogo e de execução (`DatasetManifest` e `RunManifest`)
 
