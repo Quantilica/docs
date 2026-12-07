@@ -1,13 +1,13 @@
 ---
 title: Status das fontes públicas brasileiras
-description: Estado de saúde conhecido das fontes oficiais que a Quantilica consome — IBGE, DATASUS, Tesouro, INMET, Comex, PDET, BCB, INEP, RFB, ANAC, ANP, CVM, B3 e TSE.
+description: Estado de saúde conhecido das fontes públicas brasileiras consumidas pelos 25 coletores da Quantilica.
 ---
 
 # Status das fontes oficiais
 
 ## O que esta página é
 
-Um snapshot informal do estado conhecido das fontes oficiais brasileiras que os fetchers da Quantilica consomem. Útil para:
+Um snapshot manual das características e instabilidades conhecidas das fontes oficiais brasileiras atendidas pelos **25 coletores** da Quantilica. Para acompanhar as execuções recentes e o frescor de coleta em operação, consulte também a [página de status do portal](https://quantilica.com/status). Útil para:
 
 - Confirmar se um erro de fetcher é problema da Quantilica ou downtime do governo.
 - Decidir quando vale a pena rodar um pipeline grande.
@@ -33,11 +33,22 @@ Um snapshot informal do estado conhecido das fontes oficiais brasileiras que os 
 | **CVM Dados Abertos** (`dados.cvm.gov.br`) | ✅ estável | 2026-10-25 | Diretório de dados responde 200; cada grupo é um conjunto de CSV/ZIP |
 | **B3 COTAHIST** (`bvmf.bmfbovespa.com.br`) | ✅ estável | 2026-10-25 | Arquivos estáticos anuais; o ZIP de 2025 (cerca de 85 MiB) respondeu 200 com `Last-Modified`, `ETag` e `Accept-Ranges` |
 | **TSE ODSele** (`cdn.tse.jus.br`) | ⚠️ não confirmado | 2026-10-25 | Listagem do diretório respondeu 403 na verificação; pode ser bloqueio a clientes sem navegador. Revalidar antes de tratar como indisponível |
+| **ANTT** (`dados.antt.gov.br`) | ⬜ não verificado | — | Portal CKAN de dados abertos de transporte rodoviário e ferroviário; sem verificação manual recente registrada nesta tabela |
+| **BCB Microdados** (`dadosabertos.bcb.gov.br`) | ⬜ não verificado | — | APIs/arquivos de SCR, ESTBAN, COSIF e estatísticas Pix; sem verificação manual recente registrada nesta tabela |
+| **CAPES** (`dadosabertos.capes.gov.br`) | ⬜ não verificado | — | Portal CKAN da pós-graduação e catálogo de teses; sem verificação manual recente registrada nesta tabela |
+| **Infosiga.SP** (`infosiga.detran.sp.gov.br`) | ⬜ não verificado | — | Dados de sinistros de trânsito do Detran-SP; sem verificação manual recente registrada nesta tabela |
+| **Ipeadata** (`ipeadata.gov.br`) | ⬜ não verificado | — | API OData v4 com séries macroeconômicas, regionais e sociais do Ipea; sem verificação manual recente registrada nesta tabela |
+| **Loterias CAIXA** (`loterias.caixa.gov.br`) | ⬜ não verificado | — | Resultados históricos das modalidades da Caixa Econômica Federal; sem verificação manual recente registrada nesta tabela |
+| **ONS** (`dados.ons.org.br`) | ⬜ não verificado | — | Portal CKAN/S3 do Operador Nacional do Sistema Elétrico; sem verificação manual recente registrada nesta tabela |
+| **PGFN** (`dadosabertos.pgfn.gov.br`) | ⬜ não verificado | — | Dados abertos da Dívida Ativa da União e FGTS; sem verificação manual recente registrada nesta tabela |
+| **SIGTAP** (`sigtap.datasus.gov.br`) | ⬜ não verificado | — | Tabela unificada de procedimentos, medicamentos e OPM do SUS por competência; sem verificação manual recente registrada nesta tabela |
+| **Transparência SP** (`transparencia.sp.gov.br`) | ⬜ não verificado | — | Portal da Transparência do Estado de São Paulo (remuneração de servidores); sem verificação manual recente registrada nesta tabela |
 
 **Legenda:**
 - ✅ **Estável** — funciona sem intervenção; eventuais 502 curtos são normais.
 - ⚠️ **Intermitente** — cai algumas vezes por semana, mas se recupera; retry resolve.
 - 🔴 **Fora do ar** — indisponibilidade estendida (mais de 24h).
+- ⬜ **Não verificado** — fonte incorporada ao catálogo, aguardando verificação manual nesta tabela.
 
 ## Padrões de instabilidade conhecidos
 
