@@ -11,44 +11,41 @@ Como o Ecossistema Quantilica é organizado e como as partes se conectam. Esta p
 
 ```mermaid
 graph TD
-    Sources["Fontes de Dados Governamentais<br/>(IBGE, Tesouro, BCB, Trabalho, Saúde, Receita Federal, Educação, Aviação, CVM, TSE, etc)"]
+    Sources["Fontes de Dados Governamentais<br/>(25 coletores por órgão e domínio)"]
 
     Sources -->|IBGE SIDRA| SF["ibge-sidra-fetcher"]
-    Sources -->|IBGE SIDRA| SQL["quantilica-sql"]
-    Sources -->|Tesouro Direto| TD["tesouro-direto-fetcher"]
-    Sources -->|RTN/STN| RTN["rtn-fetcher"]
-    Sources -->|BCB SGS| BCB["bcb-sgs-fetcher"]
-    Sources -->|RAIS/CAGED| PD["pdet-fetcher"]
-    Sources -->|Siscomex| CX["comex-fetcher"]
-    Sources -->|DATASUS| DS["datasus-fetcher"]
-    Sources -->|INMET BDMEP| IN["inmet-fetcher"]
-    Sources -->|Receita Federal CNPJ| RFB["rfb-cnpj-fetcher"]
-    Sources -->|INEP| INEP["inep-fetcher"]
+    Sources -->|IBGE SIDRA + 14 fontes| SQL["quantilica-sql (15 fontes no PostgreSQL)"]
+    Sources -->|Tesouro Direto / RTN / PGFN| TES["tesouro-direto / rtn / pgfn"]
+    Sources -->|BCB SGS e Microdados| BCB["bcb-sgs / bcb-microdados"]
+    Sources -->|RAIS e CAGED| PD["pdet-fetcher"]
+    Sources -->|Siscomex e Ipeadata| MAC["comex / ipeadata"]
+    Sources -->|DATASUS e SIGTAP| SAU["datasus / sigtap"]
+    Sources -->|INMET e ONS| AMB["inmet / ons"]
+    Sources -->|RFB CNPJ, CVM e B3| FIN["rfb-cnpj / cvm / b3"]
+    Sources -->|INEP e CAPES| EDU["inep / capes"]
     Sources -->|ANP| ANP["anp-fetcher"]
-    Sources -->|ANAC| ANAC["anac-fetcher"]
-    Sources -->|CVM| CVM["cvm-fetcher"]
-    Sources -->|TSE ODSele| TSE["tse-fetcher"]
+    Sources -->|ANAC, ANTT e Infosiga.SP| TRP["anac / antt / infosiga"]
+    Sources -->|TSE, Transparência SP e Loterias| PUB["tse / transparencia-sp / loterias"]
 
     PL["quantilica-pipelines<br/>catálogo declarativo"] --> SQL
 
     SF --> Processing["Processamento & Transformação<br/>(Polars vetorial / DuckDB)"]
     SQL --> Processing
-    TD --> Processing
-    RTN --> Processing
+    TES --> Processing
     BCB --> Processing
-    BCBSQL --> Processing
     PD --> Processing
-    CX --> Processing
-    DS --> Processing
-    IN --> Processing
-    RFB --> Processing
-    INEP --> Processing
+    MAC --> Processing
+    SAU --> Processing
+    AMB --> Processing
+    FIN --> Processing
+    EDU --> Processing
     ANP --> Processing
-    ANAC --> Processing
+    TRP --> Processing
+    PUB --> Processing
 
     Processing --> Storage["Armazenamento Estruturado"]
-    Storage --> PQ["Arquivos Parquet<br/>(analítico)"]
-    Storage --> PG["PostgreSQL<br/>(operacional)"]
+    Storage --> PQ["Arquivos Parquet<br/>(lake analítico)"]
+    Storage --> PG["PostgreSQL<br/>(operacional, 15 fontes via quantilica-sql)"]
 
     PQ --> Analytics["Analytics & BI<br/>(dashboards, ML, relatórios)"]
     PG --> Analytics
