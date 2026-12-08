@@ -58,6 +58,12 @@ Quando a análise pede um banco, o `quantilica-sql` carrega os arquivos baixados
 
 → [quantilica-sql](quantilica-sql.md) · [quantilica-pipelines](quantilica-pipelines.md)
 
+## `quantilica-sdk` — clientes oficiais da API v2 (Python e R)
+
+Para consumir a API v2 da Quantilica em código sem montar requisições HTTP à mão: `quantilica-sdk` em Python (`uv add quantilica-sdk`, módulo `quantilica.api`) e `quantilica` em R (`pak::pak("Quantilica/quantilica-sdk/r")`).
+
+→ [Documentação completa](quantilica-sdk.md)
+
 ---
 
 ## Visão geral das camadas de infraestrutura
@@ -70,3 +76,4 @@ Quando a análise pede um banco, o `quantilica-sql` carrega os arquivos baixados
 | Catálogo unificado | `quantilica-catalog` | io + Polars | Pesado | Quem cruza dados de múltiplas fontes |
 | Carga em banco | `quantilica-sql` | core + psycopg | Médio | Quem precisa dos dados em PostgreSQL |
 | Pipelines SQL | `quantilica-pipelines` | quantilica-sql | Só texto | Quem quer tabelas analíticas prontas |
+| SDKs da API v2 | `quantilica-sdk` | httpx2 (Python) / httr2 (R) | Leve | Quem consome séries, revisões e painéis via API v2 |

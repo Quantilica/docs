@@ -69,6 +69,7 @@ nav:
       - quantilica-catalog: fundacoes/quantilica-catalog.md
       - quantilica-sql: fundacoes/quantilica-sql.md
       - quantilica-pipelines: fundacoes/quantilica-pipelines.md
+      - quantilica-sdk: fundacoes/quantilica-sdk.md
 
   - Guias:
       - guias/index.md

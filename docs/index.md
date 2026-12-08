@@ -92,6 +92,7 @@ Os **25 coletores** (um por órgão/fonte pública) e as **6 fundações** do ec
 | **[quantilica-catalog](fundacoes/quantilica-catalog.md)** | Modelo canônico de observações para cruzamento multi-fonte |
 | **[quantilica-sql](fundacoes/quantilica-sql.md)** | Carga idempotente em PostgreSQL de 15 fontes (substituiu os pacotes arquivados [sidra-sql](fontes/ibge/sidra-sql.md) e [bcb-sgs-sql](fontes/bcb/bcb-sgs-sql.md)) e execução de pipelines analíticos |
 | **[quantilica-pipelines](fundacoes/quantilica-pipelines.md)** | Catálogo de 34 pipelines SQL declarativos, por domínio, para o quantilica-sql |
+| **[quantilica-sdk](fundacoes/quantilica-sdk.md)** | SDKs oficiais da API v2 em Python (`quantilica.api`) e R (`quantilica`) |
 
 ---
 
