@@ -13,7 +13,7 @@ Ela complementa a de [Padrões de Escrita](escrita.md), que trata do README (a f
 
 ## 1. Escopo
 
-**Obrigatória** em todo repositório `*-fetcher`, para todo dataset que o fetcher declara (os ids devolvidos pelo conversor do lake) e para os datasets coletados apenas em bruto (`so-bruto`). Datasets apenas `catalogado` (conhecidos, mas não coletados) têm página opcional e não são declarados pelo conversor.
+**Obrigatória** em todo repositório `*-fetcher`, para todo dataset que o conversor do lake declara (os que ele grava) e para os datasets coletados apenas em bruto (`so-bruto`), que o conversor não declara. Datasets apenas `catalogado` (conhecidos, mas não coletados) têm página opcional e não são declarados pelo conversor.
 
 Um fetcher novo já nasce com a pasta `docs/`. Um PR que muda o que o fetcher baixa ou como converte atualiza as páginas afetadas **no mesmo commit**.
 
@@ -130,7 +130,7 @@ dataset:
 
 Um teste em cada fetcher chama `assert_fetcher_docs` do `quantilica-core`, que acusa problema quando:
 
-- um dataset declarado não tem página, ou uma página não corresponde a um dataset declarado — páginas com `lake.estado: catalogado` podem existir sem que o conversor declare o dataset, e não têm `.schema.json`;
+- um dataset declarado não tem página, ou uma página não corresponde a um dataset declarado — páginas com `lake.estado` `so-bruto` ou `catalogado` existem sem que o conversor declare o dataset (ele declara só o que grava no lake) e não têm `.schema.json`;
 - existe um arquivo `<dataset_id>.schema.json` sem página `<dataset_id>.md` correspondente;
 - o cabeçalho não segue o esquema da seção 3 (incluindo `lake.falta` obrigatório quando `lake.estado` é `parcial`);
 - falta uma seção da seção 4, ou ela está fora de ordem;
