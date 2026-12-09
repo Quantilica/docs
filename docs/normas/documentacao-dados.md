@@ -7,13 +7,13 @@ description: Norma da documentação dos dados de cada fetcher — uma página p
 
 Todo fetcher documenta, no próprio repositório, os dados que baixa e converte para o lake. Esta norma define onde essa documentação fica, o formato de cada página e como ela é verificada e publicada.
 
-Ela complementa a de [Padrões de Escrita](escrita.md), que trata do README (a ferramenta), e a de [CHANGELOG.md](changelog.md), que registra as mudanças. A documentação dos dados descreve o **estado atual** de cada dataset: o que ele contém, de onde vem, como chega ao lake e quais cuidados exige.
+Ela complementa a de [Padrões de Escrita](escrita.md), que trata do README (a ferramenta), a de [Identificadores de dataset](identificadores.md), que define a gramática de nomes, e a de [CHANGELOG.md](changelog.md), que registra as mudanças. A documentação dos dados descreve o **estado atual** de cada dataset: o que ele contém, de onde vem, como chega ao lake e quais cuidados exige.
 
 ---
 
 ## 1. Escopo
 
-**Obrigatória** em todo repositório `*-fetcher`, para todo dataset que o fetcher declara (os ids devolvidos pelo conversor do lake), inclusive os que ainda não têm conversão.
+**Obrigatória** em todo repositório `*-fetcher`, para todo dataset que o fetcher declara (os ids devolvidos pelo conversor do lake) e para os datasets coletados apenas em bruto (`so-bruto`). Datasets apenas `catalogado` (conhecidos, mas não coletados) têm página opcional e não são declarados pelo conversor.
 
 Um fetcher novo já nasce com a pasta `docs/`. Um PR que muda o que o fetcher baixa ou como converte atualiza as páginas afetadas **no mesmo commit**.
 
@@ -27,7 +27,7 @@ docs/
     <dataset_id>.schema.json # esquema de referência do lake (gerado)
 ```
 
-- `<dataset_id>` é o mesmo id que o conversor grava no lake (`<fonte>/<dataset_id>`).
+- `<dataset_id>` é o mesmo id que o conversor grava no lake (`<fonte>/<dataset_id>`) e segue a gramática de [Identificadores de dataset](identificadores.md).
 - A página da fonte (`docs/README.md`) apresenta o órgão e o sistema, lista os datasets (uma linha cada), descreve como e quando a fonte publica, relaciona a fonte com outras (por exemplo COSIF, ESTBAN e SCR, no Banco Central) e registra as quebras que valem para todos os datasets.
 - O texto é público. Detalhes de operação interna (máquinas, caminhos locais, agendamentos) não entram.
 
@@ -37,7 +37,8 @@ Cada página começa com um cabeçalho YAML de campos fixos. É o que a verifica
 
 | Campo | Obrigatório | Conteúdo |
 |---|---|---|
-| `id`, `fonte` | sim | id do dataset e da fonte, iguais aos do lake |
+| `id`, `fonte` | sim | id do dataset e da fonte, iguais aos do lake (ver [Identificadores de dataset](identificadores.md)) |
+| `colecao` | não | nome da coleção (`dataset.colecao`) quando o dataset faz parte de um arquivo bruto com várias tabelas |
 | `titulo`, `resumo` | sim | nome e uma frase |
 | `orgao` | sim | quem publica |
 | `pagina_oficial` | sim | URL de referência na fonte |
@@ -47,11 +48,20 @@ Cada página começa com um cabeçalho YAML de campos fixos. É o que a verifica
 | `unidade` | sim | o que é uma linha |
 | `granularidade` | sim | espacial e temporal |
 | `formato_bruto` | sim | como a fonte publica (formato, codificação, separador, layout) |
-| `lake` | sim | `estado` (`convertido`, `parcial`, `so-bruto`), `particoes`, `chave`, `colunas` |
+| `lake` | sim | `estado` (ver tabela abaixo), `particoes`, `chave`, `colunas` e `falta` (`lake.falta`, obrigatório quando `estado` é `parcial`, descrevendo o que falta converter) |
 | `unidades_de_medida` | quando há valores | moeda, escala (R$, R$ mil), unidade física, por coluna |
 | `dados_pessoais` | sim | `nenhum` ou a lista de colunas com a categoria (nome, CPF, endereço…), como inventário |
 | `eras` | sim | quebras de layout, metodologia ou classificação, com data; lista vazia se não houver |
 | `revisado_em`, `versao_fetcher` | sim | data e versão do fetcher em que a página foi conferida contra dados reais |
+
+### Estados no lake (`lake.estado`)
+
+| Estado | Significado | Exige |
+|---|---|---|
+| `convertido` | está no lake | schema (`.schema.json`), partições, dicionário de variáveis |
+| `parcial` | está no lake, mas falta converter parte do bruto | o mesmo que `convertido`, mais `lake.falta` descrevendo o que falta |
+| `so-bruto` | é coletado e não vai ao lake | pasta no bruto; sem schema |
+| `catalogado` | conhecido, não coletado | nada no bruto; id já pela gramática; página opcional |
 
 ## 4. Seções da página de dataset
 
@@ -90,6 +100,8 @@ dataset:
   granularidade: {espacial: <nível>, temporal: <nível>}
   formato_bruto: <formato, codificação, separador>
   lake: {estado: convertido, particoes: [ano, mes], chave: [<colunas>], colunas: <n>}
+  # colecao: <colecao>      # opcional: o dataset é uma tabela de um arquivo com várias tabelas
+  # com estado parcial, o mapa lake ganha falta: "<o que ainda não foi convertido>"
   unidades_de_medida: {<coluna>: "R$ mil"}
   dados_pessoais: nenhum
   eras:
@@ -116,15 +128,17 @@ dataset:
 
 ## 6. Verificação
 
-Um teste em cada fetcher chama a verificação comum do `quantilica-core`, que falha quando:
+Um teste em cada fetcher chama `assert_fetcher_docs` do `quantilica-core`, que acusa problema quando:
 
-- um dataset declarado não tem página, ou uma página não corresponde a dataset;
-- o cabeçalho não segue o esquema da seção 3;
+- um dataset declarado não tem página, ou uma página não corresponde a um dataset declarado — páginas com `lake.estado: catalogado` podem existir sem que o conversor declare o dataset, e não têm `.schema.json`;
+- existe um arquivo `<dataset_id>.schema.json` sem página `<dataset_id>.md` correspondente;
+- o cabeçalho não segue o esquema da seção 3 (incluindo `lake.falta` obrigatório quando `lake.estado` é `parcial`);
 - falta uma seção da seção 4, ou ela está fora de ordem;
-- o dataset está convertido e as partições do cabeçalho divergem das do conversor;
-- o dataset está convertido e o dicionário de variáveis não cobre exatamente as colunas do esquema de referência (`<dataset_id>.schema.json`, gerado de uma conversão real).
+- o dataset está em estado `convertido` ou `parcial` e as partições do cabeçalho divergem das do conversor;
+- o dataset está em estado `convertido` ou `parcial` e o dicionário de variáveis não cobre exatamente as colunas do esquema de referência (`<dataset_id>.schema.json`, gerado de uma conversão real);
+- o `dataset_id` ou o vínculo com o bruto viola [Identificadores de dataset](identificadores.md).
 
-A verificação começa como aviso e passa a **bloquear o CI** de cada fetcher assim que ele estiver migrado. Ela não julga a qualidade do texto; isso fica para a revisão.
+As regras novas começam como **avisos** e passam a **erros** (bloqueando o CI) quando o modo estrito (`strict=True` em `assert_fetcher_docs`) estiver ativo. A verificação não julga a qualidade do texto; isso fica para a revisão.
 
 ## 7. Partes geradas
 

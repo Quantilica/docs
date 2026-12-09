@@ -37,11 +37,11 @@ Quando o servidor não retorna timestamp, o arquivo é salvo sem `@` — sem inv
 | Pacote | Exemplo de nome |
 |---|---|
 | `comex-fetcher` | `exp_2023@20240315.csv` |
-| `datasus-fetcher` | `sih-rd_202001-sp@20240115.dbc` |
-| `inmet-fetcher` | `inmet-bdmep_2023@20240101.zip` |
-| `pdet-fetcher` | `caged_202001@20210315.7z` |
-| `rtn-fetcher` | `rtn@20240315T101500.xlsx` |
-| `tesouro-direto-fetcher` | `taxas-dos-titulos-ofertados-pelo-tesouro-direto@20240315T101530.csv` |
+| `datasus-fetcher` | `sih-rd_2020-01-sp@20240115.dbc` |
+| `inmet-fetcher` | `bdmep_2023@20240101.zip` |
+| `pdet-fetcher` | `novo-caged-mov_2024-01@20240315.7z` |
+| `rtn-fetcher` | `serie-historica_2024-03@20240315T101500.xlsx` |
+| `tesouro-direto-fetcher` | `taxas@20240315T101530.csv` |
 
 ### Implementação
 
@@ -53,31 +53,31 @@ stamp_filename("exp_2023", "csv", date(2024, 3, 15))
 # → "exp_2023@20240315.csv"
 
 # Precisão datetime
-stamp_filename("rtn", "xlsx", datetime(2024, 3, 15, 10, 15), precision="datetime")
-# → "rtn@20240315T101500.xlsx"
+stamp_filename("serie-historica_2024-03", "xlsx", datetime(2024, 3, 15, 10, 15), precision="datetime")
+# → "serie-historica_2024-03@20240315T101500.xlsx"
 
 # Sem timestamp
-stamp_filename("rtn", "xlsx", None)
-# → "rtn.xlsx"
+stamp_filename("taxas", "csv", None)
+# → "taxas.csv"
 ```
 
 ### Gramática canônica de particionamento (`format_partition_token`)
 
-Quando um conjunto de dados é distribuído em múltiplos arquivos por recorte temporal ou geográfico, o nome base (`{base}`) incorpora o token de partição separado do identificador do dataset (`{slug}`) por sublinhado (`_`), construído via `build_stamped_filename()` e `format_partition_token`:
+Quando um conjunto de dados é distribuído em múltiplos arquivos por recorte temporal ou geográfico, o nome base (`{base}`) incorpora o token de partição separado do nome da pasta (`{pasta}`, igual ao `dataset_id`, coleção ou parte — ver [Identificadores de dataset](../normas/identificadores.md)) por sublinhado (`_`), com um `{slug}` opcional para distinguir arquivos remotos na mesma partição, construído via `build_stamped_filename()` e `format_partition_token`:
 
 ```
-{slug}_{partition_token}@{timestamp}.{ext}
+{pasta}_{partition_token}[_{slug}]@{timestamp}.{ext}
 ```
 
 | Recorte da partição | Gramática do token (`format_partition_token`) | Exemplo de arquivo bruto |
 |---|---|---|
-| Sem partição (arquivo único) | *(omitido)* | `ncm@20240315.csv` |
+| Sem partição (arquivo único) | *(omitido)* | `taxas@20240315.csv` |
 | Anual (`year`) | `{year}` (`YYYY`) | `exp_2023@20240315.csv` |
 | Semestral (`year`, `semester`) | `{year}-S{semester}` (ex.: `2025-S1`) | `ca-combustiveis_2025-S1@20250815.csv` |
-| Trimestral (`year`, `quarter`) | `{year}-T{quarter}` (ex.: `2026-T3`) | `pgfn-sida_2026-T3@20261012.zip` |
-| Mensal (`year`, `month`) | `{year}-{month:02d}` | `novo-caged_2024-01@20240315.7z` |
+| Trimestral (`year`, `quarter`) | `{year}-T{quarter}` (ex.: `2026-T3`) | `sida_2026-T3@20261012.zip` |
+| Mensal (`year`, `month`) | `{year}-{month:02d}` | `novo-caged-mov_2024-01@20240315.7z` |
 | Diário (`year`, `month`, `day`) | `{year}-{month:02d}-{day:02d}` | `cotahist_2026-10-27@20261027.zip` |
-| Temporal + UF / Região | `{periodo}-{uf_ou_regiao}` (minúsculo) | `sih-rd_202001-sp@20240115.dbc`, `rais-vinculos_2024-sul@20260513.7z` |
+| Temporal + UF / Região | `{periodo}-{uf_ou_regiao}` (minúsculo) | `sih-rd_2020-01-sp@20240115.dbc`, `rais-vinculos_2024-sul@20260513.7z` |
 
 ### Posicionamento de `@YYYYMMDD` antes de extensões compostas
 
@@ -98,8 +98,8 @@ Um objetivo central da Quantilica é possibilitar e facilitar o **arquivamento e
 ```mermaid
 flowchart LR
     subgraph Raw ["Camada Bruta (/data/<fonte>)"]
-        F["{dataset_id}/{slug}_{particao}@{YYYYMMDD}.{ext}"]
-        M["{dataset_id}/{slug}_{particao}@{YYYYMMDD}.{ext}.manifest.json"]
+        F["{dataset_id}/{dataset_id}_{particao}@{YYYYMMDD}.{ext}"]
+        M["{dataset_id}/{dataset_id}_{particao}@{YYYYMMDD}.{ext}.manifest.json"]
         F --- M
     end
 
@@ -108,7 +108,7 @@ flowchart LR
     end
 
     subgraph Lake ["Camada Lake Hive ($QUANTILICA_LAKE_DIR)"]
-        P["<source_id>/<dataset_id>/<k1>=<v1>/{slug}_{particao}.parquet"]
+        P["<source_id>/<dataset_id>/<k1>=<v1>/{dataset_id}_{particao}.parquet"]
         D["<source_id>/<dataset_id>/_dataset.json"]
     end
 
@@ -153,8 +153,8 @@ O `DataRepository` (`quantilica.cli.sdk`) suporta duas estratégias para organiz
 
 | Configuração | Layout em disco | Quando adotar | Exemplos |
 |---|---|---|---|
-| `subdir_by_year=False` *(padrão)* | `{output}/{dataset_id}/{slug}_{particao}@{YYYYMMDD}.{ext}` | Datasets com até algumas centenas de arquivos (partições anuais, semestrais ou mensais nacionais) | `comex-fetcher`, `cvm-fetcher`, `anp-fetcher`, `anac-fetcher`, `tesouro-direto-fetcher` |
-| `subdir_by_year=True` | `{output}/{dataset_id}/{ano_ou_competencia}/{slug}_{particao}@{YYYYMMDD}.{ext}` | Datasets massivamente fragmentados (ex.: competência mensal × 27 UFs = 324 arquivos por ano), evitando diretórios planos com dezenas de milhares de inodes | `datasus-fetcher`, `pdet-fetcher`, `b3-fetcher`, `inmet-fetcher` |
+| `subdir_by_year=False` *(padrão)* | `{output}/{dataset_id}/{dataset_id}_{particao}@{YYYYMMDD}.{ext}` | Datasets com até 1.000 arquivos (partições anuais, semestrais ou mensais nacionais) | `comex-fetcher`, `cvm-fetcher`, `anp-fetcher`, `anac-fetcher`, `tesouro-direto-fetcher` |
+| `subdir_by_year=True` | `{output}/{dataset_id}/{ano_ou_competencia}/{dataset_id}_{particao}@{YYYYMMDD}.{ext}` | Datasets com mais de 1.000 arquivos por dataset (ex.: competência mensal × 27 UFs = 324 arquivos por ano), evitando diretórios planos com dezenas de milhares de inodes | `datasus-fetcher`, `pdet-fetcher`, `b3-fetcher`, `inmet-fetcher` |
 
 ### Manifesto de proveniência v2 (`DownloadManifest` e `dataset_id`)
 
@@ -203,7 +203,7 @@ O manifesto registra obrigatoriamente o **`dataset_id`** canônico ao lado do `s
 {output}/
 ├── sih-rd/
 │   ├── 202001/
-│   │   └── sih-rd_202001-sp@20240115.dbc
+│   │   └── sih-rd_2020-01-sp@20240115.dbc
 │   └── 202002/
 ├── sinasc-dn/
 │   └── 2023/
