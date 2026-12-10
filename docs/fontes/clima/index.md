@@ -1,6 +1,6 @@
 ---
-title: Clima e Meio Ambiente — dados do INMET
-description: Séries meteorológicas históricas do INMET BDMEP com encoding e cabeçalhos tratados — inmet-fetcher.
+title: Clima e Meio Ambiente — dados do INMET e do INPE
+description: Séries meteorológicas do INMET BDMEP e focos de queimadas do INPE, com encoding e cabeçalhos tratados — inmet-fetcher e inpe-fetcher.
 ---
 
 # Clima e Meio Ambiente
@@ -20,10 +20,12 @@ Recuperar e unificar dados climáticos de cerca de 600 estações brasileiras (o
 ## Pacotes
 
 - **[inmet-fetcher](inmet-fetcher.md)** — Downloader e parser para o BDMEP (Banco de Dados Meteorológicos para Ensino e Pesquisa). Permite a sincronização paralela de arquivos anuais e a exportação direta em arquivos consolidados Parquet, CSV ou JSON com colunas normalizadas em `snake_case` e tipos de dados limpos.
+- **[inpe-fetcher](inpe-fetcher.md)** — focos de queimadas do Programa Queimadas do INPE, desde 1998: o arquivo mensal e o diário (de 2023 em diante) e o anual de todos os satélites (1998 a 2022), com descarte das regravações sem mudança de dado e conversão para Parquet.
 
 ## Próximos passos
 
 - Para começar a baixar dados climáticos: vá para **[inmet-fetcher](inmet-fetcher.md)**.
+- Para baixar os focos de queimadas por satélite: vá para **[inpe-fetcher](inpe-fetcher.md)**.
 - Para cruzar temperatura e chuva com índices de preços agrícolas: veja o cookbook **[Estiagem no Nordeste × Preços](../../guias/receitas/estiagem-nordeste.md)**.
 - Para entender as vantagens de usar arquivos Parquet na análise climatológica: consulte o tutorial **[Parquet + Polars](../../conceitos/parquet-polars.md)**.
 

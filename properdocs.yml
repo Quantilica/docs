@@ -238,7 +238,7 @@ extra:
     - pasta: ibge
       titulo: IBGE (Macroeconomia)
       curto: IBGE (Macroeconomia)
-      fonte: IBGE SIDRA e Agregados
+      fonte: IBGE SIDRA, Agregados e referências
       ordem:
         - ibge-sidra
         - sidra-sql:
@@ -248,7 +248,7 @@ extra:
     - pasta: tesouro
       titulo: Tesouro (Finanças)
       curto: Tesouro (Finanças)
-      fonte: Tesouro Nacional e PGFN
+      fonte: Tesouro Nacional, PGFN e SICONFI
       ordem: [tesouro-direto, rtn, pgfn]
     - pasta: bcb
       titulo: Banco Central (BCB)
@@ -276,7 +276,7 @@ extra:
     - pasta: clima
       titulo: Clima & Meio Ambiente
       curto: Clima
-      fonte: INMET BDMEP
+      fonte: INMET BDMEP e INPE Queimadas
     - pasta: aviacao
       titulo: Aviação Civil (ANAC)
       curto: Aviação Civil
@@ -300,13 +300,13 @@ extra:
       fonte: CVM e B3
       ordem: [cvm, b3]
     - pasta: politica
-      titulo: Política (TSE)
+      titulo: Política (TSE e Câmara)
       curto: Política
-      fonte: TSE
+      fonte: TSE e Câmara dos Deputados
     - pasta: energia
-      titulo: Energia Elétrica (ONS)
+      titulo: Energia Elétrica (ONS e ANEEL)
       curto: Energia Elétrica
-      fonte: ONS
+      fonte: ONS e ANEEL
     - pasta: transportes
       titulo: Transportes (ANTT e Infosiga)
       curto: Transportes

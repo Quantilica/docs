@@ -58,6 +58,7 @@ graph LR
 ## Pacotes
 
 - **[ibge-sidra-fetcher](ibge-sidra-fetcher.md)** — SDK sync/async para extração robusta, com smart caching via `Last-Modified`, classe `Parametro` para abstração de URL, e tipagem forte de metadados.
+- **[ibge-referencia-fetcher](ibge-referencia-fetcher.md)** — tabelas de referência da API do IBGE para juntar bases: municípios (código de 7 e de 6 dígitos, regiões imediata e intermediária), distritos, estados, países, subclasses da CNAE e malhas municipais por UF.
 - **[sidra-sql](sidra-sql.md)** (legado, substituído pelo [quantilica-sql](../../fundacoes/quantilica-sql.md)) — motor ETL com plugins TOML (`fetch.toml` + `transform.toml` + `transform.sql`), bulk load `COPY`, schema relacional 5-tabelas, SCD Type II.
 - **[sidra-pipelines](sidra-pipelines.md)** (legado, substituído pelo [quantilica-pipelines](../../fundacoes/quantilica-pipelines.md)) — catálogo pré-construído de pipelines production-ready (PIB, IPCA, população, agricultura). Deploy one-command via `sidra-sql run std <pipeline>`.
 

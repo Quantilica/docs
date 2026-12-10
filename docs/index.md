@@ -121,7 +121,7 @@ Os **25 coletores** (um por órgão/fonte pública) e as **6 fundações** do ec
 | Preços de combustíveis e exploração | [Petróleo e Gás](fontes/petroleo/index.md) |
 | Dados educacionais (ENEM, SAEB, ENADE) | [Educação](fontes/educacao/index.md) |
 | Mercado de capitais (companhias, fundos, ofertas, cotações) | [Mercado de Capitais](fontes/mercado-capitais/index.md) |
-| Eleições: candidaturas, bens e votação | [Política (TSE)](fontes/politica/index.md) |
+| Eleições: candidaturas, bens e votação | [Política (TSE e Câmara)](fontes/politica/index.md) |
 | Análise de CNPJs e quadros societários | [Empresas](fontes/empresas/index.md) |
 
 ---
