@@ -79,6 +79,8 @@ Quando um conjunto de dados é distribuído em múltiplos arquivos por recorte t
 | Diário (`year`, `month`, `day`) | `{year}-{month:02d}-{day:02d}` | `cotahist_2026-10-27@20261027.zip` |
 | Temporal + UF / Região | `{periodo}-{uf_ou_regiao}` (minúsculo) | `sih-rd_2020-01-sp@20240115.dbc`, `rais-vinculos_2024-sul@20260513.7z` |
 
+O trimestre usa `T1`..`T4` **sem zero à esquerda**: `2026-T3`, nunca `2026-T03`. É convenção deste projeto — `AAAA-T1` não é uma data ISO 8601 (a ISO 8601-2 usa `AAAA-33`..`AAAA-36`, e a RFC 3339 não define trimestre). `AAAA-Q1` só existe em formatos de intercâmbio que o exigem, como o SDMX.
+
 ### Posicionamento de `@YYYYMMDD` antes de extensões compostas
 
 O carimbo `@YYYYMMDD` (ou `@YYYYMMDDTHHMMSS`) posiciona-se **sempre imediatamente antes da extensão completa do arquivo** — inclusive quando o arquivo possui extensão composta de compressão (como `.csv.gz`, `.tar.gz`, `.json.zst`):
