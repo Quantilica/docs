@@ -39,7 +39,7 @@ A raiz do lago é resolvida pela função `lake_root()` de `quantilica.core.lake
 
 ### Estrutura de diretórios
 
-Dentro da raiz, a hierarquia organiza-se por fonte de dados (`source_id`), conjunto de dados (`dataset_id`) e níveis sucessivos de partição no formato Hive (`chave=valor`):
+Dentro da raiz, a hierarquia organiza-se por fonte de dados (`source_id`), conjunto de dados (`dataset_id`) e níveis sucessivos de partição no formato Hive (`chave=valor`). O `<dataset_id>` segue a gramática (kebab-case, sem período, até 40 caracteres) e é o mesmo nome da pasta do bruto e da página de documentação dos dados; as exceções (coleção, parte, variante) estão em [Identificadores de dataset](identificadores.md). Colunas e chaves de partição continuam em `snake_case`:
 
 ```
 $QUANTILICA_LAKE_DIR/
@@ -67,10 +67,10 @@ Cada conjunto de dados possui, em sua raiz:
   ```
   __HIVE_DEFAULT_PARTITION__
   ```
-- **Identificador de arquivo (`file_key`)**: O nome base do arquivo Parquet corresponde ao `file_key` extraído pela função `file_key()` de `quantilica.core.lake`. Essa função remove extensões compostas brutas (como `.csv`, `.tsv`, `.7z`, `.zip`, `.tar.gz`) e sufixos de carimbo de download iniciados por `@` (como `@20261021`). Exemplo: o arquivo `caged_202401@20260513.7z` gera o arquivo `caged_202401.parquet`.
+- **Identificador de arquivo (`file_key`)**: O nome base do arquivo Parquet corresponde ao `file_key` extraído pela função `file_key()` de `quantilica.core.lake`. Essa função remove extensões compostas brutas (como `.csv`, `.tsv`, `.7z`, `.zip`, `.tar.gz`) e sufixos de carimbo de download iniciados por `@` (como `@20261021`). Exemplo: o arquivo `novo-caged-mov_2024-01@20260513.7z` gera o arquivo `novo-caged-mov_2024-01.parquet`.
 - **Identificador composto para arquivos multi-membro e planilhas multi-aba (`composite_file_key`)**: Quando um único arquivo bruto (`.zip`, `.7z` ou `.xlsx`) contém múltiplos membros ou abas distintos que são convertidos separadamente para o mesmo diretório de partição, o nome base de cada Parquet deve ser formado por `composite_file_key(raw_file, member)` no formato `<file_key>__<member_slug>.parquet` (com duplo sublinhado `__` separando o identificador do pacote bruto e o identificador sanitizado do membro interno). Isso garante rastreabilidade individual e impede que a conversão de um membro sobrescreva os demais membros do mesmo pacote.
 - **Particionamento em partes (`-NNN`)**: Quando um arquivo gerador é subdividido em blocos menores (para atender a um limite máximo de tamanho em bytes), os arquivos recebem um sufixo numérico de três dígitos a partir de `001`: `<file_key>-001.parquet`, `<file_key>-002.parquet`, etc. Se não houver divisão, o arquivo é gravado sem sufixo numérico: `<file_key>.parquet`.
-- **Resolução da versão bruta vigente (`select_current`)**: Como a camada bruta preserva todas as revisões históricas sem deleção ("nada se apaga"), um mesmo diretório bruto pode conter múltiplas safras de um mesmo `file_key` (ex.: `caged_202401@20260401.7z` e `caged_202401@20260513.7z`). A função `select_current()` (e `materialize_view()`) de `quantilica.core.lake` agrupa os candidatos por diretório relativo + `file_key()` e elege a versão de maior carimbo `@AAAAMMDD` / `@AAAAMMDDTHHMMSS` (tratando arquivos sem `@` como a versão mais antiga), mantendo arquivos gêmeos de formatos distintos da mesma versão e seu `.manifest.json`. Assim, o acervo bruto retém 100% da memória histórica, enquanto o Lake Hive materializa apenas a versão vigente em `<file_key>.parquet` (registrando nos metadados do Parquet qual arquivo bruto `@timestamp` e qual `origin_sha256` a geraram).
+- **Resolução da versão bruta vigente (`select_current`)**: Como a camada bruta preserva todas as revisões históricas sem deleção ("nada se apaga"), um mesmo diretório bruto pode conter múltiplas safras de um mesmo `file_key` (ex.: `novo-caged-mov_2024-01@20260401.7z` e `novo-caged-mov_2024-01@20260513.7z`). A função `select_current()` (e `materialize_view()`) de `quantilica.core.lake` agrupa os candidatos por diretório relativo + `file_key()` e elege a versão de maior carimbo `@AAAAMMDD` / `@AAAAMMDDTHHMMSS` (tratando arquivos sem `@` como a versão mais antiga), mantendo arquivos gêmeos de formatos distintos da mesma versão e seu `.manifest.json`. Assim, o acervo bruto retém 100% da memória histórica, enquanto o Lake Hive materializa apenas a versão vigente em `<file_key>.parquet` (registrando nos metadados do Parquet qual arquivo bruto `@timestamp` e qual `origin_sha256` a geraram).
 
 ### Regra fundamental de não redundância
 
@@ -117,7 +117,7 @@ O arquivo `_dataset.json` localiza-se na raiz de cada conjunto de dados (`$QUANT
 {
   "source_id": "pdet",
   "dataset_id": "rais-vinculos",
-  "alias": "pdet_rais_vinculos",
+  "alias": "rais_vinculos",
   "layout_version": 1,
   "partition_keys": [
     "ano",
@@ -138,7 +138,7 @@ O arquivo `_dataset.json` localiza-se na raiz de cada conjunto de dados (`$QUANT
 
 - `source_id` (*string*): Identificador da fonte coletora.
 - `dataset_id` (*string*): Identificador do conjunto de dados específico.
-- `alias` (*string*): Identificador amigável em snake_case ASCII utilizado na criação de views automáticas em SQL e DuckDB.
+- `alias` (*string*): Nome da view em SQL e DuckDB, **derivado** do `dataset_id` trocando `-` por `_` (`rais-vinculos` gera `rais_vinculos`); a view fica no esquema da fonte (`<fonte>.<alias>`). Não se escolhe à mão.
 - `layout_version` (*inteiro*): Versão do contrato de layout, atualmente fixado em `1`.
 - `partition_keys` (*lista de strings*): Chaves ordenadas que formam a estrutura de diretórios Hive. A ordem da lista reflete a profundidade hierárquica dos diretórios (`k1/k2/...`).
 - `partition_types` (*objeto*): Mapeamento entre cada chave de partição e o respectivo tipo lógico declarado pertencente ao vocabulário canônico (`CANONICAL_PARTITION_TYPES`). Garante que valores como `mes=09` ou `uf=SP` não sejam interpretados erroneamente ou percam zeros à esquerda durante a leitura. Chaves omitidas assumem `"varchar"` por padrão.
@@ -381,3 +381,19 @@ Conjuntos de dados contendo geometrias vetoriais (polígonos, linhas ou pontos p
    - `bbox_maxy`
 
 Essa estrutura permite filtragem espacial rápida por *predicate pushdown* sobre as estatísticas de `row group` do Parquet em qualquer motor analítico, sem exigir extensões geoespaciais para consultas tabulares ou filtros de caixa delimitadora.
+
+---
+
+## 10. Trocar o layout do conversor ou renomear datasets
+
+A conversão incremental nunca remove Parquet antigo: o que ela grava soma-se ao que já está no lake. Por isso uma mudança que altera o nome ou o lugar dos arquivos do lake deixa o dataset misto se for aplicada por cima do que existe. Entram nesse caso:
+
+- mudança das chaves de partição ou do `file_key` do Parquet (o `file_key` vem do nome do arquivo bruto, então renomear o bruto, como em [Mudar o esquema de nomes do bruto](cli-fetchers.md#16-mudar-o-esquema-de-nomes-do-bruto), troca o nome de todos os Parquets da fonte);
+- mudança do `dataset_id` de um dataset, conforme [Identificadores de dataset](identificadores.md#8-mudar-um-nome-existente).
+
+Regras:
+
+- **Reconstrução da fonte.** O lake da fonte é reconstruído por inteiro, a partir do bruto, em vez de convertido por cima. Os Parquets do layout antigo saem como obsoletos, e o descarte exige confirmação explícita, porque numa troca de layout a quase totalidade dos arquivos antigos é obsoleta.
+- **Dataset que o conversor deixou de declarar.** Seu `_dataset.json` e a pasta saem do lake junto com os Parquets. Só os datasets da própria fonte são tocados: o que está em `datasets()` do conversor fica.
+- **O conversor lê os nomes novos antes da reconstrução.** O `lake.py` do fetcher reconhece os nomes novos do bruto (padrões de período no nome do arquivo, resolução do dataset pela pasta, valores de partição que derivam do nome) na mesma versão que publica a regra de renomeação; sem isso a reconstrução converte o bruto renomeado com o código antigo e traz de volta os ids antigos e períodos duplicados.
+- **Conferência.** Depois da reconstrução, `check_declared_outputs` ([Identificadores de dataset](identificadores.md#7-verificação)) não pode apontar dataset gravado e não declarado nem o contrário.

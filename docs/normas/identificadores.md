@@ -202,10 +202,10 @@ O módulo `quantilica.core.identifiers` centraliza as checagens e derivações d
 | `derive_alias` | Deriva o `alias` do `_dataset.json` a partir do `dataset_id`, trocando `-` por `_` |
 | `entry_id` | Monta o id da entrada a partir da pasta, do token de partição e do `slug`; o resultado coincide com o nome do arquivo bruto sem `@<carimbo>` nem extensão |
 
-Nos testes de cada fetcher, `assert_fetcher_docs` (em `quantilica.core.docs`) aceita o parâmetro `strict`. Enquanto os fetchers existentes são adequados à norma, as regras novas de identificador são emitidas como **avisos**; quando todos os fetchers estiverem conformes, o modo estrito passa a tratá-las como **erros**.
+Nos testes de cada fetcher, `assert_fetcher_docs` (em `quantilica.core.docs`) aceita o parâmetro `strict`. Enquanto os fetchers existentes são adequados à norma, as regras novas de identificador e de estado da documentação ([Documentação dos dados](documentacao-dados.md#estados-no-lake-lakeestado)) são emitidas como **avisos**; quando todos os fetchers estiverem conformes, o modo estrito passa a tratá-las como **erros**. O comando `quantilica docs check` roda a mesma verificação no repositório do fetcher e lista os avisos; um fetcher conforme sai sem nenhum.
 
 ---
 
 ## 8. Mudar um nome existente
 
-Para alterar um identificador, diretório ou padrão de nome já publicado, publique o mapa antigo→novo conforme a [seção 1.6 de Padronização de CLI para Fetchers](cli-fetchers.md#16-mudar-o-esquema-de-nomes-do-bruto).
+Para alterar um identificador, diretório ou padrão de nome já publicado, publique o mapa antigo→novo conforme a [seção 1.6 de Padronização de CLI para Fetchers](cli-fetchers.md#16-mudar-o-esquema-de-nomes-do-bruto): a regra de renomeação do fetcher (grupo de entry points `quantilica.renomeacoes`) sai na mesma versão que passa a gravar os nomes novos, e o bruto já coletado é renomeado pelo aplicador de renomeação, nunca à mão. Depois do rename, o lake da fonte é reconstruído ([Padronização de Lake Hive, seção 10](lake.md#10-trocar-o-layout-do-conversor-ou-renomear-datasets)).

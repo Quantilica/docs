@@ -13,6 +13,8 @@ Este documento é o guia normativo para a construção de interfaces de linha de
 
 Seguir este guia garante comportamento consistente entre fetchers, integração correta com `quantilica-cli` e UX homogênea para o usuário final.
 
+Os nomes dos grupos, das pastas do bruto e dos conjuntos de dados seguem a norma de [Identificadores de dataset](identificadores.md): o `group` do catálogo é o mesmo `dataset_id` da pasta do bruto, da pasta do lake e da página de documentação dos dados.
+
 ---
 
 ## 1. Visão geral da arquitetura de dois níveis
@@ -166,10 +168,16 @@ As fontes públicas brasileiras distribuem-se em **7 arquétipos canônicos de t
 
 ### 1.6 Mudar o esquema de nomes do bruto
 
-Um fetcher que muda o esquema de nomes dos arquivos que grava (diretório, prefixo, sufixo de data, forma do `<dataset_id>`) **publica o mapa antigo→novo** junto da versão que muda o esquema. O mapa lista, para cada versão já coletada, o caminho antigo e o caminho novo do mesmo conteúdo (mesmo `sha256`).
+Um fetcher que muda o esquema de nomes dos arquivos que grava (diretório, prefixo, sufixo de data, forma do `<dataset_id>`) **publica o mapa antigo→novo** junto da versão que muda o esquema. O mapa é uma **regra** do fetcher: uma função `renomear(caminho)` registrada no grupo de entry points `quantilica.renomeacoes` (o nome do entry point é o id do fetcher), que recebe o caminho do arquivo relativo à raiz do bruto (`<fonte>/<pasta>/<arquivo>`) e devolve o caminho novo, uma `Renomeacao` (quando o `dataset_id` novo não é a pasta de primeiro nível) ou `None` (o caminho não muda). O protocolo e a reescrita do manifesto estão em `quantilica.core.renames`. A regra tem testes no próprio fetcher, com nomes reais de arquivos já coletados, e sai na mesma versão que passa a gravar os nomes novos. Para cada versão já coletada, o mapa expandido lista o caminho antigo e o caminho novo do mesmo conteúdo (mesmo `sha256`).
+
+```toml
+[project.entry-points."quantilica.renomeacoes"]
+<id-da-fonte> = "<pacote>.renomeacoes:renomear"
+```
 
 - **O mapa vira alias no registro de ingestão.** O registro de ingestão passa a conhecer os nomes novos como alias dos conteúdos já registrados. Sem isso, a primeira coleta com o esquema novo trata cada arquivo como conteúdo inédito: baixa, grava e envia de novo o acervo inteiro.
-- **Nada de renomear arquivo à mão.** Quem aplica o mapa é o registro de ingestão; renomear no disco, em um espelho ou no lake de forma avulsa desalinha as cópias do mesmo bruto. A versão antiga continua acessível pelo nome antigo.
+- **Nada de renomear arquivo à mão.** Quem aplica o mapa é o aplicador de renomeação do registro de ingestão (`ingest renomear <fonte>`): ele expande a regra contra o registro, move o dado e o manifesto de cada versão em todas as cópias, reescreve o `path` e o `dataset_id` do manifesto (com o histórico em `metadata.renomeacoes`), registra um diário por par, pode ser retomado se parar no meio e tem modo de ensaio e desfazer. Renomear no disco, em um espelho ou no lake de forma avulsa desalinha as cópias do mesmo bruto. A versão antiga continua acessível pelo nome antigo e nenhuma versão histórica é apagada nem sobrescrita.
+- **O lake da fonte é reconstruído depois do rename.** O Parquet carrega o `file_key` do arquivo bruto no nome; reconverter só o que mudou deixaria o nome antigo ao lado do novo. O `lake.py` do fetcher precisa reconhecer os nomes novos na mesma versão da regra (padrões de período no nome do arquivo, resolução do dataset pela pasta, valores de partição que derivam do nome), e os datasets que o conversor deixa de declarar saem do lake ([Padronização de Lake Hive](lake.md#10-trocar-o-layout-do-conversor-ou-renomear-datasets)).
 - **A quebra entra no `CHANGELOG.md` do fetcher** (MINOR em 0.x, MAJOR depois), com o esquema antigo, o novo e onde fica o mapa. Um fetcher que não traz o mapa não muda o esquema.
 - **Mudança de id canônico não é mudança de esquema.** O renome de um fetcher (id, diretório do bruto e do lake) segue o [§7 de Publicação](publicacao.md#7-renomear-um-fetcher), que move as pastas inteiras e deixa os nomes dos arquivos como estão.
 
@@ -242,6 +250,14 @@ Use esta lista ao implementar ou revisar a CLI de um fetcher:
 - [ ] `typer` e `rich` **não** estão em `[project.dependencies]`.
 - [ ] **Fronteira**: `quantilica.cli.sdk`/`quantilica.cli.ui` são importados **somente aqui** — nenhum outro módulo do fetcher os importa ([§3.2](cli-fetchers/plugin.md)).
 - [ ] **Fronteira do Lake**: a conversão para Parquet Hive vive exclusivamente em `lake.py` sob o extra `[analysis]`, exposta via `fetcher.command_convert()` e `fetcher.command_pipeline()` ([Padronização de Lake Hive](lake.md)).
+
+### Identificadores e documentação dos dados
+
+- [ ] Cada chave de `GROUPS` é um `dataset_id` válido pela gramática (kebab-case, sem período, sem repetir o id da fonte, até 40 caracteres; 64 em `<coleção>-<tabela>`) e é também o nome da pasta do bruto e da pasta do lake ([Identificadores de dataset](identificadores.md)). Nada de mapa paralelo grupo → diretório, pasta temática misturando datasets nem arquivo solto na raiz do bruto; o tema vira apelido em `GROUP_ALIASES`.
+- [ ] Arquivo bruto no formato `<pasta>_<token>[_<slug>]@<carimbo>.<ext>`, com o id da entrada igual ao nome do arquivo sem carimbo e sem extensão.
+- [ ] `datasets()` do conversor lista tudo o que ele grava no lake e só o que grava.
+- [ ] `docs/` com `README.md` e uma página por dataset, cada uma com o estado `convertido`, `parcial` (com `lake.falta`), `so-bruto` ou `catalogado` ([Documentação dos dados](documentacao-dados.md)), e `tests/test_docs.py` chamando `assert_fetcher_docs` do `quantilica-core` (com `strict=True` quando o fetcher já está conforme).
+- [ ] Mudança de pasta, prefixo ou `dataset_id` com acervo coletado: regra `quantilica.renomeacoes` na mesma versão ([§1.6](#16-mudar-o-esquema-de-nomes-do-bruto)).
 
 ---
 

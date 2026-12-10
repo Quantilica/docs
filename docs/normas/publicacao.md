@@ -246,6 +246,8 @@ O ecossistema Quantilica adere estritamente ao [Semantic Versioning 2.0.0](https
 | **`MINOR`** | `x.Y.z` $\to$ `x.Y+1.0` | Adição de novos endpoints, novos datasets/tabelas em fetchers, novos comandos de CLI retrocompatíveis, novos parâmetros opcionais com valor padrão preservado, ou introdução de `DeprecationWarning`. | Adição do endpoint de `royalties` no `anp-fetcher`; novo subcomando de exportação no `quantilica-cli`. |
 | **`MAJOR`** | `X.y.z` $\to$ `X+1.0.0` | Quebras de compatibilidade com versões anteriores (breaking changes): remoção ou renomeação de funções/classes públicas, alteração estrutural no retorno de dados, remoção de argumentos legados ou quebra de contrato de schemas. | Remoção do comando `quantilica fetch <fonte>` em prol de `quantilica <fonte>`; refatoração de retorno de dataclasses para novo formato inalterável. |
 
+> **Nota sobre mudança de nomes do bruto:** mudar a pasta, o prefixo do arquivo ou o `dataset_id` de um fetcher com acervo coletado é uma quebra (`MINOR` em 0.x, `MAJOR` depois). A mesma versão traz a regra de renomeação (grupo de entry points `quantilica.renomeacoes`) e entra no `CHANGELOG.md` com o esquema antigo e o novo, conforme [Mudar o esquema de nomes do bruto](cli-fetchers.md#16-mudar-o-esquema-de-nomes-do-bruto) e [Identificadores de dataset](identificadores.md#8-mudar-um-nome-existente).
+
 > **Nota sobre imutabilidade:** Uma versão publicada no PyPI ou no índice estático é **estritamente imutável**. Havendo qualquer erro de empacotamento ou código após a publicação, incremente uma nova versão `PATCH`.
 
 ### 4.2. Delineamento: Bibliotecas vs. Aplicações Web
@@ -314,6 +316,7 @@ Quando uma funcionalidade afetar múltiplos pacotes interdependentes (ex: uma al
 [ ] version bumpada no pyproject.toml
 [ ] deps são de registro (sem git+https / allow-direct-references)
 [ ] test.yml verde no main
+[ ] se muda pasta, prefixo ou dataset_id do bruto: regra quantilica.renomeacoes na versão, testada com nomes reais, e a quebra no CHANGELOG.md
 [ ] git tag vX.Y.Z && git push origin vX.Y.Z
 [ ] verificar: GitHub Release criado com .whl e .tar.gz anexados
 [ ] verificar: quantilica-index atualizado (~1 min após o dispatch)
