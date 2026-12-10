@@ -143,7 +143,7 @@ O método `datasets()` do conversor lista **tudo** o que o conversor grava no la
 - todo dataset gravado pelo conversor precisa estar declarado em `datasets()`;
 - todo dataset declarado em `datasets()` precisa ligar-se ao bruto por relação 1:1, coleção ou parte declarada (incluindo variantes declaradas derivadas dessa ligação).
 
-Datasets em estado `catalogado` (conhecidos, mas não coletados) não são declarados pelo conversor.
+Datasets em estado `so-bruto` (coletados, mas não convertidos) e `catalogado` (conhecidos, mas não coletados) não são declarados pelo conversor: ele declara só o que grava no lake. A página deles existe sem que o id conste em `datasets()` ([Documentação dos dados](documentacao-dados.md#estados-no-lake-lakeestado)).
 
 ---
 
