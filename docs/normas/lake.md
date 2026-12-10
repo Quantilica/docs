@@ -162,6 +162,8 @@ Os tipos declarados em `partition_types` dentro do `_dataset.json` restringem-se
 | `date` | — | `DATE` | `pl.Date` | `pa.date32()` | `data_referencia` (`YYYY-MM-DD`) |
 | `boolean` | `bool` | `BOOLEAN` | `pl.Boolean` | `pa.bool_()` | Flags binárias de partição |
 
+O valor da coluna `trimestre` é `"T1"`..`"T4"` (sem zero à esquerda), e o token de partição que o nome do arquivo bruto carrega é `AAAA-T1`..`AAAA-T4`. Os dois usam `T`; o mês continua com zero (`"01"`..`"12"`, `AAAA-MM`). `AAAA-T1` não é data ISO: a ISO 8601-2 usa `AAAA-33`..`AAAA-36` e a RFC 3339 não define trimestre.
+
 ---
 
 ## 5. Garantias de Atomicidade e Concorrência (`LakeWriter`)

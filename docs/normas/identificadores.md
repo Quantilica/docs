@@ -163,7 +163,7 @@ Quando o dataset não é particionado (arquivo único), omite-se o token de part
 
 - **Prefixo igual à pasta:** o prefixo do arquivo coincide com o nome da pasta onde ele está armazenado (`<pasta>`).
 - **`slug`:** componente opcional em kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`) usado para distinguir arquivos remotos diferentes dentro da mesma partição.
-- **Token de partição:** segue a gramática definida em [Convenções de Armazenamento](../conceitos/storage.md#gramática-canônica-de-particionamento-format_partition_token) — mês com hífen (`AAAA-MM`), trimestre sem zero à esquerda (`AAAA-T3`) e geografia em minúsculas ao final (`AAAA-MM-uf`). No lake, valores ausentes de partição usam `__HIVE_DEFAULT_PARTITION__`.
+- **Token de partição:** segue a gramática definida em [Convenções de Armazenamento](../conceitos/storage.md#gramática-canônica-de-particionamento-format_partition_token) — mês com hífen (`AAAA-MM`), trimestre sem zero à esquerda (`AAAA-T3`) e geografia em minúsculas ao final (`AAAA-MM-uf`). No lake, valores ausentes de partição usam `__HIVE_DEFAULT_PARTITION__`. O `T` do trimestre é **convenção deste projeto**: a ISO 8601-2 codifica trimestre como `AAAA-33`..`AAAA-36` e a RFC 3339 não define trimestre (e proíbe precisão reduzida), então `AAAA-T1` nunca é serializado como data. `AAAA-Q1` só aparece na borda de formatos de intercâmbio que o exigem (SDMX), nunca no bruto, no lake nem no nome de arquivo.
 - **Id da entrada (`entry_id`):** calculado pelo `quantilica-core` como o nome do arquivo bruto **sem o carimbo `@<carimbo>` e sem a extensão** (inclusive extensões compostas, como `.csv.gz`), em vez de escrito à mão no catálogo.
 
 ```text
