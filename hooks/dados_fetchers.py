@@ -99,8 +99,21 @@ def _recorta(texto: str, limite: int = 160) -> str:
     return texto[: limite - 1].rsplit(" ", 1)[0].rstrip(",;:.") + "…"
 
 
+_LINK_PARA_README = re.compile(r"\]\(((?:\.{1,2}/)*)README\.md(?=[#)])")
+
+
+def _links_do_indice(texto: str) -> str:
+    """No coletor, `docs/README.md` é o índice; no site ele vira `index.md`.
+
+    Os links para o índice ficam escritos como `README.md` (é o que vale no repositório
+    do coletor); aqui passam a apontar para a página que o site de fato tem.
+    """
+    return _LINK_PARA_README.sub(r"](\1index.md", texto)
+
+
 def _com_front_matter(texto: str, titulo: str, descricao: str) -> str:
     """Acrescenta title/description ao cabeçalho da página (a norma usa `dataset:`)."""
+    texto = _links_do_indice(texto)
     meta, corpo = _separa(texto)
     meta = {"title": titulo, "description": _recorta(descricao), **meta}
     cab = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False, width=10_000)
