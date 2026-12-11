@@ -304,7 +304,7 @@ Quando uma funcionalidade afetar múltiplos pacotes interdependentes (ex: uma al
 [ ] version bumpada no pyproject.toml
 [ ] deps são de registro (sem git+https / allow-direct-references)
 [ ] test.yml verde no main
-[ ] suíte sem as fontes do workspace, em ambiente isolado, antes da tag (norma de pyproject.toml, seção 5: pisos das dependências)
+[ ] suíte sem as fontes do workspace, em ambiente isolado, antes da tag (`uv run --isolated --no-sources --group dev --extra analysis pytest -q`; norma de pyproject.toml, seção 5)
 [ ] git tag vX.Y.Z && git push origin vX.Y.Z
 [ ] aprovar o gate do Environment pypi (se houver required reviewer)
 [ ] verificar: uv pip install <pacote>==X.Y.Z em venv limpa
@@ -318,7 +318,7 @@ Quando uma funcionalidade afetar múltiplos pacotes interdependentes (ex: uma al
 [ ] version bumpada no pyproject.toml
 [ ] deps são de registro (sem git+https / allow-direct-references)
 [ ] test.yml verde no main
-[ ] suíte sem as fontes do workspace, em ambiente isolado, antes da tag (norma de pyproject.toml, seção 5: pisos das dependências)
+[ ] suíte sem as fontes do workspace, em ambiente isolado, antes da tag (`uv run --isolated --no-sources --group dev --extra analysis pytest -q`; norma de pyproject.toml, seção 5)
 [ ] se muda pasta, prefixo ou dataset_id do bruto: regra quantilica.renomeacoes na versão, testada com nomes reais, e a quebra no CHANGELOG.md
 [ ] git tag vX.Y.Z && git push origin vX.Y.Z
 [ ] verificar: GitHub Release criado com .whl e .tar.gz anexados
