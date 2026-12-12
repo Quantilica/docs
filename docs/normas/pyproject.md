@@ -118,17 +118,17 @@ O piso é a versão mínima que o `pyproject.toml` declara (`polars>=1.20`). Ele
 ### Regras
 
 1. **Suba o piso no mesmo commit em que o código passa a usar algo novo da dependência.** Vale para as dependências internas (`quantilica-core`, `quantilica-analytics`, `quantilica-cli`) e para as externas que o pacote usa de forma relevante (`polars`, `pyarrow`, `duckdb`, `httpx2`). Não é "sempre subir": sem recurso novo em uso, o piso fica onde está. O piso declarado é a **menor versão com a qual a suíte passa**, e não a versão que estava instalada quando o código foi escrito.
-2. **A CI testa o piso.** O workflow reutilizável de testes tem a entrada `piso` (`off`, `informative` ou `blocking`; padrão `off`). Ligada, ela instala as dependências diretas nas menores versões que o `pyproject.toml` permite (`uv sync --resolution lowest-direct --no-sources`), na menor versão do Python da matriz, e roda a suíte.
+2. **A CI testa o piso.** O workflow reutilizável de testes tem a entrada `piso` (`off`, `informative` ou `blocking`; padrão `off`). Ligada, ela instala as dependências diretas nas menores versões que o `pyproject.toml` permite (`uv sync --resolution lowest-direct --no-sources`) e roda a suíte **em cada versão do Python da matriz do evento** (a completa, `python-versions`, na tag, no agendamento e no dispatch; a reduzida, `python-versions-quick`, no push e no PR). Rodar só na menor versão não basta: um piso sem roda para o Python novo (o `pyarrow>=15.0.0`, que não tem roda para o 3.13) só falha rodando o piso nele.
 3. **Antes de taguear um release, a suíte passa sem as fontes locais dos pacotes e num ambiente isolado.** Dentro de um repositório que reúne vários pacotes, o `uv run` resolve as dependências internas a partir do código local e esconde falhas: um recurso ainda não publicado do `quantilica-core`, ou outra versão do `polars`, só aparece quando o pacote é instalado a partir do registro. O comando está em [Antes de taguear](#antes-de-taguear). Confira também a versão que foi de fato resolvida (`python -c 'import polars; print(polars.__version__)'`) e cuidado com um `uv.lock` não versionado criado dentro de um worktree: ele fixa versões antigas e esconde o problema.
 
 ### Habilitar o job `piso` no `test.yml`
 
-Acrescente `piso` ao `with:` da chamada do workflow reutilizável, fixada por SHA como as demais (ver [Publicação e Release](publicacao.md#2-workflows-de-ci)). O job de piso existe a partir do commit `dada9abc77373864c148e99ce60a0d57002a6ead` do `Quantilica/.github`:
+Acrescente `piso` ao `with:` da chamada do workflow reutilizável, fixada por SHA como as demais (ver [Publicação e Release](publicacao.md#2-workflows-de-ci)). O job de piso existe a partir do commit `dada9abc77373864c148e99ce60a0d57002a6ead` do `Quantilica/.github`, mas só roda na menor versão do Python; **o piso em matriz (uma execução por versão) existe a partir do commit `dc6df42a0a08aeed9dcee9e4f59f94a7da232472`**. Use este ou um posterior:
 
 ```yaml
 jobs:
   test:
-    uses: Quantilica/.github/.github/workflows/python-tests.yml@dada9abc77373864c148e99ce60a0d57002a6ead
+    uses: Quantilica/.github/.github/workflows/python-tests.yml@dc6df42a0a08aeed9dcee9e4f59f94a7da232472
     with:
       extras: "analysis"
       piso: informative
@@ -137,6 +137,7 @@ jobs:
 - **`informative` primeiro.** O job roda e aparece na página do PR, mas não reprova o workflow. Use enquanto o piso declarado ainda não foi verificado.
 - **`blocking` depois.** Quando o piso estiver correto e o job verde, troque para `blocking`: daí em diante um piso falso reprova a CI.
 - O job herda `extras`, `groups`, `apt-packages`, `env-vars` e `pytest-args` do job de testes comum.
+- **Uma execução por versão.** O job se chama `Piso das dependências (Python X.Y)` e o `informative`/`blocking` vale para cada versão: no `informative` nenhuma reprova (o aviso fica no passo que falhou); no `blocking` reprova a versão que falhar. O push e o PR rodam o piso só nas versões da matriz reduzida; a versão que só está na completa (hoje o 3.14) aparece na tag e no agendamento semanal.
 
 ### Como achar o piso certo
 
@@ -146,7 +147,7 @@ Rode a suíte localmente nas menores versões, num ambiente descartável e sem a
 uv run --isolated --no-sources --resolution lowest-direct --group dev --extra analysis pytest -q
 ```
 
-Se falhar, leia o erro (um argumento que não existe na versão antiga, um módulo ausente), suba **a dependência responsável** até a menor versão que passa e repita. Registre a mudança no `pyproject.toml` e, se o piso de uma dependência interna subir, no `CHANGELOG.md`. Para os extras, troque `--extra analysis` pelos que o pacote declara.
+Para uma versão nova do Python, acrescente `--python 3.13` (ou `3.14`) ao comando: o erro típico é uma dependência sem roda para aquela versão, e a correção é subir o piso até a primeira versão que tem. Se falhar, leia o erro (um argumento que não existe na versão antiga, um módulo ausente), suba **a dependência responsável** até a menor versão que passa e repita. Registre a mudança no `pyproject.toml` e, se o piso de uma dependência interna subir, no `CHANGELOG.md`. Para os extras, troque `--extra analysis` pelos que o pacote declara.
 
 Exemplo real: um fetcher declarava `polars>=1.0.0`, mas gravava Parquet com um argumento (`metadata=`) que só existe em versões mais novas. A CI comum nunca viu o erro; o job de piso falhou com `DataFrame.write_parquet() got an unexpected keyword argument 'metadata'`, e o piso tem de subir até a versão que aceita o argumento.
 
