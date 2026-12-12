@@ -76,7 +76,7 @@ O que é próprio do repositório fica em `with:`:
 | `ruff-paths` | caminhos do ruff | `src/ tests/` |
 | `coverage` e `pytest-args` | `--cov` (limiar em `[tool.coverage.report] fail_under` do `pyproject`) e argumentos extras | `true` e vazio |
 | `pyright` e `pyright-with` | `off`, `informative` (não reprova) ou `blocking`; instalar o pyright na hora | `informative` e `false` |
-| `piso` | testa o piso das dependências diretas (`uv sync --resolution lowest-direct --no-sources`, na menor versão do Python da matriz): `off`, `informative` (não reprova) ou `blocking`. Ver [Pisos das dependências](pyproject.md#5-pisos-das-dependências) | `off` |
+| `piso` | testa o piso das dependências diretas (`uv sync --resolution lowest-direct --no-sources`, em cada versão do Python da matriz do evento: a completa na tag, no agendamento e no dispatch, a reduzida no push e no PR): `off`, `informative` (não reprova) ou `blocking`. Ver [Pisos das dependências](pyproject.md#5-pisos-das-dependências) | `off` |
 | `windows-python` | roda também no Windows com esta versão | vazio |
 | `timeout-minutes` | limite de cada job de teste | `10` |
 
