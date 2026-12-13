@@ -226,33 +226,76 @@ Nem todo servidor público suporta o fluxo HTTP ideal (`HEAD` retornando `ETag` 
 | `head_fallback_get` | Rejeita `HEAD` (`403`, `405`, `501`) ou omite tamanho/data no `HEAD`, mas suporta `Range` no `GET` | Tenta `HEAD`; se falhar ou vier vazio, emite `GET` com cabeçalho `Range: bytes=0-0` e extrai o tamanho total de `Content-Range: bytes 0-0/<total>`, além de `Last-Modified`/`ETag` | Gateways WAF e servidores de aplicação que bloqueiam `HEAD` mas servem arquivos estáticos |
 | `remote_only` *(deduplicação SHA-256)* | Gerador dinâmico sem `HEAD`, sem `Range` e sem `Last-Modified` confiável | No `check`, sinaliza ausência de metadados remotos; no `sync`, baixa em `.tmp`, valida `check_payload` e compara o hash SHA-256 com o `.manifest.json` existente | Exportadores dinâmicos (`POST`/scripts server-side) e portais sem suporte a `HEAD`/`Range` |
 
-### 16.2 Prevenção de Soft-200 (páginas HTML de erro com HTTP 200) e arquivos truncados
+### 16.2 Prevenção de Soft-200, arquivos truncados e retomada segura
 
-Um problema recorrente em portais públicos é o **Soft-200**: o servidor sofre uma falha interna ou bloqueio de firewall e devolve status `HTTP 200 OK`, mas o corpo da resposta é uma página HTML (`<!DOCTYPE html><html>...Sistema temporariamente indisponível...`) no lugar do arquivo `.csv`, `.zip` ou `.7z` esperado. Se gravado diretamente no destino, esse arquivo corrompe o armazenamento local e inutiliza a versão íntegra anterior.
+Portais públicos falham com frequência de duas formas silenciosas: **Soft-200** (o servidor responde `HTTP 200 OK`, mas entrega uma página HTML de erro ou bloqueio de WAF no lugar do dado) e **downloads truncados** (a conexão cai no meio do stream ou o servidor encerra uma resposta *chunked* sem `Content-Length` antes do fim do arquivo). Gravar esses artefatos diretamente no destino corrompe o armazenamento local e substitui a versão íntegra anterior.
 
-Para impedir essa classe de corrupção, toda escrita de arquivo bruto passa obrigatoriamente por validação no arquivo temporário **antes** do `os.replace` atômico, utilizando `check_payload(temp_path, name=target.name)` de `quantilica.core.files`:
+A partir do `quantilica-core` 0.34.0, `HttpClient.download_with_manifest` (e `AsyncHttpClient.download_with_manifest`) combina verificação de tamanho esperado, retomada condicional, frescor por tamanho e validação de payload no arquivo temporário **antes** do `os.replace` atômico:
 
-1. **Detecção de HTML disfarçado (Soft-200)**: para extensões de dados (`.csv`, `.txt`, `.zip`, `.7z`, `.xls`, `.xlsx`, `.json`, `.dbc`, `.dbf`), os primeiros 512 bytes (desconsiderando BOM UTF-8 e espaços iniciais) são inspecionados. Se começarem com `<!doctype html` ou `<html`, `check_payload` lança `CorruptPayloadError`.
-2. **Integridade estrutural de arquivos `.zip` e `.xlsx`**: o arquivo é aberto com `zipfile.ZipFile` e submetido a `archive.testzip()`, verificando o diretório central e o CRC-32 de todos os membros internos (detectando downloads truncados no meio do stream).
-3. **Integridade estrutural de arquivos `.7z`**: quando o binário `7z`/`7zz`/`7za` está presente no sistema, executa `7z t -bd <arquivo>` para validar cabeçalhos e blocos comprimidos.
+1. **Precedência do tamanho esperado**: o cliente determina o tamanho esperado do arquivo na seguinte ordem de prioridade:
+   1. `Content-Length` da resposta HTTP;
+   2. total declarado em `Content-Range` (quando não há `Content-Encoding` ou este é `identity`);
+   3. tamanho embutido no `ETag` no formato `"<mtime>-<size>"` com `mtime` fracionário (reconhecido por `etag_implied_size`, sem `Content-Encoding`);
+   4. `expected_size` informado pelo coletor a partir do catálogo ou plano de coleta.
+
+   Quando os bytes recebidos divergem do tamanho esperado (`Content-Length` ou `Content-Range` diferentes, ou total menor que o indicado pelo `ETag` ou por `expected_size`), o temporário é tratado como incompleto — aciona retomada/nova tentativa ou falha com `IncompleteDownloadError` (ou `StorageError`) — e **nunca** é promovido ao destino final nem gera `.manifest.json`. Para fontes heurísticas (`ETag` ou `expected_size`), um arquivo maior que o esperado é aceito (o metadado pode estar defasado), mas a verificação de tamanho é marcada como não conclusiva.
+
+2. **Retomada condicionada a `If-Range` e validação do `206`**: quando um stream é interrompido após gravar parte do arquivo, o cliente só retoma se a resposta inicial trouxe um validador forte (`ETag` sem prefixo `W/`) ou `Last-Modified`. Sem validador, o parcial é descartado e o download recomeça do zero, impedindo a emenda de bytes de versões diferentes do recurso. Com validador, a requisição seguinte envia `Range: bytes=<offset>-` junto com `If-Range`. Uma resposta `206 Partial Content` só é aceita se:
+   - `Content-Range` estiver presente, bem formado e começar exatamente no `offset` já gravado;
+   - o total informado em `Content-Range` (quando diferente de `*`) coincidir com o total da resposta inicial, se conhecido;
+   - `ETag` (ou `Last-Modified`, quando não houver `ETag`) coincidir com o do parcial.
+
+   Se qualquer checagem falhar — ou se o servidor responder `200 OK` ou `416 Range Not Satisfiable` —, o parcial é descartado e a transferência recomeça do zero.
+
+3. **Persistência de validadores no manifesto**: os cabeçalhos `ETag` e `Last-Modified` do parcial são mantidos para validar cada retomada e gravados em `source_meta` do manifesto `.manifest.json` (preservados mesmo quando a resposta `206` final não os repete), garantindo consistência nas retomadas e nas verificações futuras de frescor.
+
+4. **Frescor por tamanho**: um arquivo local cujo tamanho difere do tamanho remoto conhecido (`Content-Length`) — ou que é menor que o tamanho embutido no `ETag` ou que `expected_size` — **não** é considerado em dia por `is_remote_more_recent` nem por `manifest_matches_remote`, mesmo que nome, carimbo `@AAAAMMDD` e `Last-Modified` coincidam. Decidir frescor apenas pelo nome ou pela data impede que o `sync` refaça um arquivo truncado em execução anterior.
+
+5. **Validação de payload (`check_payload`) antes da promoção atômica**: concluída a transferência para `.tmp`, `check_payload(temp_path, name=target.name)` de `quantilica.core.files` executa verificações obrigatórias antes do `os.replace`:
+   - **Detecção de Soft-200 (HTML disfarçado)**: para extensões de dados (`.csv`, `.tsv`, `.txt`, `.zip`, `.7z`, `.xls`, `.xlsx`, `.json`, `.dbc`, `.dbf`, `.parquet`), inspeciona os primeiros 512 bytes (ignorando BOM UTF-8 e espaços iniciais). Se encontrar `<!doctype html`, `<html`, tags iniciais de documento HTML ou marcadores de páginas de manutenção/WAF, lança `CorruptPayloadError`.
+   - **Quebra de linha final em texto sem tamanho verificado**: quando nenhum tamanho pôde ser confirmado pelo servidor ou por `expected_size`, `download_with_manifest` ativa `require_final_newline=True` para `.csv`, `.tsv` e `.txt`, rejeitando arquivos cortados no meio da última linha.
+   - **Integridade estrutural de arquivos compactados e Parquet**: valida `.zip` e `.xlsx` com `zipfile.ZipFile.testzip()` (recorrendo a `7z t` para métodos como Deflate64), `.7z` com `7z t -bd` quando o binário está disponível, e `.parquet` pela assinatura `PAR1` no início e no fim do arquivo.
 
 ```mermaid
 flowchart TD
-    Req["Início do download (GET / RETR)"] --> Stream["Streaming para arquivo oculto .<nome>.tmp no mesmo diretório"]
-    Stream --> SizeCheck{"Content-Length anunciado?"}
-    SizeCheck -->|"Sim"| MatchBytes{"Bytes recebidos == Content-Length?"}
-    SizeCheck -->|"Não (chunked)"| PayloadCheck
-    MatchBytes -->|"Não (stream truncado)"| ResumeOrFail["Retomada automática via Range ou erro de transporte"]
+    Req["Início do download (GET em streaming)"] --> Stream["Grava em arquivo oculto .<nome>.tmp no mesmo diretório"]
+    Stream --> Interr{"Stream interrompido antes do fim?"}
+
+    Interr -->|"Sim"| HasVal{"Possui validador? (ETag forte ou Last-Modified)"}
+    HasVal -->|"Não"| Restart["Descarta parcial e recomeça do zero"]
+    HasVal -->|"Sim"| ResumeReq["Envia Range: bytes=offset- + If-Range"]
+    ResumeReq --> RespStatus{"Resposta do servidor"}
+    RespStatus -->|"200 OK ou 416"| Restart
+    RespStatus -->|"206 Partial Content"| Check206{"Content-Range começa no offset, mantém total e ETag/Last-Modified batem?"}
+    Check206 -->|"Não"| Restart
+    Check206 -->|"Sim"| Stream
+    Restart --> Stream
+
+    Interr -->|"Não (fim do stream)"| Expected{"Tamanho esperado conhecido? (Content-Length > Content-Range > ETag > expected_size)"}
+    Expected -->|"Sim"| MatchBytes{"Bytes recebidos conferem com o esperado?"}
+    Expected -->|"Não"| PayloadNoSize["check_payload(.tmp, require_final_newline=True em CSV/TSV/TXT)"]
+
+    MatchBytes -->|"Não (truncado)"| RetryOrFail{"Tentativas restantes?"}
+    RetryOrFail -->|"Sim"| HasVal
+    RetryOrFail -->|"Não"| FailInc["Remove .tmp e lança IncompleteDownloadError / StorageError (nunca promove)"]
     MatchBytes -->|"Sim"| PayloadCheck["Executa check_payload(.tmp, name=target.name)"]
 
-    PayloadCheck --> IsHtml{"Começa com <!DOCTYPE html ou <html?"}
+    PayloadNoSize --> IsHtml{"Começa com <!DOCTYPE html ou <html (ou marcador WAF)?"}
+    PayloadCheck --> IsHtml
     IsHtml -->|"Sim (Soft-200)"| Abort["Remove .tmp e lança CorruptPayloadError (preserva arquivo antigo)"]
-    IsHtml -->|"Não"| IsArchive{"Extensão é .zip, .xlsx ou .7z?"}
-    IsArchive -->|"Sim"| TestArchive{"Passa em testzip() / 7z t?"}
-    IsArchive -->|"Não"| AtomicSwap["os.replace(.tmp -> destino) + grava .manifest.json"]
-    TestArchive -->|"Não (CRC inválido / truncado)"| Abort
+    IsHtml -->|"Não"| IsArchive{"Extensão é .zip, .xlsx, .7z ou .parquet?"}
+    IsArchive -->|"Sim"| TestArchive{"Passa em testzip() / 7z t / assinatura PAR1?"}
+    IsArchive -->|"Não"| AtomicSwap["os.replace(.tmp -> destino) + grava .manifest.json (com ETag/Last-Modified)"]
+    TestArchive -->|"Não (corrompido / truncado)"| Abort
     TestArchive -->|"Sim"| AtomicSwap
 ```
+
+### 16.3 Tamanho esperado vindo do catálogo
+
+O parâmetro `expected_size` de `download_with_manifest` (e de `is_remote_more_recent`) permite ao coletor informar o tamanho em bytes já conhecido do arquivo quando o servidor entrega a resposta sem `Content-Length` (por exemplo, transferência *chunked* ou corpo comprimido via `Content-Encoding`).
+
+- **Quando passar `expected_size`**: somente quando o tamanho em bytes vem de uma fonte oficial confiável — como o campo `size` da API do catálogo (ex.: CKAN) ou uma listagem estruturada do próprio servidor. **Nunca passe valores estimados, arredondados ou convertidos de texto aproximado** (como `"12 MB"`): se `expected_size` for maior que o tamanho real do arquivo, todo download falhará com `IncompleteDownloadError` e o arquivo local será considerado desatualizado a cada execução.
+- **Quando não passar (`expected_size=None`, padrão)**: o cliente continua validando o tamanho por `Content-Length`, total de `Content-Range` e `ETag` no formato `"<mtime>-<size>"`. Se a resposta não trouxer nenhum desses sinais, não há checagem de tamanho esperado; a proteção contra truncamento passa a depender da guarda de quebra de linha final em `check_payload` (para `.csv`, `.tsv` e `.txt`) e da validação estrutural do formato (`.zip`, `.xlsx`, `.7z`, `.parquet`).
 
 ---
 
