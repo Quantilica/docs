@@ -127,6 +127,7 @@ def _clona(repo: str, tag: str, destino: Path) -> None:
 
 def _docs_do_fetcher(repo: str) -> tuple[Path, str] | None:
     """Pasta `docs/` do fetcher e a versão (tag) lida; None se não tem `docs/`."""
+    repo = _repo_valido(repo)
     local = os.environ.get("DADOS_FETCHERS_LOCAL")
     if local:
         docs = Path(local) / repo / "docs"

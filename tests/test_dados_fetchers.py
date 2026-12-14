@@ -109,6 +109,66 @@ def test_ultima_tag_usa_o_git_e_valida_o_nome(dados_fetchers, monkeypatch):
         dados_fetchers.ultima_tag("../outro")
 
 
+# ---------------------------------------------------------------- clone e cache
+
+
+def test_clona_raso_esparso_e_so_publica_o_clone_inteiro(dados_fetchers, tmp_path, monkeypatch):
+    comandos = []
+
+    def falso(*args, timeout):
+        comandos.append(args)
+        if args[0] == "clone":
+            Path(args[-1]).mkdir(parents=True)
+        return ""
+
+    monkeypatch.setattr(dados_fetchers, "_git", falso)
+    destino = tmp_path / "cache" / "x-fetcher@v1.0.0"
+    dados_fetchers._clona("x-fetcher", "v1.0.0", destino)
+    clone, esparso = comandos
+    assert {"--depth", "--filter=blob:none", "--sparse"} <= set(clone)
+    assert clone[clone.index("--branch") + 1] == "v1.0.0"
+    assert clone[-2] == "https://github.com/Quantilica/x-fetcher.git"
+    assert esparso[-2:] == ("set", "docs")
+    assert destino.is_dir()
+    assert not destino.with_name(destino.name + ".parcial").exists()
+
+
+def test_clone_interrompido_nao_vira_cache(dados_fetchers, tmp_path, monkeypatch):
+    def falso(*args, timeout):
+        if args[0] == "clone":
+            Path(args[-1]).mkdir(parents=True)
+            return ""
+        raise RuntimeError("sparse-checkout falhou")
+
+    monkeypatch.setattr(dados_fetchers, "_git", falso)
+    destino = tmp_path / "x-fetcher@v1.0.0"
+    with pytest.raises(RuntimeError, match="sparse-checkout"):
+        dados_fetchers._clona("x-fetcher", "v1.0.0", destino)
+    assert not destino.exists()
+
+
+def test_docs_do_fetcher_reaproveita_o_cache(dados_fetchers, tmp_path, monkeypatch):
+    (tmp_path / "x-fetcher@v2.0.0" / "docs").mkdir(parents=True)
+    monkeypatch.setattr(dados_fetchers, "CACHE", tmp_path)
+    monkeypatch.setattr(dados_fetchers, "ultima_tag", lambda repo: "v2.0.0")
+
+    def sem_clone(*args):
+        raise AssertionError("não deveria clonar")
+
+    monkeypatch.setattr(dados_fetchers, "_clona", sem_clone)
+    dados_fetchers._lidos.clear()
+    docs, tag = dados_fetchers._docs_do_fetcher("x-fetcher")
+    assert tag == "v2.0.0"
+    assert docs == tmp_path / "x-fetcher@v2.0.0" / "docs"
+    assert dados_fetchers._lidos == {"x-fetcher": "v2.0.0"}
+
+
+def test_docs_do_fetcher_recusa_nome_de_repositorio_estranho(dados_fetchers, tmp_path, monkeypatch):
+    monkeypatch.setenv("DADOS_FETCHERS_LOCAL", str(tmp_path))
+    with pytest.raises(RuntimeError, match="inválido"):
+        dados_fetchers._docs_do_fetcher("../fora")
+
+
 # ---------------------------------------------------------------- _insere_na_nav
 
 
