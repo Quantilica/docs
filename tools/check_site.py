@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 ESSENCIAIS = ("llms.txt", "sitemap.xml", "robots.txt", "404.html")
@@ -22,6 +23,12 @@ NS_SITEMAP = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 def urls_do_sitemap(texto: str) -> list[str]:
     raiz = ElementTree.fromstring(texto)  # noqa: S314 - arquivo gerado pelo próprio build
     return [(loc.text or "").strip() for loc in raiz.iter(f"{NS_SITEMAP}loc")]
+
+
+def e_pagina_404(url: str) -> bool:
+    """A URL é a da página 404 (`/404/` ou `/404.html`), não só contém "404" no caminho."""
+    ultimo = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
+    return ultimo in ("404", "404.html")
 
 
 def confere_site(site: Path) -> list[str]:
@@ -38,7 +45,7 @@ def confere_site(site: Path) -> list[str]:
     urls = urls_do_sitemap((site / "sitemap.xml").read_text(encoding="utf-8"))
     if not urls:
         erros.append("sitemap.xml: sem nenhuma URL")
-    erros += [f"sitemap.xml: a 404 não deve estar no sitemap ({u})" for u in urls if "/404" in u]
+    erros += [f"sitemap.xml: a 404 não deve estar no sitemap ({u})" for u in urls if e_pagina_404(u)]
     if not (site / "llms.txt").read_text(encoding="utf-8").startswith("# "):
         erros.append("llms.txt: deveria começar com o título (`# `)")
     if "sitemap:" not in (site / "robots.txt").read_text(encoding="utf-8").lower():

@@ -63,6 +63,37 @@ def test_404_no_sitemap_falha(check_site, site):
     ]
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://docs.exemplo.test/404.html",
+        "https://docs.exemplo.test/404",
+        "https://docs.exemplo.test/404.html?x=1#topo",
+    ],
+)
+def test_404_no_sitemap_em_outras_formas_tambem_falha(check_site, site, url):
+    extra = f"<url><loc>{url}</loc></url>"
+    (site / "sitemap.xml").write_text(SITEMAP.format(extra=extra), encoding="utf-8")
+    assert check_site.confere_site(site) == [
+        f"sitemap.xml: a 404 não deve estar no sitemap ({url})"
+    ]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://docs.exemplo.test/guias/404-erros/",
+        "https://docs.exemplo.test/fontes/erro-404/",
+        "https://docs.exemplo.test/404/pagina/",
+        "https://docs.exemplo.test/dados/c404.html",
+    ],
+)
+def test_url_que_so_contem_404_no_caminho_nao_e_a_404(check_site, site, url):
+    extra = f"<url><loc>{url}</loc></url>"
+    (site / "sitemap.xml").write_text(SITEMAP.format(extra=extra), encoding="utf-8")
+    assert check_site.confere_site(site) == []
+
+
 def test_robots_e_llms_malformados(check_site, site):
     (site / "robots.txt").write_text("User-agent: *\n", encoding="utf-8")
     (site / "llms.txt").write_text("sem título\n", encoding="utf-8")
