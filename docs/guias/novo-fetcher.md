@@ -50,6 +50,7 @@ uvx copier copy --vcs-ref main --defaults \
   --data source_id=exemplo --data source_name="Instituto Exemplo" \
   --data orgao="Instituto Exemplo de Estatística (IEE)" \
   --data homepage="https://dados.exemplo.gov.br/" --data cadencia=yearly \
+  --data dominio=economia \
   gh:Quantilica/fetcher-template exemplo-fetcher
 ```
 
@@ -196,6 +197,7 @@ uv run quantilica exemplo list
 │ vendas_2025 │ 2025     │ csv      │ https://dados.exemplo.gov.br/vendas/ven… │
 │ vendas_2026 │ 2026     │ csv      │ https://dados.exemplo.gov.br/vendas/ven… │
 └─────────────┴──────────┴──────────┴──────────────────────────────────────────┘
+4 dataset(s) no catálogo.
 ```
 
 !!! tip "A entrada do período corrente"
@@ -216,7 +218,7 @@ O `DataRepository` herda de `ConventionalDataRepository`, do `quantilica-core`, 
 <saída>/<dataset_id>/<dataset_id>_<token>[_<slug>]@<carimbo>.<ext>.manifest.json
 ```
 
-Por exemplo, `vendas/vendas_2025@20261214.csv` e o manifesto ao lado, com SHA-256, URL de origem e datas ([Proveniência & Manifestos](../conceitos/proveniencia.md)). O `<token>` segue a gramática de partição do core (`2026`, `2026-S1`, `2026-T3`, `2026-03`...) e o carimbo `@AAAAMMDD` é a data da versão (a do `Last-Modified` da fonte; sem ela, a da coleta). Uma versão nova convive com a antiga: o bruto é só de acréscimo ([Convenções de armazenamento](../conceitos/storage.md)).
+Por exemplo, `vendas/vendas_2025@20261214.csv` e o manifesto ao lado, com SHA-256, URL de origem e datas ([Proveniência & Manifestos](../conceitos/proveniencia.md)). O `<token>` segue a gramática de partição do core (`2026`, `2026-S1`, `2026-T3`, `2026-03`...) e o carimbo `@AAAAMMDD` é a data da versão (a do `Last-Modified` da fonte; sem ele, o arquivo fica sem carimbo, `vendas_2025.csv`). Uma versão nova convive com a antiga: o bruto é só de acréscimo ([Convenções de armazenamento](../conceitos/storage.md)).
 
 O download passa sempre pelo caminho do `FetcherApp` (cliente HTTP resiliente, escrita atômica, manifesto): não escreva streaming próprio sem manifesto. `check` e `sync` já funcionam com o catálogo:
 
@@ -241,11 +243,11 @@ from exemplo_fetcher import __version__
 
 SOURCE_ID = "exemplo"
 
-_ANO = re.compile(r"_(\d{4})@")
+_ANO = re.compile(r"_(\d{4})(?=[@.])")
 
 
 def ano_do_nome(path: Path) -> dict[str, str | int | None]:
-    """``ano`` de ``vendas_2025@20260115.csv``."""
+    """``ano`` de ``vendas_2025@20260115.csv`` ou ``vendas_2025.csv``."""
     achado = _ANO.search(path.name)
     if achado is None:
         raise ValueError(f"sem ano no nome: {path.name}")
@@ -278,7 +280,7 @@ uv run quantilica exemplo convert -i /dados/bruto/exemplo -o /dados/lake
 convertidos  1
 pulados      0
 erros        0
-✓ Conversão concluída em lake.
+✓ Conversão concluída em /dados/lake.
 ```
 
 O resultado segue o layout Hive, com o descritor `_dataset.json` de cada dataset e o `file_key` do arquivo bruto no nome do Parquet:
@@ -348,6 +350,16 @@ dataset:
 
 O dicionário de **variáveis** é escrito à mão e cobre todas as colunas do esquema; a **ficha técnica** é gerada do cabeçalho. O `lake.estado` é um destes: `convertido`, `parcial` (com `lake.falta` descrevendo o que falta), `so-bruto` (coletado e não convertido) ou `catalogado` (conhecido e não coletado). Os campos e as seções estão em [Documentação dos dados](../normas/documentacao-dados.md).
 
+Antes de rodar `docs update` e `docs check`, acrescente o PyYAML (o `test_docs.py` gerado também o exige; o template ainda não o declara): ponha `quantilica-core[docs]` no grupo `dev` do `pyproject.toml` e rode `uv sync --group dev --extra analysis` de novo.
+
+```toml
+[dependency-groups]
+dev = [
+    # ...
+    "quantilica-core[docs]>=0.33.0",
+]
+```
+
 Dois comandos do `quantilica` ajudam (veja [`docs`](../referencia/cli.md#docs)): o esquema de referência sai de uma conversão real e a ficha técnica é reescrita a partir do cabeçalho.
 
 ```bash
@@ -362,17 +374,7 @@ uv run quantilica docs check .
 ✓ 1 dataset(s) de exemplo documentado(s); 0 aviso(s).
 ```
 
-O teste gerado, `tests/test_docs.py`, chama `assert_fetcher_docs` do `quantilica-core` em modo estrito: falta de página, esquema sem página, cabeçalho fora do formato, seção faltando ou fora de ordem, partições que divergem do conversor e dicionário que não cobre as colunas reprovam o CI. Ele precisa do PyYAML, que o template ainda não declara: acrescente `quantilica-core[docs]` ao grupo `dev` do `pyproject.toml`.
-
-```toml
-[dependency-groups]
-dev = [
-    # ...
-    "quantilica-core[docs]>=0.33.0",
-]
-```
-
-A página é pública: nada de máquinas, caminhos locais ou agendamentos. Quando uma mudança altera o que o coletor baixa ou como converte, a página afetada muda **no mesmo commit**.
+O teste gerado, `tests/test_docs.py`, chama `assert_fetcher_docs` do `quantilica-core` em modo estrito: falta de página, esquema sem página, cabeçalho fora do formato, seção faltando ou fora de ordem, partições que divergem do conversor e dicionário que não cobre as colunas reprovam o CI. A página é pública: nada de máquinas, caminhos locais ou agendamentos. Quando uma mudança altera o que o coletor baixa ou como converte, a página afetada muda **no mesmo commit**.
 
 ## 8. Testes
 
@@ -421,7 +423,7 @@ O piso de uma dependência é a **menor versão com a qual a suíte passa**, nã
 uv run --isolated --no-sources --resolution lowest-direct --group dev --extra analysis pytest -q
 ```
 
-O piso do template é um ponto de partida. No exemplo deste guia, com o piso gerado (`quantilica-analytics>=0.7.0`) a suíte falha, porque o `DatasetSpec` só existe a partir da versão 0.9.0 do `quantilica-analytics`; a correção é subir o piso para `>=0.9.0` **no mesmo commit** em que o código passou a usar o `DatasetSpec`. Repita o comando até a suíte passar, suba o piso da dependência responsável e acrescente o motivo ao `CHANGELOG.md` quando a dependência for interna. Quando o piso estiver correto, troque `informative` por `blocking` no `test.yml` ([Habilitar o job piso](../normas/pyproject.md#habilitar-o-job-piso-no-testyml)).
+O piso do template é um ponto de partida. O template ainda gera `quantilica-analytics>=0.7.0`, mas o `lake.py` gerado já usa o `DatasetSpec`, que só existe a partir da 0.9.0 do `quantilica-analytics`: com o piso gerado a suíte falha já no pacote recém-criado. Suba o piso para `>=0.9.0` logo depois de gerar o pacote, **no mesmo commit** em que o código passou a usar o `DatasetSpec`. Repita o comando até a suíte passar, suba o piso da dependência responsável e acrescente o motivo ao `CHANGELOG.md` quando a dependência for interna. Quando o piso estiver correto, troque `informative` por `blocking` no `test.yml` ([Habilitar o job piso](../normas/pyproject.md#habilitar-o-job-piso-no-testyml)).
 
 Antes de cada tag, a mesma checagem sem as fontes locais, com as dependências resolvidas a partir do registro:
 
@@ -433,12 +435,14 @@ uv run --isolated --no-sources --group dev --extra analysis pytest -q
 
 Os coletores seguem o **Fluxo B** da norma de [Publicação e Release](../normas/publicacao.md): uma release no GitHub com o wheel e o sdist, e um índice próprio de pacotes (não o PyPI). O usuário instala com `quantilica install exemplo`.
 
+Os passos 2 a 6 dependem de quem mantém a organização (repositório, segredos, tag e índice); preparar o pacote e abrir o PR do registro é com você.
+
 1. **O repositório.** `Quantilica/exemplo-fetcher`, público, com o nome da distribuição. A criação do repositório na organização, os segredos do GitHub (o `INDEX_DISPATCH_TOKEN`, que avisa o índice de uma release nova, e a lista de termos do `public-hygiene`) e a primeira release dependem de quem mantém a organização. Abra a issue de nova fonte ([Contribuir](../contribuir.md#2-sugerir-uma-nova-fonte-de-dados)) e ofereça o pacote pronto.
 2. **O CI verde.** `test.yml` (matriz reduzida, Python 3.12 e 3.13, no push e no PR; completa, com o 3.14, na tag e no agendamento semanal) e `public-hygiene.yml`.
 3. **A versão.** A entrada do `CHANGELOG.md` existe antes da tag; a versão do `pyproject.toml` bate com ela. O commit de release altera só esses dois arquivos, separado dos commits de funcionalidade (veja o [isolamento do commit de release](../normas/publicacao.md#43-regra-de-isolamento-absoluto-do-commit-de-release-zero-feature-release)).
 4. **A tag.** `git tag v0.1.0 && git push origin v0.1.0`. O `publish.yml` compila o wheel e o sdist, extrai o `METADATA`, atesta a procedência (SLSA) e cria a release no GitHub; depois avisa o índice. A release leva o wheel, o `.metadata` e o sdist.
 5. **O registro e o índice.** Para o coletor entrar no índice e no registro público, o id ganha uma seção no `registro.toml` do repositório [`quantilica-index`](https://github.com/Quantilica/quantilica-index), por PR (`docs_pasta` indica a seção da fonte neste site). A página `fontes/<pasta>/exemplo-fetcher.md` deste site é conferida contra o registro nos dois sentidos, e a documentação dos dados do coletor é importada no build, a partir da última tag.
-6. **A conferência.** O índice atualiza em cerca de um minuto depois do aviso. Num ambiente limpo:
+6. **A conferência.** O índice atualiza, em geral, em poucos minutos depois do aviso. Num ambiente limpo:
 
 ```bash
 uv tool install quantilica-cli

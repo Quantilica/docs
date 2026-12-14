@@ -339,7 +339,7 @@ quantilica lake build  --input /dados/vigente --lake /dados/lake --workers 4 --m
 quantilica lake audit  --lake /dados/lake --input /dados/vigente --json-file auditoria.json
 ```
 
-`select` só precisa do `quantilica-core`. `build` e `audit` usam o [`quantilica-analytics`](../fundacoes/quantilica-analytics.md), que entra com o extra `lake` (`uv add "quantilica-cli[lake]" --index https://index.quantilica.com/simple/`); sem ele, os dois avisam o que instalar e saem com `1`.
+`select` só precisa do `quantilica-core`. `build` e `audit` usam o [`quantilica-analytics`](../fundacoes/quantilica-analytics.md), que entra com o extra `lake` (`uv tool install "quantilica-cli[lake]" --index https://index.quantilica.com/simple/ --index-strategy unsafe-best-match`; veja [Montar o lake numa máquina nova](../guias/lake-maquina-nova.md)); sem ele, os dois avisam o que instalar e saem com `1`.
 
 ### `lake select`
 
@@ -388,7 +388,7 @@ Sai com `1` se alguma tarefa falhar ou se faltar espaço em disco, e com `130` s
 lake build 20261214T134711Z (1s)
   exemplo: converted=1 skipped=0 errors=0 | tasks ok=1 failed=0 already_done=0
   result: ok
-✓ Lake em lake.
+✓ Lake em /dados/lake.
 ```
 
 ### `lake audit`
@@ -410,7 +410,7 @@ Audita o lake: rodapés dos Parquets, proveniência (SHA-256 do bruto), cobertur
 | `--json-file` | nenhum | Grava o relatório em JSON neste arquivo (o texto continua no stdout, a menos que `--json` também seja dado) |
 
 ```text
-Auditoria do lake lake: APROVADO
+Auditoria do lake /dados/lake: APROVADO
   1 Parquets em 1 datasets, 1 linhas, 0 membros de arquivos agrupados; 0.1s
   cobertura: 1 arquivos vigentes de fontes com conversor, 1 com Parquet, 0 ignorados
 ```
