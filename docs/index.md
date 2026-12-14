@@ -11,7 +11,7 @@ hide:
   <img src="assets/logo.png" alt="Logo Quantilica" width="160" height="160">
 </div>
 
-**Quantilica** é um ecossistema aberto de **25 coletores Python** para dados públicos brasileiros — IBGE, Tesouro Nacional, BCB, DATASUS, INMET, CAGED/RAIS, Comex, ANAC, ANP, ANTT, ONS, CAPES, INEP, CVM, B3, TSE, Receita Federal, PGFN e portais estaduais. Uma ferramenta especializada por fonte, todas seguindo os mesmos princípios: resiliência, **preservação histórica dos dados brutos (nada se apaga)**, proveniência criptográfica e Parquet tipado na saída. Veja a [lista completa de fontes](fontes/index.md).
+**Quantilica** é um ecossistema aberto de **25 coletores Python** para dados públicos brasileiros — IBGE, Tesouro Nacional, BCB, DATASUS, INMET, CAGED/RAIS, Comex, ANAC, ANP, ANTT, ONS, CAPES, INEP, CVM, TSE, Receita Federal, PGFN e portais estaduais. Uma ferramenta especializada por fonte, todas seguindo os mesmos princípios: resiliência, **preservação histórica dos dados brutos (nada se apaga)**, proveniência criptográfica e Parquet tipado na saída. Veja a [lista completa de fontes](fontes/index.md).
 
 [Comece em 5 minutos →](quickstart.md){ .md-button .md-button--primary }
 [Ver as receitas](guias/receitas/index.md){ .md-button }
@@ -57,14 +57,13 @@ A camada de confiança entre você e os dados públicos do Brasil — para que v
 
 ## Uma ferramenta por dor
 
-Os **25 coletores** (um por órgão/fonte pública) e as **6 fundações** do ecossistema:
+Os principais coletores (um por órgão ou fonte pública; a lista completa está em [Fontes de dados](fontes/index.md)) e as **6 fundações** do ecossistema:
 
 | Ferramenta | A dor que ela elimina |
 |---|---|
 | **[anac-fetcher](fontes/aviacao/anac-fetcher.md)** | Dados abertos da aviação civil (tarifas, registros de aeronaves, aeródromos) |
 | **[anp-fetcher](fontes/petroleo/anp-fetcher.md)** | Dados de preços de combustíveis, produção, vendas e royalties |
 | **[antt-fetcher](fontes/transportes/antt-fetcher.md)** | Conjuntos CKAN do transporte rodoviário e ferroviário (movimentação, RNTRC, pedágios) |
-| **[b3-fetcher](fontes/mercado-capitais/b3-fetcher.md)** | Cotações históricas da B3 desde 1986: arquivos de largura fixa lidos em Polars, com preços em `Decimal` exato |
 | **[bcb-microdados-fetcher](fontes/bcb/bcb-microdados-fetcher.md)** | Microdados do Banco Central (SCR, ESTBAN, COSIF e estatísticas Pix) em Parquet |
 | **[bcb-sgs-fetcher](fontes/bcb/bcb-sgs-fetcher.md)** | SGS/BCB sem API de metadados, séries diárias truncadas, scraping stateful |
 | **[capes-fetcher](fontes/educacao/capes-fetcher.md)** | Conjuntos CKAN da pós-graduação brasileira (programas, discentes, docentes, catálogo de teses) |

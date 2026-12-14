@@ -163,7 +163,7 @@ uv add comex-fetcher --index https://index.quantilica.com/simple/
 
 ## Outras fontes
 
-Os cinco caminhos acima são portas de entrada. O ecossistema cobre ainda comércio exterior ([Comex](fontes/comex/comex-fetcher.md)), mercado de trabalho ([CAGED/RAIS](fontes/trabalho/pdet-fetcher.md)), aviação civil ([ANAC](fontes/aviacao/anac-fetcher.md)), petróleo e combustíveis ([ANP](fontes/petroleo/anp-fetcher.md)), educação ([INEP](fontes/educacao/inep-fetcher.md)) empresas ([RFB-CNPJ](fontes/empresas/rfb-cnpj-fetcher.md)), mercado de capitais ([CVM](fontes/mercado-capitais/cvm-fetcher.md) e [B3](fontes/mercado-capitais/b3-fetcher.md)) e eleições ([TSE](fontes/politica/tse-fetcher.md)) — todos instaláveis com `quantilica install <fonte>`.
+Os cinco caminhos acima são portas de entrada. O ecossistema cobre ainda comércio exterior ([Comex](fontes/comex/comex-fetcher.md)), mercado de trabalho ([CAGED/RAIS](fontes/trabalho/pdet-fetcher.md)), aviação civil ([ANAC](fontes/aviacao/anac-fetcher.md)), petróleo e combustíveis ([ANP](fontes/petroleo/anp-fetcher.md)), educação ([INEP](fontes/educacao/inep-fetcher.md)) empresas ([RFB-CNPJ](fontes/empresas/rfb-cnpj-fetcher.md)), mercado de capitais ([CVM](fontes/mercado-capitais/cvm-fetcher.md)) e eleições ([TSE](fontes/politica/tse-fetcher.md)) — todos instaláveis com `quantilica install <fonte>`.
 
 ---
 

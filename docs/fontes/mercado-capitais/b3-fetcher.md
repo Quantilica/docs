@@ -5,6 +5,10 @@ description: Baixa o COTAHIST da B3 desde 1986, as posições em aberto de deriv
 
 # `b3-fetcher`
 
+!!! warning "Termos de uso"
+
+    Os termos de uso da B3 restringem a coleta automatizada e a redistribuição dos dados. O `b3-fetcher` declara `redistribuicao="restrita"` e não concede licença nenhuma sobre o conteúdo baixado: quem o usa é responsável por ler e respeitar esses termos, inclusive ao armazenar, compartilhar ou publicar os dados.
+
 O `b3-fetcher` baixa três famílias de dados da B3 (Brasil, Bolsa, Balcão): a série histórica de cotações **COTAHIST**, as posições em aberto de **derivativos agropecuários** e a composição vigente das **carteiras de índices**. Os registros de cotação são lidos em um DataFrame do Polars.
 
 | | |
