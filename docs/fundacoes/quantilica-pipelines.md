@@ -1,6 +1,6 @@
 ---
 title: quantilica-pipelines — Catálogo unificado de pipelines ETL declarativos
-description: Catálogo declarativo unificado de pipelines ETL e modelos analíticos SQL para o motor quantilica-sql, organizado em macro, setorial, IBGE e cross-domain.
+description: Catálogo declarativo de pipelines ETL e modelos SQL para o motor quantilica-sql, organizado em macro, setorial, IBGE, cross-domain e marts.
 ---
 
 # quantilica-pipelines
@@ -9,16 +9,19 @@ description: Catálogo declarativo unificado de pipelines ETL e modelos analíti
 
 ## Resumo
 
-O `quantilica-pipelines` é um repositório Git de definições declarativas: cada pipeline é um diretório com um `fetch.toml` (o que buscar), um `transform.toml` (quais tabelas e views analíticas criar) e um ou mais arquivos `.sql` com a transformação em si. Não há código Python — o catálogo não é um pacote instalável, e sim um *plugin* que o motor clona via Git e executa.
+O `quantilica-pipelines` é um repositório Git de definições declarativas: cada pipeline é um diretório com um `fetch.toml` (o que buscar), um `transform.toml` (quais tabelas e views analíticas criar) e um ou mais arquivos `.sql` com a transformação em si. O catálogo em si é só TOML e SQL e não é um pacote instalável, e sim um *plugin* que o motor clona via Git e executa (o repositório também guarda ferramentas e testes de apoio, que o motor não executa).
 
-O catálogo consolida em uma única árvore os pipelines que antes eram distribuídos em dois catálogos separados — o [sidra-pipelines](../fontes/ibge/sidra-pipelines.md), de pesquisas agregadas do IBGE, e o [bcb-sgs-pipelines](../fontes/bcb/bcb-sgs-pipelines.md), de séries temporais do BCB SGS — e acrescenta o domínio `cross/`, com modelos que cruzam indicadores de múltiplos domínios e schemas.
+O catálogo consolida em uma única árvore os pipelines que antes eram distribuídos em dois catálogos separados — o [sidra-pipelines](../fontes/ibge/sidra-pipelines.md), de pesquisas agregadas do IBGE, e o [bcb-sgs-pipelines](../fontes/bcb/bcb-sgs-pipelines.md), de séries temporais do BCB SGS (ambos arquivados) — e acrescenta o domínio `cross/`, com modelos que cruzam indicadores de múltiplos domínios e schemas, e os `marts/`, agregados calculados em DuckDB sobre o lake de Parquet.
 
 ```text
 quantilica-pipelines/
 ├── macro/       # indicadores macroeconômicos do BCB SGS (juros, câmbio, atividade...)
 ├── setorial/    # dados setoriais do BCB SGS (energia, petróleo, BNDES, álcool)
 ├── ibge/        # pesquisas estruturais e agregadas do IBGE (SIDRA)
-└── cross/       # modelos cruzando múltiplos domínios e schemas
+├── cross/       # modelos cruzando múltiplos domínios e schemas
+├── marts/       # agregados analíticos em DuckDB sobre o lake de Parquet
+├── tesouro_direto/  # marts dos microdados do Tesouro Direto (DuckDB sobre o lake)
+└── publicacao/  # declarações de conjuntos tabulares para publicação (conjunto.toml + SQL)
 ```
 
 !!! warning "Pegadinhas do catálogo e das fontes"
@@ -26,7 +29,8 @@ quantilica-pipelines/
     - **`run` não busca dados.** `quantilica sql run` apenas materializa a camada analítica a partir do que já está no PostgreSQL. A carga bruta é um passo anterior, com `quantilica sql load` (veja [Executando](#executando)).
     - **Não é um pacote Python.** O repositório não tem `pyproject.toml` — não existe `quantilica install pipelines` nem `uv add quantilica-pipelines`. O catálogo é instalado como plugin do motor (abaixo).
     - **Identificadores legados não resolvem mais.** O `manifest.toml` unificado registra ids com prefixo de domínio (`macro_juros`, `ibge_precos`); `snipc` ou `precos` puros não são ids válidos. Use a forma por caminho: `quantilica sql run ibge/precos/snipc`.
-    - **Modelos `cross/` leem a camada `analytics`.** O `cross/macro_trabalho` seleciona de `analytics.precos`, `analytics.juros` e `analytics.pnadcm_ocupada` — rode os pipelines de origem antes do modelo cruzado.
+    - **Modelos `cross/` leem a camada `analytics`.** O `cross/macro_trabalho` seleciona de `analytics.precos`, `analytics.juros` e `analytics.pnadcm_ocupada` — rode os pipelines de origem antes do modelo cruzado. Os outros cinco modelos de `cross/` estão **desativados** (veja [cross/](#cross--1-modelo-ativo-5-desativados)).
+    - **`marts/` e `tesouro_direto/` exigem o lake.** Rodam em DuckDB sobre os Parquets do lake e precisam do extra `lake` do motor (`quantilica-sql[lake]`).
     - **`macro/*` e `setorial/*` dependem de `series_metadata`.** Dez das 13 SQL que leem `series_data` juntam a tabela `series_metadata` (nome, unidade, frequência e tema da série; o filtro por tema, como em `macro/juros`, também vem dela) com `INNER JOIN`. Desde a versão 0.4.1 do `quantilica-sql`, o `quantilica sql load bcb-sgs` cria e preenche essa tabela a partir dos metadados do bruto do `bcb-sgs-fetcher`; uma série com dados e sem metadado carregado não aparece nos resultados. Com a 0.4.0 ou anterior a tabela não existia e esses pipelines falhavam com `relation "series_metadata" does not exist`.
 
 ## Instalação
@@ -196,7 +200,7 @@ Entre os pipelines BCB, `credito` e `monetario` são as exceções ao formato lo
 
 ## Catálogo
 
-Contagem por domínio realizada em 25 de outubro de 2026: **34 pipelines**.
+Contagem por domínio em 14 de dezembro de 2026: **36 pipelines ativos** (cada diretório com um `transform.toml`).
 
 ### macro/ — 9 pipelines (BCB SGS)
 
@@ -236,15 +240,43 @@ Contagem por domínio realizada em 25 de outubro de 2026: **34 pipelines**.
 
 Pipelines com múltiplas saídas: `snipc` materializa sete tabelas (`inpc`, `ipca`, `ipca15`, `inflacao`, `inflacao_numero_indice`, `inflacao_difusao`, `inflacao_hierarquia_subitem`) e `pnadcm` cinco (`pnadcm_populacao`, `pnadcm_pia`, `pnadcm_ocupada`, `pnadcm_rendimento`, `pnadcm_massa_rendimento`).
 
-### cross/ — 1 modelo cross-domain
+### cross/ — 1 modelo ativo, 5 desativados
 
 | Modelo | Lê de | Saída |
 |---|---|---|
 | `cross/macro_trabalho` | `analytics.precos`, `analytics.juros`, `analytics.pnadcm_ocupada` | view `analytics.macro_trabalho_indicadores` |
 
+Os outros cinco modelos (`cambio_comercio`, `credito_pj_cnae`, `emprestimo_ativos`, `porto_comercio` e `renda_fixa_emissoes`) estão **desativados**: o SQL fica no repositório, mas o `transform.toml` virou `transform.toml.disabled` e o pipeline saiu do `manifest.toml`, porque dependem de dados que ainda não existem no lake (a regra do catálogo é nenhum pipeline ativo lendo view inexistente). O motivo de cada um está em `docs/marts.md` do repositório.
+
+### marts/ — 1 pipeline, 5 tabelas (DuckDB sobre o lake)
+
+Consultas DuckDB sobre o lake de Parquet, materializadas no PostgreSQL no schema `marts` com troca atômica por tabela (`<nome>__new` é carregada, indexada e renomeada numa transação):
+
+```bash
+quantilica sql run marts --target-schema marts
+```
+
+| Tabela | Chave | Origem no lake |
+|---|---|---|
+| `marts.macro_series` | `data` | `tesouro_direto.taxas` |
+| `marts.comex_fluxos` | `ano, mes, uf, tipo_operacao` | `comex.trade_exp_ncm`, `comex.trade_imp_ncm` |
+| `marts.trabalho_saldo` | `competencia, uf, grande_setor` | `pdet.caged_2020_mov` |
+| `marts.empresas_ativas` | `uf, porte` | `rfb_cnpj.estabelecimentos`, `rfb_cnpj.empresas` |
+| `marts.aviacao_pontualidade` | `aerodromo, ano, mes` | `anac.vra` |
+
+O contrato de colunas e tipos (`docs/marts_contract.toml`) é conferido por um teste que executa cada SQL em DuckDB em memória com dados sintéticos.
+
+### tesouro_direto/marts — 1 pipeline (DuckDB sobre o lake)
+
+Agregados dos microdados do Tesouro Direto (investidores por estado, profissão, faixa etária e estado civil, e operações mensais), calculados sobre o lake e materializados como tabelas `mv_*`.
+
+### publicacao/ — declarações de conjuntos tabulares
+
+Cada pasta `publicacao/<fonte>/<conjunto>/` declara um conjunto de dados publicável (`conjunto.toml` mais as consultas SQL): de onde vêm os dados no lake, as visões, a unidade, a licença e as conferências. O formato (`schema_versao = 1`) e o validador estão no `README.md` da pasta, no repositório.
+
 ### manifest.toml — o registro do catálogo
 
-A raiz do repositório traz um `manifest.toml` com os metadados do catálogo (`[catalog]`) e o registro de pipelines (`[pipelines.<id>]`), cada um com `theme`, `path` e `description`. O motor aceita tanto o caminho (`quantilica sql run macro/juros`) quanto o id registrado (`quantilica sql run macro_juros`) — mas nem todo pipeline do catálogo está registrado no manifesto, então a forma por caminho é a mais confiável.
+A raiz do repositório traz um `manifest.toml` com os metadados do catálogo (`[catalog]`) e o registro de pipelines (`[pipelines.<id>]`), cada um com `theme`, `path`, `engine` (`postgres` ou `duckdb`) e `description`. O motor aceita tanto o caminho (`quantilica sql run macro/juros`) quanto o id registrado (`quantilica sql run macro_juros`); um registro pode cobrir um diretório com vários pipelines filhos (`ibge_precos`). A CI do catálogo roda `quantilica sql validate . --strict`, que falha se um `transform.toml` ficar fora do manifesto ou se o `engine` for inválido, e os pipelines desativados ficam de fora de propósito.
 
 ## Executando
 
@@ -368,7 +400,7 @@ O caminho relativo do catálogo legado é preservado sob `ibge/` — basta prefi
 
 - **[quantilica-sql](quantilica-sql.md)** — o motor que carrega os dados brutos e executa este catálogo
 - **[quantilica-cli](quantilica-cli.md)** — a CLI unificada que hospeda o comando `quantilica sql`
-- **[sidra-pipelines](../fontes/ibge/sidra-pipelines.md)** — catálogo legado do IBGE, consolidado neste catálogo
-- **[bcb-sgs-pipelines](../fontes/bcb/bcb-sgs-pipelines.md)** — catálogo legado do BCB SGS, consolidado neste catálogo
+- **[sidra-pipelines](../fontes/ibge/sidra-pipelines.md)** — catálogo legado do IBGE (arquivado), consolidado neste catálogo
+- **[bcb-sgs-pipelines](../fontes/bcb/bcb-sgs-pipelines.md)** — catálogo legado do BCB SGS (arquivado), consolidado neste catálogo
 - **[SIDRA](https://sidra.ibge.gov.br/)** — banco de dados agregados do IBGE
 - **[BCB SGS](https://www3.bcb.gov.br/sgspub/)** — Sistema Gerenciador de Séries Temporais do Banco Central

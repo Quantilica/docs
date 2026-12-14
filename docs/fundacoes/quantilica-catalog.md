@@ -17,15 +17,55 @@ uv add quantilica-catalog --index https://index.quantilica.com/simple/
 
 ## O Modelo: Star Schema
 
-O catálogo organiza os dados em um star schema com uma tabela fato e dimensões de suporte:
+O catálogo organiza os dados em um star schema com uma tabela fato e dimensões de suporte: `dim_indicator` (nome, categoria e frequência do indicador), `dim_geo_entity` (estados, municípios, estações), `dim_geo_relationship` (hierarquias entre entidades geográficas) e `dim_geo_code` (códigos externos: IBGE, INMET e outros).
 
+```mermaid
+erDiagram
+    fact_observation }o--|| dim_indicator : "indicator_id"
+    fact_observation }o--o| dim_geo_entity : "geo_id (nulo em série nacional)"
+    dim_geo_entity ||--o{ dim_geo_relationship : "from_geo_id e to_geo_id"
+    dim_geo_entity ||--o{ dim_geo_code : "geo_id"
+
+    fact_observation {
+        string indicator_id FK
+        date date
+        string geo_id FK "opcional"
+        float value "opcional"
+        date date_end "opcional"
+    }
+    dim_indicator {
+        string indicator_id PK
+        string source_id
+        string source_dataset_id
+        string name
+        string category
+        string frequency
+        string unit
+    }
+    dim_geo_entity {
+        string geo_id PK
+        string geo_type
+        string name
+        float latitude
+        float longitude
+        bytes geometry
+    }
+    dim_geo_relationship {
+        string from_geo_id PK
+        string to_geo_id PK
+        string rel_type PK
+        string system PK
+        date valid_from
+        date valid_to
+    }
+    dim_geo_code {
+        string geo_id PK
+        string system PK
+        string code
+    }
 ```
-fact_observation  (o que? quando? onde? quanto?)
-├── dim_indicator      — metadados do indicador (nome, categoria, frequência)
-├── dim_geo_entity     — entidades geográficas (estados, municípios, estações)
-├── dim_geo_relationship — hierarquias entre entidades geográficas
-└── dim_geo_code       — códigos externos (IBGE, INMET, etc.)
-```
+
+A tabela fato (e as dimensões como DataFrames Polars) vive no formato que o `DataContract` do [`quantilica-analytics`](quantilica-analytics.md) valida; o DDL PostgreSQL existe só para as três dimensões geográficas (seção [Persistência](#persistência-em-postgresql)).
 
 ## Tabela Fato: `fact_observation`
 
@@ -149,6 +189,12 @@ from quantilica.catalog import GeoCodeEntry
 code = GeoCodeEntry(geo_id=state_id("SP"), system="ibge", code="35")
 ```
 
+## Catálogo de metadados
+
+Além do star schema, o pacote traz os modelos genéricos para descrever o que uma plataforma de dados públicos publica, em `quantilica.catalog.metadata`: `Source`, `Dataset`, `Resource`, `Variable`, `Dimension`, `Series`, `Period`, `Territory` e `IngestionRun`, reunidos num `MetadataCatalog` que valida as referências cruzadas (`validate_references`). `build_simple_catalog(source, dataset, resources)` monta o caso comum de uma fonte, um dataset e N recursos.
+
+O módulo `quantilica.catalog.platform` lê e escreve esses artefatos: `CatalogIndex` (consultas por fonte, dataset e recurso, e busca textual `search_datasets`), `CatalogRepository` (publica o catálogo, as execuções de ingestão e os manifestos de download num `LocalStorage` do core) e as funções `catalog_from_dict`, `ingestion_run_from_dict` e `download_manifest_from_dict`.
+
 ## Persistência em PostgreSQL
 
 Para um data warehouse, o pacote fornece o DDL pronto (`CREATE_ALL_GEO_TABLES` em
@@ -166,7 +212,7 @@ O catálogo faz isso **uma vez**, tornando os dados inter-operáveis por constru
 
 - [quantilica-analytics](quantilica-analytics.md) — os `DataContract`s em que o catálogo se apoia
 - [Proveniência & Manifestos](../conceitos/proveniencia.md) — rastreabilidade dos dados
-- [Cookbook — Análise econômica multi-fonte](../guias/receitas/analise-economica-multi-fonte.md)
+- [Receitas — Análise econômica multi-fonte](../guias/receitas/analise-economica-multi-fonte.md)
 
 ## Repositório
 

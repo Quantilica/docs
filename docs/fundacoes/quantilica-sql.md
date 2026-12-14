@@ -7,7 +7,7 @@ description: Carrega dados das fontes públicas em PostgreSQL com cargas idempot
 
 O `quantilica-sql` é o motor SQL do ecossistema. Ele carrega os arquivos baixados pelos coletores em schemas dedicados do PostgreSQL, sem repetir cargas já feitas, e executa pipelines declarativos que materializam tabelas e views na camada `analytics`.
 
-Ele **substitui** os motores `sidra-sql` e `bcb-sgs-sql`, que seguem documentados e funcionando enquanto você migra. Os pipelines vêm do catálogo [`quantilica-pipelines`](quantilica-pipelines.md).
+Ele **substitui** os motores `sidra-sql` e `bcb-sgs-sql`, cujos repositórios foram arquivados e cujas páginas ficam no [Arquivo](../fontes/ibge/sidra-sql.md) para quem ainda migra. Os pipelines vêm do catálogo [`quantilica-pipelines`](quantilica-pipelines.md).
 
 | | |
 |---|---|
@@ -70,6 +70,9 @@ Rodar o `load` de novo não duplica nada: cada arquivo carregado fica registrado
 | `quantilica sql status` | Mostra schemas, tamanhos e tabelas no PostgreSQL |
 | `quantilica sql load <domínio>` | Carrega uma fonte. `-s` caminho dos arquivos, `-c` competência (`AAAA-MM` ou lista), `-a` todas as partições, `-t` filtra tabela ou grupo, `--tablespace`, `--staging-dir`, `-f` força recarga. No SIDRA, também `--historico` e `--recriar` ([abaixo](#sidra-ibge_sidra)) |
 | `quantilica sql run <pipeline>` | Executa um pipeline de transformação na camada `analytics`. `--raw-schema` e `--target-schema` ajustam os schemas |
+| `quantilica sql validate` | Confere `manifest.toml`, `fetch.toml` e `transform.toml` de um catálogo, sem banco |
+| `quantilica sql compare <schema_a> <schema_b>` | Paridade tabela a tabela entre dois schemas, antes de uma troca |
+| `quantilica sql lake convert\|status` | Converte o bruto em Parquet e mostra o estado do lake (extra `lake`, [abaixo](#adaptadores-congelados-e-o-extra-lake)) |
 | `quantilica sql scaffold <nome>` | Gera o esqueleto de um pipeline (`-t ibge`, `bcb` ou `general`) ou de um catálogo (`--catalog`) |
 | `quantilica sql plugin install\|list\|remove` | Gerencia catálogos de pipelines instalados via Git |
 | `quantilica sql tablespaces` | Lista as tablespaces da instância |
@@ -89,6 +92,25 @@ Fora da CLI unificada, o mesmo conjunto de comandos está disponível como `quan
 - **`COPY` em streaming:** a carga usa `COPY` com `psycopg` 3, sem montar o arquivo inteiro em memória.
 - **Partições:** tabelas grandes são particionadas por mês ou por ano.
 - **Adaptadores:** cada fonte tem um adaptador que sabe localizar os arquivos, criar as tabelas e carregar. Um motor genérico cobre o que é comum entre eles.
+
+## Adaptadores congelados e o extra `lake`
+
+Os adaptadores `rfb`, `pdet`, `rtn`, `datasus` e `tesouro-direto` estão **congelados**: ainda carregam, mas avisam com `FutureWarning` e não devem receber cargas novas, porque os microdados volumosos (CAGED e RAIS, CNPJ, microdados do Tesouro Direto, DATASUS) vão para o lake de Parquet e não para o PostgreSQL. O banco guarda o que é servido; o resto fica em arquivos Parquet consultados com DuckDB.
+
+O extra `lake` traz o DuckDB:
+
+```bash
+uv add "quantilica-sql[lake]" --index https://index.quantilica.com/simple/
+
+# converte os arquivos brutos (CSV/TXT, ZIP, 7z) em Parquet, em streaming
+quantilica sql lake convert pdet --source-dir ./data/pdet
+quantilica sql lake status
+```
+
+- A pasta do lake vem de `--lake` ou de `QUANTILICA_LAKE_DIR`; mantenha-a **fora** da pasta de dados brutos.
+- Um Parquet por arquivo de origem, em `<fonte>/<dataset>/<partição>/<chave>.parquet`; a chave é o nome sem a data de publicação, e o `sha256` de origem fica nos metadados do Parquet (o arquivo só é reconvertido quando o hash muda).
+- Pipelines com `engine = "duckdb"` no `transform.toml` (ou no `manifest.toml`) executam a consulta no DuckDB sobre as views do lake (`<fonte>.<dataset>`) e materializam o resultado no PostgreSQL com a mesma troca atômica da estratégia `replace`; um `prelude` opcional cria views compartilhadas.
+- Para montar e auditar o lake completo do ecossistema (todos os coletores, com versão vigente do bruto e auditoria), use `quantilica lake select|build|audit` da [CLI](quantilica-cli.md#lake-select-build-e-audit); o `quantilica sql lake convert` é a conversão avulsa de uma fonte.
 
 ## SIDRA (`ibge_sidra`)
 
@@ -250,9 +272,10 @@ Veja [`quantilica-pipelines`](quantilica-pipelines.md) para a estrutura e o cat�
 | `modificacao <= D` junto com `ativo = TRUE` (consulta no tempo) | `ibge_sidra.dados_em(D, '<tabela>')` |
 | `sidra-sql plugin install\|list\|remove` | `quantilica sql plugin install\|list\|remove` |
 | `sidra-sql plugin scaffold` | `quantilica sql scaffold` |
-| `config set\|get\|list`, `plugin update`, `plugin validate`, `plugin add-pipeline`, `transform`, `run-path` | sem equivalente na CLI da versão 0.1.1 (a configuração vem de variáveis de ambiente) |
+| `plugin validate` | `quantilica sql validate` |
+| `config set\|get\|list`, `plugin update`, `plugin add-pipeline`, `transform`, `run-path` | sem equivalente na CLI atual (a configuração vem de variáveis de ambiente; para atualizar um catálogo, reinstale-o com `plugin install`) |
 
-A migração é gradual: os pacotes legados continuam instaláveis e documentados em [sidra-sql](../fontes/ibge/sidra-sql.md) e [bcb-sgs-sql](../fontes/bcb/bcb-sgs-sql.md).
+As versões já publicadas dos pacotes legados continuam instaláveis pelo índice, e a documentação histórica fica no Arquivo: [sidra-sql](../fontes/ibge/sidra-sql.md) e [bcb-sgs-sql](../fontes/bcb/bcb-sgs-sql.md) (pacotes arquivados).
 
 ## Saiba mais
 
