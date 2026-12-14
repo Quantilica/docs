@@ -1,6 +1,7 @@
 ---
 title: sidra-sql — Data warehouse PostgreSQL para dados do SIDRA
 description: Motor ETL com plugin architecture, bulk load via COPY, star schema dimensional e SCD Type II para revisões silenciosas do IBGE.
+robots: noindex
 ---
 
 # sidra-sql
@@ -27,7 +28,7 @@ description: Motor ETL com plugin architecture, bulk load via COPY, star schema 
 
 ## O Que É
 
-**`sidra-sql`** é uma infraestrutura completa de Data Warehousing e ETL (Extração, Transformação, Carregamento) projetada para ingerir, estruturar e versionarizare dados extraídos do SIDRA.
+**`sidra-sql`** é uma infraestrutura completa de Data Warehousing e ETL (Extração, Transformação, Carregamento) projetada para ingerir, estruturar e versionar dados extraídos do SIDRA.
 
 Enquanto **ibge-sidra-fetcher** resolve o problema de comunicação (obter dados da API), **sidra-sql** resolve o problema de **governança, persistência e reprodutibilidade**. Converte dados IBGE brutos e hierárquicos em um banco de dados relacional PostgreSQL otimizado para consultas analíticas pesadas.
 

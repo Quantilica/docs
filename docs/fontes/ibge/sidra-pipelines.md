@@ -1,6 +1,7 @@
 ---
 title: sidra-pipelines — Catálogo de pipelines ETL para sidra-sql
 description: 20 pipelines IBGE prontos para rodar (IPCA, PIB, PAM, PPM, PEVS, PNAD, Censo). Wide-format, variáveis como colunas, plug-and-play com sidra-sql.
+robots: noindex
 ---
 
 # sidra-pipelines

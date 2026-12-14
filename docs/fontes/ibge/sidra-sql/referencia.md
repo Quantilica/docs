@@ -1,6 +1,7 @@
 ---
 title: "sidra-sql — referência"
 description: "Governança de revisões, ingestão streaming, API, formato TOML, schema, performance e solução de problemas do sidra-sql."
+robots: noindex
 ---
 
 # sidra-sql — referência

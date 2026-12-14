@@ -1,6 +1,7 @@
 ---
 title: bcb-sgs-pipelines — Catálogo de pipelines macro para bcb-sgs-sql
 description: 13 pipelines BCB prontos para rodar (preços, juros, câmbio, atividade, crédito, monetário e mais). Declarativos, plug-and-play com bcb-sgs-sql.
+robots: noindex
 ---
 
 # bcb-sgs-pipelines

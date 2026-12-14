@@ -1,6 +1,7 @@
 ---
 title: "bcb-sgs-sql — referência"
 description: "Histórico sem auditoria, ingestão streaming, API, formato TOML, schema, performance e solução de problemas do bcb-sgs-sql."
+robots: noindex
 ---
 
 # bcb-sgs-sql — referência

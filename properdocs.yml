@@ -61,6 +61,15 @@ nav:
   - Fontes de dados:
       - fontes/index.md
       - registro:fetchers
+      - Arquivo:
+          - sidra-sql:
+              - fontes/ibge/sidra-sql.md
+              - Referência: fontes/ibge/sidra-sql/referencia.md
+          - sidra-pipelines: fontes/ibge/sidra-pipelines.md
+          - bcb-sgs-sql:
+              - fontes/bcb/bcb-sgs-sql.md
+              - Referência: fontes/bcb/bcb-sgs-sql/referencia.md
+          - bcb-sgs-pipelines: fontes/bcb/bcb-sgs-pipelines.md
 
   - Fundações:
       - fundacoes/index.md
@@ -232,12 +241,7 @@ extra:
       titulo: IBGE (Macroeconomia)
       curto: IBGE (Macroeconomia)
       fonte: IBGE SIDRA, Agregados e referências
-      ordem:
-        - ibge-sidra
-        - sidra-sql:
-            - fontes/ibge/sidra-sql.md
-            - Referência: fontes/ibge/sidra-sql/referencia.md
-        - sidra-pipelines: fontes/ibge/sidra-pipelines.md
+      ordem: [ibge-sidra, ibge-referencia]
     - pasta: tesouro
       titulo: Tesouro (Finanças)
       curto: Tesouro (Finanças)
@@ -247,13 +251,7 @@ extra:
       titulo: Banco Central (BCB)
       curto: Banco Central
       fonte: BCB SGS e microdados
-      ordem:
-        - bcb-sgs
-        - bcb-sgs-sql:
-            - fontes/bcb/bcb-sgs-sql.md
-            - Referência: fontes/bcb/bcb-sgs-sql/referencia.md
-        - bcb-sgs-pipelines: fontes/bcb/bcb-sgs-pipelines.md
-        - bcb-microdados
+      ordem: [bcb-sgs, bcb-microdados]
     - pasta: trabalho
       titulo: Mercado de Trabalho
       curto: Mercado de Trabalho

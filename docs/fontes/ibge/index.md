@@ -21,7 +21,7 @@ O ecossistema fornece **dois stacks complementares** para SIDRA — escolha base
 
 !!! note "Motor SQL unificado"
 
-    O stack de produção (`sidra-sql` e `sidra-pipelines`) tem substituto: o [quantilica-sql](../../fundacoes/quantilica-sql.md) e o [quantilica-pipelines](../../fundacoes/quantilica-pipelines.md). Os pacotes legados seguem documentados abaixo.
+    O stack de produção (`sidra-sql` e `sidra-pipelines`) tem substituto: o [quantilica-sql](../../fundacoes/quantilica-sql.md) e o [quantilica-pipelines](../../fundacoes/quantilica-pipelines.md). Os dois pacotes legados estão **arquivados**; as páginas deles ficam no grupo **Arquivo** da navegação, como referência histórica.
 
 ### Stack 1 — Exploração (`ibge-sidra-fetcher`)
 
@@ -59,15 +59,15 @@ graph LR
 
 - **[ibge-sidra-fetcher](ibge-sidra-fetcher.md)** — SDK sync/async para extração robusta, com smart caching via `Last-Modified`, classe `Parametro` para abstração de URL, e tipagem forte de metadados.
 - **[ibge-referencia-fetcher](ibge-referencia-fetcher.md)** — tabelas de referência da API do IBGE para juntar bases: municípios (código de 7 e de 6 dígitos, regiões imediata e intermediária), distritos, estados, países, subclasses da CNAE e malhas municipais por UF.
-- **[sidra-sql](sidra-sql.md)** (legado, substituído pelo [quantilica-sql](../../fundacoes/quantilica-sql.md)) — motor ETL com plugins TOML (`fetch.toml` + `transform.toml` + `transform.sql`), bulk load `COPY`, schema relacional 5-tabelas, SCD Type II.
-- **[sidra-pipelines](sidra-pipelines.md)** (legado, substituído pelo [quantilica-pipelines](../../fundacoes/quantilica-pipelines.md)) — catálogo pré-construído de pipelines production-ready (PIB, IPCA, população, agricultura). Deploy one-command via `sidra-sql run std <pipeline>`.
+- **[sidra-sql](sidra-sql.md)** (pacote arquivado, substituído pelo [quantilica-sql](../../fundacoes/quantilica-sql.md)) — motor ETL com plugins TOML (`fetch.toml` + `transform.toml` + `transform.sql`), bulk load `COPY`, schema relacional 5-tabelas, SCD Type II.
+- **[sidra-pipelines](sidra-pipelines.md)** (pacote arquivado, substituído pelo [quantilica-pipelines](../../fundacoes/quantilica-pipelines.md)) — catálogo pré-construído de pipelines production-ready (PIB, IPCA, população, agricultura). Deploy one-command via `sidra-sql run std <pipeline>`.
 
 Os [Princípios de Design](../../conceitos/principios.md) do ecossistema — Resiliência, Performance, Reprodutibilidade, Sem Mágica — se aplicam diretamente aqui. Receitas táticas em [Padrões Práticos](../../conceitos/padroes.md): [Concorrência para I/O](../../conceitos/padroes.md#concorrencia-io), [Auto-retry](../../conceitos/padroes.md#auto-retry).
 
 ## Próximos passos
 
 - Para análise rápida em notebook: vá para **[ibge-sidra-fetcher](ibge-sidra-fetcher.md)**.
-- Para data warehouse PostgreSQL: vá para **[quantilica-sql](../../fundacoes/quantilica-sql.md)** + **[quantilica-pipelines](../../fundacoes/quantilica-pipelines.md)**. A documentação dos pacotes legados está em [sidra-sql](sidra-sql.md) e [sidra-pipelines](sidra-pipelines.md).
+- Para data warehouse PostgreSQL: vá para **[quantilica-sql](../../fundacoes/quantilica-sql.md)** + **[quantilica-pipelines](../../fundacoes/quantilica-pipelines.md)**. A documentação dos pacotes arquivados está em [sidra-sql](sidra-sql.md) e [sidra-pipelines](sidra-pipelines.md) (grupo Arquivo).
 - Para combinar IBGE com outras fontes: veja a receita **[Análise Econômica Multi-Fonte](../../guias/receitas/analise-economica-multi-fonte.md)**.
 
 ## Recursos externos
