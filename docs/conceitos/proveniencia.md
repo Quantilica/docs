@@ -29,7 +29,7 @@ Para cada artefato bruto baixado (ex.: `exp_2024@20240315.csv`), existe um sidec
   "metadata": {},
   "path": "/data/comex/exp/exp_2024@20240315.csv",
   "producer": "comex-fetcher",
-  "producer_version": "0.4.0",
+  "producer_version": "2.8.2",
   "quality": null,
   "resource_id": null,
   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -43,10 +43,10 @@ Para cada artefato bruto baixado (ex.: `exp_2024@20240315.csv`), existe um sidec
     "last_modified": "2024-03-15T12:00:00Z",
     "modified_source": "header",
     "published_at": null,
-    "requested_url": "https://balanca.economia.gov.br/balanca/bd/comexstat-bd/ncm/EXP_2024.csv",
+    "requested_url": "https://balanca.mdic.gov.br/balanca/bd/comexstat-bd/ncm/EXP_2024.csv",
     "server_date": "2026-05-10T14:23:00Z"
   },
-  "url": "https://balanca.economia.gov.br/balanca/bd/comexstat-bd/ncm/EXP_2024.csv"
+  "url": "https://balanca.mdic.gov.br/balanca/bd/comexstat-bd/ncm/EXP_2024.csv"
 }
 ```
 

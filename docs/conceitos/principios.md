@@ -11,7 +11,7 @@ O Ecossistema Quantilica é construído sobre cinco princípios que orientam cad
 
 Os cinco princípios funcionam como um conjunto:
 
-1. **[Modularidade](#modularidade)** — escolha a ferramenta certa para cada fonte sem dependências cruzadas.
+1. **[Modularidade](#modularidade)** — escolha a ferramenta certa para cada fonte, sem que um coletor dependa de outro.
 2. **[Resiliência](#resiliência)** — pipelines funcionam apesar da instabilidade da infraestrutura.
 3. **[Performance](#performance)** — datasets massivos são tratados com rapidez e baixa memória.
 4. **[Reprodutibilidade](#reprodutibilidade)** — toda transformação é determinística e auditável.
@@ -23,7 +23,7 @@ Cada seção termina com links para os [Padrões Práticos](padroes.md) que mate
 
 ## Modularidade
 
-Cada ferramenta é **independente, auto-contida e reutilizável**. Você usa apenas o que precisa — sem dependências cruzadas, sem atualizações em cascata.
+Cada ferramenta é **independente, auto-contida e reutilizável**. Você usa apenas o que precisa: nenhum coletor depende de outro, então uma mudança numa fonte não força atualização nas demais.
 
 ### Por quê?
 
@@ -32,27 +32,40 @@ Fontes de dados governamentais brasileiros são diversas e fragmentadas. Forçar
 - `ibge-sidra-fetcher` é otimizada para a API REST do IBGE com concorrência assíncrona.
 - `pdet-fetcher` é otimizada para CSVs massivos da RAIS/CAGED com processamento vetorial Polars.
 - `datasus-fetcher` é otimizada para a infraestrutura FTP legada do DATASUS com crawling multithreaded.
-- `comex-fetcher` é otimizada para arquivos GB do Siscomex com streaming chunked sem dependências externas.
+- `comex-fetcher` é otimizada para arquivos GB do Siscomex com streaming chunked, sem dependências de execução além do `quantilica-core`.
 
 Misturar tudo em um "mega-fetcher" enfraqueceria todas. Modularidade preserva a otimização local.
 
 ### Como aplicamos
 
-| Fetcher | Dependências de runtime | Extra `analysis` |
-|---|---|---|
-| `ibge-sidra-fetcher` | `quantilica-core` | — |
-| `tesouro-direto-fetcher` | `quantilica-core` | `altair`, `quantilica-analytics` |
-| `pdet-fetcher` | `quantilica-core` | `polars` |
-| `comex-fetcher` | `quantilica-core` | — |
-| `datasus-fetcher` | `quantilica-core` | `polars`, `pyarrow`, `fastdbf`, `dbfread` |
-| `inmet-fetcher` | `quantilica-core` | `polars`, `quantilica-analytics` |
-| `rtn-fetcher` | `quantilica-core`, `beautifulsoup4`, `openpyxl` | `quantilica-analytics` |
-| `bcb-sgs-fetcher` | `quantilica-core`, `httpx2`, `beautifulsoup4`, `lxml`, `markdownify` | — |
+Todo coletor depende do [`quantilica-core`](../fundacoes/quantilica-core.md) e de mais nada, com três exceções (dependências de execução, fora o core):
+
+| Coletor | Dependências de execução além do core |
+|---|---|
+| `bcb-sgs-fetcher` | `httpx2`, `beautifulsoup4`, `lxml`, `markdownify` |
+| `rtn-fetcher` | `beautifulsoup4`, `openpyxl` |
+| `inep-fetcher` | `certifi` |
+
+Os demais 27 coletores só dependem do core. O que é pesado fica no extra `analysis`, que habilita `convert` e `pipeline`. Quase todos os coletores trazem `polars` e `quantilica-analytics` (que por sua vez traz `duckdb` e `pyarrow`); alguns acrescentam o que a fonte exige:
+
+| Extra `analysis` | Coletores |
+|---|---|
+| `polars` e `quantilica-analytics` | todos os coletores com `convert`, exceto os abaixo |
+| mais `fastexcel` | `anac`, `loterias` (planilhas); `anp` também traz `openpyxl` |
+| mais `duckdb` e `fastexcel` | `comex`, `inep` (este também `libarchive-c`) |
+| mais `duckdb` | `camara`, `inpe`, `rfb-cnpj`, `siconfi`, `tse` |
+| mais `pyarrow`, `fastdbf` e `dbfread` | `datasus` (que também compila uma extensão nativa em Rust) |
+| mais `tqdm` e `tzdata` | `inmet` |
+| mais `altair` | `tesouro-direto` |
+| extra `rar` com `libarchive-c` | `transparencia-sp` |
+| sem extra `analysis` | `ibge-sidra`, `bcb-sgs` (só baixam) |
+
+A lista vem dos `pyproject.toml` dos 30 coletores do registro em 2026-12-14; a fonte de verdade de cada um é o `pyproject.toml` do repositório.
 
 Nenhum fetcher depende de outro fetcher.
 
-- Sem dependências internas compartilhadas entre ferramentas.
-- Cada uma tem sua própria lógica de retry, tratamento de erro e estratégia de cache.
+- **O que é comum fica no core.** Retry com backoff, retomada de download, escrita atômica, manifestos SHA-256 e política por host (`HostPolicy`) vivem uma vez no `quantilica-core`, e não são reimplementados em cada coletor.
+- **O que é de cada fonte fica no coletor.** Limite de taxa, número de tentativas, tratamento de SSL, estratégia de cache e erros da fonte são configurados por coletor sobre esse núcleo comum.
 - Ferramentas são **composáveis**: combine `ibge-sidra-fetcher` + `tesouro-direto-fetcher` + `pdet-fetcher` no mesmo pipeline sem conflito.
 
 ### Exemplo: três fontes, zero acoplamento
@@ -118,7 +131,7 @@ Truncamento silencioso      Validação de tamanho/checksum na fonte
 ```python
 from ibge_sidra_fetcher.fetcher import SidraClient
 
-# tenacity faz 3 tentativas com backoff exponencial
+# o quantilica.core.http faz 3 tentativas por padrão, com backoff exponencial
 with SidraClient(timeout=60) as client:
     agregado = client.get_agregado_metadados(1620)
     # Tentativa 1: timeout
@@ -397,7 +410,7 @@ Antes de rodar qualquer pipeline, você deve conseguir responder:
 
 Os princípios não são independentes — reforçam-se mutuamente:
 
-- **Modularidade** + **Resiliência**: cada ferramenta tem sua própria lógica de retry adequada à sua infraestrutura.
+- **Modularidade** + **Resiliência**: o retry mora no core, e cada coletor ajusta a política (tentativas, intervalo por host) à infraestrutura da sua fonte.
 - **Performance** + **Reprodutibilidade**: Parquet é rápido *e* preserva schema para auditoria.
 - **Sem Mágica** + **Resiliência**: erros explícitos permitem o usuário decidir como reagir.
 - **Reprodutibilidade** + **Sem Mágica**: linhagem em JSON é rastreabilidade *e* transparência.

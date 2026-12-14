@@ -7,7 +7,7 @@ description: Arquitetura, princípios de design, padrões práticos e fundamento
 
 Esta seção explica o **porquê** e o **como funciona** do ecossistema — a forma do sistema e
 as ideias que a sustentam. Para as **regras que o contribuidor segue** (versão, escrita,
-CLI, `pyproject`, `.gitignore`), veja a seção [Desenvolvimento](../normas/python.md).
+CLI, `pyproject`, `.gitignore`), veja a seção [Contribuir](../contribuir.md).
 
 Quatro páginas formam a coluna conceitual. Leia em ordem se você é novo; consulte por referência caso já conheça o sistema.
 
@@ -48,15 +48,30 @@ Páginas conceituais focadas em um tema específico:
 
 ## Matriz de decisão rápida
 
+A tabela cobre os domínios principais; a lista completa dos coletores, com a página de cada um, está em [Fontes de dados](../fontes/index.md).
+
 | Necessidade | Ferramenta do ecossistema |
 |---|---|
-| Dados macroeconômicos IBGE | `ibge-sidra-fetcher`, `quantilica-sql` |
-| Indicadores macroeconômicos BCB (SGS) | `bcb-sgs-fetcher`, `quantilica-sql` |
-| Títulos do Tesouro brasileiro | `tesouro-direto-fetcher`, `rtn-fetcher` |
-| Emprego e mercado de trabalho | `pdet-fetcher` |
+| Dados macroeconômicos do IBGE (SIDRA) e tabelas de referência territorial | `ibge-sidra-fetcher`, `ibge-referencia-fetcher`, `quantilica-sql` |
+| Indicadores do BCB (SGS) e microdados bancários | `bcb-sgs-fetcher`, `bcb-microdados-fetcher`, `quantilica-sql` |
+| Séries macroeconômicas, regionais e sociais do Ipea | `ipeadata-fetcher` |
+| Títulos do Tesouro, RTN, dívida ativa e finanças de estados e municípios | `tesouro-direto-fetcher`, `rtn-fetcher`, `pgfn-fetcher`, `siconfi-fetcher` |
+| Emprego e mercado de trabalho (CAGED, RAIS) | `pdet-fetcher` |
 | Fluxos de comércio (import/export) | `comex-fetcher` |
-| Vigilância de saúde pública | `datasus-fetcher` |
-| Clima e meio ambiente | `inmet-fetcher` |
+| Vigilância de saúde pública | `datasus-fetcher`, `sigtap-fetcher` |
+| Clima, meio ambiente e focos de queimadas | `inmet-fetcher`, `inpe-fetcher` |
+| Aviação civil | `anac-fetcher` |
+| Petróleo, gás e biocombustíveis | `anp-fetcher` |
+| Energia elétrica (operação, tarifas, geração) | `ons-fetcher`, `aneel-fetcher` |
+| Transporte rodoviário e ferroviário, sinistros de trânsito | `antt-fetcher`, `infosiga-fetcher` |
+| Educação (ENEM, SAEB, pós-graduação) | `inep-fetcher`, `capes-fetcher` |
+| Empresas e quadros societários (CNPJ) | `rfb-cnpj-fetcher` |
+| Companhias abertas, fundos e ofertas | `cvm-fetcher` |
+| Eleições e atividade legislativa | `tse-fetcher`, `camara-fetcher` |
+| Remuneração de servidores do Estado de SP | `transparencia-sp-fetcher` |
+| Resultados históricos das loterias | `loterias-fetcher` |
+| Cruzar fontes num modelo comum | `quantilica-catalog` |
+| Montar o lake de Parquet e auditá-lo | `quantilica lake select`, `build` e `audit` (CLI) |
 | Processamento de arquivos grandes | Polars |
 | Análise estatística | Pandas, NumPy, Statsmodels |
 | Dashboarding | PostgreSQL + ferramenta de BI |

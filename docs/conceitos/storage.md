@@ -37,11 +37,15 @@ Quando o servidor não retorna timestamp, o arquivo é salvo sem `@` — sem inv
 | Pacote | Exemplo de nome |
 |---|---|
 | `comex-fetcher` | `exp_2023@20240315.csv` |
-| `datasus-fetcher` | `sih-rd_2020-01-sp@20240115.dbc` |
-| `inmet-fetcher` | `bdmep_2023@20240101.zip` |
-| `pdet-fetcher` | `novo-caged-mov_2024-01@20240315.7z` |
+| `datasus-fetcher` | `sih-rd_202001-sp@20250218.dbc` |
+| `inmet-fetcher` | `bdmep-2023@20240101.zip` |
+| `pdet-fetcher` | `caged-2020-mov_202401@20240315.7z` |
 | `rtn-fetcher` | `serie-historica_2024-03@20240315T101500.xlsx` |
 | `tesouro-direto-fetcher` | `taxas@20240315T101530.csv` |
+
+!!! note "Competência mensal: `AAAAMM` ou `AAAA-MM`"
+
+    A [gramática canônica](#gramática-canônica-de-particionamento-format_partition_token) abaixo escreve o mês como `AAAA-MM`. Os coletores mais antigos, como `datasus-fetcher` e `pdet-fetcher`, ainda gravam a competência sem hífen (`202001`, pela função `year_month_partition` do `quantilica-core`), como na tabela acima; o hífen vale para os coletores novos e para o que passar por uma renomeação do bruto.
 
 ### Implementação
 
@@ -149,14 +153,18 @@ class FooRepository(BaseDataRepository):
 
 Categorias adicionais (documentação, dados processados, etc.) são responsabilidade do fetcher — use `self.storage.path_for(...)` diretamente.
 
-### Decisão de subdiretório por ano ou competência (`subdir_by_year=True` vs `False`)
+### Subpasta por ano ou competência
 
-O `DataRepository` (`quantilica.cli.sdk`) suporta duas estratégias para organizar os arquivos dentro de `{output}/{dataset_id}/`:
+O repositório bruto de cada coletor estende `BaseDataRepository` (`quantilica.core.storage`), cujo método `path_for_entry(entry, ..., subdir_by_year=False)` decide o caminho de uma entrada do catálogo. Com `subdir_by_year=True` e uma entrada que tenha `year` (ou `ano`), o arquivo vai para `{output}/{dataset_id}/{ano}/` em vez de `{output}/{dataset_id}/`.
 
-| Configuração | Layout em disco | Quando adotar | Exemplos |
-|---|---|---|---|
-| `subdir_by_year=False` *(padrão)* | `{output}/{dataset_id}/{dataset_id}_{particao}@{YYYYMMDD}.{ext}` | Datasets com até 1.000 arquivos (partições anuais, semestrais ou mensais nacionais) | `comex-fetcher`, `cvm-fetcher`, `anp-fetcher`, `anac-fetcher`, `tesouro-direto-fetcher` |
-| `subdir_by_year=True` | `{output}/{dataset_id}/{ano_ou_competencia}/{dataset_id}_{particao}@{YYYYMMDD}.{ext}` | Datasets com mais de 1.000 arquivos por dataset (ex.: competência mensal × 27 UFs = 324 arquivos por ano), evitando diretórios planos com dezenas de milhares de inodes | `datasus-fetcher`, `pdet-fetcher`, `b3-fetcher`, `inmet-fetcher` |
+| Situação | Layout em disco |
+|---|---|
+| `subdir_by_year=False` (padrão do `BaseDataRepository`) | `{output}/{dataset_id}/{dataset_id}_{particao}@{YYYYMMDD}.{ext}` |
+| `subdir_by_year=True` (padrão do `pdet-fetcher`) | `{output}/{dataset_id}/{ano}/{dataset_id}_{particao}@{YYYYMMDD}.{ext}` |
+| `datasus-fetcher` | pasta de partição própria: `{dataset_id}/{AAAAMM}/` nos datasets mensais e `{dataset_id}/{AAAA}/` nos anuais |
+| `ConventionalDataRepository` (core 0.33 em diante) | sempre sem subpasta por ano: `<pasta>_<token>[_<slug>]@<carimbo>.<ext>` direto em `{dataset_id}/` |
+
+`antt-fetcher` e `bcb-sgs-fetcher` aceitam o parâmetro só por compatibilidade de assinatura e o ignoram. A subpasta existe para evitar diretórios planos com dezenas de milhares de arquivos (competência mensal × 27 UFs dá 324 arquivos por ano); para o leitor, o que vale é o `dataset_id` no primeiro nível e o `{base}@{timestamp}.{ext}` do arquivo.
 
 ### Manifesto de proveniência v2 (`DownloadManifest` e `dataset_id`)
 
@@ -171,7 +179,7 @@ O manifesto registra obrigatoriamente o **`dataset_id`** canônico ao lado do `s
   "manifest_version": 2,
   "path": "/data/comex/exp/exp_2024@20240315.csv",
   "producer": "comex-fetcher",
-  "producer_version": "0.4.0",
+  "producer_version": "2.8.2",
   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "size_bytes": 184520910,
   "source_id": "comex",
@@ -179,7 +187,7 @@ O manifesto registra obrigatoriamente o **`dataset_id`** canônico ao lado do `s
     "etag": "\"65f41a-2b10c\"",
     "last_modified": "Fri, 15 Mar 2024 12:00:00 GMT"
   },
-  "url": "https://balanca.economia.gov.br/balanca/bd/comexstat-bd/ncm/EXP_2024.csv"
+  "url": "https://balanca.mdic.gov.br/balanca/bd/comexstat-bd/ncm/EXP_2024.csv"
 }
 ```
 
@@ -205,11 +213,11 @@ O manifesto registra obrigatoriamente o **`dataset_id`** canônico ao lado do `s
 {output}/
 ├── sih-rd/
 │   ├── 202001/
-│   │   └── sih-rd_2020-01-sp@20240115.dbc
+│   │   └── sih-rd_202001-sp@20250218.dbc
 │   └── 202002/
 ├── sinasc-dn/
 │   └── 2023/
-│       └── sinasc-dn_2023@20240115.dbc
+│       └── sinasc-dn_2023-sp@20250218.dbc
 ├── _documentacao/
 │   ├── sih/
 │   │   └── estrutura@20240115.pdf
@@ -227,34 +235,49 @@ Para a estrutura detalhada de todos os demais pacotes (`inmet-fetcher`, `pdet-fe
 
 ## Interface CLI
 
-A convenção é expor o diretório de saída pelo argumento `-o` / `--output`. Nos fetchers clássicos há um valor padrão `/data/<fonte>`; nos fetchers novos com catálogo declarativo o destino é informado por comando — consulte `quantilica <fonte> --help`.
+A convenção é expor o diretório de saída pelo argumento `-o` / `--output`, com o valor padrão `/data/<id>` em todos os coletores (tabela abaixo). Consulte `quantilica <fonte> --help` para ver as opções de cada comando.
 
 Para especificações detalhadas sobre a implementação desse argumento, as opções do parser e regras adicionais de interface, consulte o guia de [Padronização de CLI](../normas/cli-fetchers.md).
 
 ### Padrões de Diretório por Pacote
 
-Abaixo estão definidos os diretórios de saída padrão (`default` de `--output`) adotados por cada fetcher:
+Abaixo estão os diretórios de saída padrão (`default` de `--output`) dos 30 coletores do registro:
 
 | Pacote | Diretório Padrão (`--output`) |
 |---|---|
 | `anac-fetcher` | `/data/anac` |
+| `aneel-fetcher` | `/data/aneel` |
 | `anp-fetcher` | `/data/anp` |
+| `antt-fetcher` | `/data/antt` |
 | `b3-fetcher` | `/data/b3` |
+| `bcb-microdados-fetcher` | `/data/bcb-microdados` |
 | `bcb-sgs-fetcher` | `/data/bcb-sgs` |
+| `camara-fetcher` | `/data/camara` |
+| `capes-fetcher` | `/data/capes` |
 | `comex-fetcher` | `/data/comex` |
 | `cvm-fetcher` | `/data/cvm` |
 | `datasus-fetcher` | `/data/datasus` |
+| `ibge-referencia-fetcher` | `/data/ibge-referencia` |
+| `ibge-sidra-fetcher` | `/data/ibge-sidra` |
 | `inep-fetcher` | `/data/inep` |
+| `infosiga-fetcher` | `/data/infosiga` |
 | `inmet-fetcher` | `/data/inmet` |
+| `inpe-fetcher` | `/data/inpe` |
+| `ipeadata-fetcher` | `/data/ipeadata` |
+| `loterias-fetcher` | `/data/loterias` |
+| `ons-fetcher` | `/data/ons` |
 | `pdet-fetcher` | `/data/pdet` |
+| `pgfn-fetcher` | `/data/pgfn` |
 | `rfb-cnpj-fetcher` | `/data/rfb-cnpj` |
 | `rtn-fetcher` | `/data/rtn` |
-| `ibge-sidra-fetcher` | `/data/sidra` |
+| `siconfi-fetcher` | `/data/siconfi` |
+| `sigtap-fetcher` | `/data/sigtap` |
 | `tesouro-direto-fetcher` | `/data/tesouro-direto` |
+| `transparencia-sp-fetcher` | `/data/transparencia-sp` |
 | `tse-fetcher` | `/data/tse` |
 
-Os fetchers baseados em `FetcherApp` derivam o padrão do nome do pacote (`/data/<fonte>`). O `-o`/`--output` sobrescreve em qualquer um.
+O padrão é sempre `/data/<id>`, com o id do coletor no registro (o `FetcherApp` o deriva do nome do pacote quando o plugin não declara outro). O `-o`/`--output` sobrescreve em qualquer um.
 
 ---
 
-*Atualizado em: 28 de setembro de 2026*
+*Atualizado em: 14 de dezembro de 2026*

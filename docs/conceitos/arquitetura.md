@@ -11,21 +11,21 @@ Como o Ecossistema Quantilica é organizado e como as partes se conectam. Esta p
 
 ```mermaid
 graph TD
-    Sources["Fontes de Dados Governamentais<br/>(25 coletores por órgão e domínio)"]
+    Sources["Fontes de Dados Governamentais<br/>(30 coletores por órgão e domínio)"]
 
-    Sources -->|IBGE SIDRA| SF["ibge-sidra-fetcher"]
+    Sources -->|IBGE SIDRA e referências| SF["ibge-sidra / ibge-referencia"]
     Sources -->|Séries e arquivos baixados| SQL["quantilica-sql (adaptadores opcionais para PostgreSQL)"]
-    Sources -->|Tesouro Direto / RTN / PGFN| TES["tesouro-direto / rtn / pgfn"]
+    Sources -->|Tesouro Direto, RTN, PGFN e SICONFI| TES["tesouro-direto / rtn / pgfn / siconfi"]
     Sources -->|BCB SGS e Microdados| BCB["bcb-sgs / bcb-microdados"]
     Sources -->|RAIS e CAGED| PD["pdet-fetcher"]
     Sources -->|Siscomex e Ipeadata| MAC["comex / ipeadata"]
     Sources -->|DATASUS e SIGTAP| SAU["datasus / sigtap"]
-    Sources -->|INMET e ONS| AMB["inmet / ons"]
+    Sources -->|INMET, INPE, ONS e ANEEL| AMB["inmet / inpe / ons / aneel"]
     Sources -->|RFB CNPJ, CVM e B3| FIN["rfb-cnpj / cvm / b3"]
     Sources -->|INEP e CAPES| EDU["inep / capes"]
     Sources -->|ANP| ANP["anp-fetcher"]
     Sources -->|ANAC, ANTT e Infosiga.SP| TRP["anac / antt / infosiga"]
-    Sources -->|TSE, Transparência SP e Loterias| PUB["tse / transparencia-sp / loterias"]
+    Sources -->|TSE, Câmara, Transparência SP e Loterias| PUB["tse / camara / transparencia-sp / loterias"]
 
     PL["quantilica-pipelines<br/>catálogo declarativo"] --> SQL
 
@@ -68,8 +68,8 @@ A fundação é dividida em dois pilares para equilibrar leveza e poder:
 
 | Tipo | Padrão Esperado | Exemplos |
 | :--- | :--- | :--- |
-| **Client (Fetcher)** | Biblioteca Python + CLI simples | `ibge-sidra-fetcher`, `bcb-sgs-fetcher` |
-| **Data Extractor (Bulk)** | Download massivo com manifestos. Só alguns têm `convert` para Parquet (extra `analysis`) | `rfb-cnpj-fetcher` e `inep-fetcher` (só baixam); `pdet-fetcher` e `datasus-fetcher` (também convertem) |
+| **Client (Fetcher)** | Biblioteca Python + CLI simples; só baixa, sem conversão para o lake | `ibge-sidra-fetcher`, `bcb-sgs-fetcher` |
+| **Data Extractor (Bulk)** | Download massivo com manifestos e, em todos os outros 28 coletores, `convert` para o lake Hive em Parquet (extra `analysis`) | `rfb-cnpj-fetcher`, `inep-fetcher`, `pdet-fetcher`, `datasus-fetcher` |
 | **Pipeline DB** | Motor ETL + definições TOML/SQL | `quantilica-sql` (substituiu `sidra-sql` e `bcb-sgs-sql`) |
 | **Catálogo de pipelines** | Repositório Git com `manifest.toml` + `fetch.toml`/`transform.sql` por pipeline | `quantilica-pipelines` (substituiu `sidra-pipelines` e `bcb-sgs-pipelines`) |
 | **CLI Host** | Hub unificado (PyPI) com instalação de fontes sob demanda (`quantilica install`) | `quantilica-cli` |
@@ -81,7 +81,7 @@ A fundação é dividida em dois pilares para equilibrar leveza e poder:
 ### Extração (Os Fetchers)
 
 Obter dados de APIs, páginas de HTML arcaicas e servidores FTP falhos com resiliência militar.
-*Tamanho somado: centenas de GB em centenas de milhares de arquivos (só o catálogo do DATASUS lista mais de 184 mil).*
+*Tamanho somado: centenas de GB em centenas de milhares de arquivos (só o catálogo do DATASUS lista mais de 170 mil).*
 
 **Faz:**
 - Trata pegadinhas governamentais: paginação silenciosa, fallbacks de extensões, instabilidade de servidores defasados (como o SISCOMEX) e falhas transitórias do FTP (DATASUS).
@@ -96,7 +96,7 @@ Obter dados de APIs, páginas de HTML arcaicas e servidores FTP falhos com resil
 Transformação em ultra-velocidade.
 
 - **Polars** — Padrão oficial da Quantilica. Essencial para varrer os zips de cerca de 58 GB da RAIS e importações granulares em modo `LazyFrame` (sem estourar RAM).
-- **DuckDB** — Motor SQL analítico que você pode usar para joins complexos sobre arquivos Parquet (por exemplo, os gerados pelos comandos `convert`). Nenhum pacote do ecossistema depende dele.
+- **DuckDB** — Motor SQL analítico que você pode usar para joins complexos sobre arquivos Parquet (por exemplo, os gerados pelos comandos `convert`). O `quantilica-analytics` depende dele, e portanto também o extra `analysis` dos coletores, o extra `lake` do `quantilica-cli` (pelo analytics) e o extra `lake` do `quantilica-sql`. O `quantilica-core` e a instalação básica de um coletor não precisam do DuckDB.
 
 ### Armazenamento (Parquet, PostgreSQL)
 
@@ -108,6 +108,8 @@ Persistência eficiente e confiável.
 | Tamanho Típico | 50 GB a 500 GB em disco | 100M+ linhas indexadas |
 | Compressão | Tipicamente 80-90% vs. CSV Governamental (varia por dataset) | Moderada |
 | I/O | Escaneamento em massa colunar | Consultas pontuais ACID |
+
+O Parquet do ecossistema vive no [lake Hive](../normas/lake.md). Ele se monta a partir do bruto com três passos da CLI: `quantilica lake select` escolhe a versão vigente de cada arquivo bruto, `quantilica lake build` converte para Parquet (retomável, um processo por dataset) e `quantilica lake audit` confere rodapés, proveniência e cobertura.
 
 ## ETL vs. ELT e Preservação Histórica ("Nada se Apaga")
 
