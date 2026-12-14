@@ -198,6 +198,20 @@ def _primeiro_paragrafo(corpo: str) -> str:
     return ""
 
 
+def _arquivo_seguro(caminho: Path, raiz: Path) -> Path:
+    """Aceita só arquivos (e pastas) do próprio clone: sem link simbólico e sem sair de `raiz`.
+
+    O conteúdo do repositório do fetcher não é confiável para o build: um link
+    simbólico em `docs/` poderia fazer o build ler, e publicar, um arquivo qualquer
+    da máquina que o executa.
+    """
+    if caminho.is_symlink():
+        raise RuntimeError(f"{caminho}: link simbólico não é aceito na documentação dos dados")
+    if not caminho.resolve().is_relative_to(raiz.resolve()):
+        raise RuntimeError(f"{caminho}: fora do repositório do fetcher ({raiz})")
+    return caminho
+
+
 def _importa(entrada: dict) -> Importado | None:
     repo = entrada["repo"]
     achado = _docs_do_fetcher(repo)
@@ -205,7 +219,9 @@ def _importa(entrada: dict) -> Importado | None:
         log.info("%s: sem docs/ na última versão, nada a importar", repo)
         return None
     docs, tag = achado
-    if not (docs / "README.md").is_file():
+    raiz = docs.parent  # o clone (ou a cópia local) do repositório do fetcher
+    _arquivo_seguro(docs, raiz)
+    if not _arquivo_seguro(docs / "README.md", raiz).is_file():
         # A norma exige docs/README.md; sem ele a documentação ainda não foi adotada.
         log.info("%s (%s): docs/ sem README.md, nada a importar", repo, tag)
         return None
@@ -235,16 +251,17 @@ def _importa(entrada: dict) -> Importado | None:
     )
     edicoes[indice] = f"{base_edicao}/README.md"
 
-    for pagina in sorted((docs / "datasets").glob("*.md")):
-        texto = pagina.read_text(encoding="utf-8")
+    datasets = _arquivo_seguro(docs / "datasets", raiz)
+    for pagina in sorted(datasets.glob("*.md")):
+        texto = _arquivo_seguro(pagina, raiz).read_text(encoding="utf-8")
         ds = _separa(texto)[0].get("dataset") or {}
         titulo = ds.get("titulo") or pagina.stem
         src_uri = f"{destino}/datasets/{pagina.name}"
         arquivos.append((src_uri, _com_front_matter(texto, titulo, ds.get("resumo", titulo))))
         edicoes[src_uri] = f"{base_edicao}/datasets/{pagina.name}"
         nav_datasets.append({titulo: src_uri})
-    for esquema in sorted((docs / "datasets").glob("*.schema.json")):
-        arquivos.append((f"{destino}/datasets/{esquema.name}", esquema))
+    for esquema in sorted(datasets.glob("*.schema.json")):
+        arquivos.append((f"{destino}/datasets/{esquema.name}", _arquivo_seguro(esquema, raiz)))
 
     log.info("dados do %s importados da versão %s (%d arquivos)", repo, tag, len(arquivos))
     nav = [{"Visão geral": indice}, *nav_datasets]

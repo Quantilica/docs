@@ -290,6 +290,88 @@ def test_importa_sem_docs_ou_sem_readme_nao_importa(dados_fetchers, tmp_path, mo
     assert dados_fetchers._importa(ENTRADA) is None
 
 
+@pytest.fixture
+def segredo(tmp_path):
+    """Um arquivo fora do repositório do fetcher, que nenhum link simbólico pode expor."""
+    arquivo = tmp_path / "segredo" / "token.txt"
+    arquivo.parent.mkdir()
+    arquivo.write_text("# conteúdo reservado\n", encoding="utf-8")
+    return arquivo
+
+
+@pytest.mark.parametrize("alvo", ["README.md", "datasets/serie.md", "datasets/serie.schema.json"])
+def test_importa_recusa_arquivo_que_e_link_simbolico(dados_fetchers, repo_local, segredo, alvo):
+    arquivo = repo_local / "x-fetcher" / "docs" / alvo
+    arquivo.unlink()
+    arquivo.symlink_to(segredo)
+    with pytest.raises(RuntimeError, match="link simbólico"):
+        dados_fetchers._importa(ENTRADA)
+
+
+def test_importa_recusa_link_simbolico_mesmo_dentro_do_repositorio(dados_fetchers, repo_local):
+    docs = repo_local / "x-fetcher" / "docs"
+    (docs / "datasets" / "copia.md").symlink_to(docs / "datasets" / "serie.md")
+    with pytest.raises(RuntimeError, match="link simbólico"):
+        dados_fetchers._importa(ENTRADA)
+
+
+def test_importa_recusa_pasta_datasets_que_e_link_simbolico(
+    dados_fetchers, repo_local, segredo
+):
+    datasets = repo_local / "x-fetcher" / "docs" / "datasets"
+    for arquivo in datasets.iterdir():
+        arquivo.unlink()
+    datasets.rmdir()
+    (segredo.parent / "x.md").write_text("# fora\n", encoding="utf-8")
+    datasets.symlink_to(segredo.parent, target_is_directory=True)
+    with pytest.raises(RuntimeError, match="link simbólico"):
+        dados_fetchers._importa(ENTRADA)
+
+
+def test_importa_recusa_docs_que_e_link_simbolico(dados_fetchers, repo_local, segredo):
+    docs = repo_local / "x-fetcher" / "docs"
+    fora = repo_local / "outro-docs"
+    docs.rename(fora)
+    docs.symlink_to(fora, target_is_directory=True)
+    with pytest.raises(RuntimeError, match="link simbólico"):
+        dados_fetchers._importa(ENTRADA)
+
+
+def test_arquivo_seguro_recusa_caminho_que_sai_do_repositorio(dados_fetchers, tmp_path):
+    raiz = tmp_path / "repo"
+    raiz.mkdir()
+    (tmp_path / "fora.md").write_text("x", encoding="utf-8")
+    assert dados_fetchers._arquivo_seguro(raiz / "dentro.md", raiz) == raiz / "dentro.md"
+    with pytest.raises(RuntimeError, match="fora do repositório"):
+        dados_fetchers._arquivo_seguro(raiz / ".." / "fora.md", raiz)
+
+
+def test_link_simbolico_no_fetcher_so_avisa_sem_strict_e_falha_com_strict(
+    dados_fetchers, repo_local, segredo, monkeypatch
+):
+    readme = repo_local / "x-fetcher" / "docs" / "README.md"
+    readme.unlink()
+    readme.symlink_to(segredo)
+    config = {
+        "nav": [{"x": "fontes/p/x-fetcher.md"}],
+        "extra": {
+            "registro_fetchers": [
+                {
+                    "repo": "https://github.com/Quantilica/x-fetcher",
+                    "docs_pasta": "p",
+                    "distribution": "x-fetcher",
+                }
+            ]
+        },
+    }
+    dados_fetchers.on_config(config)  # sem strict: não publica os dados daquele fetcher
+    assert config["nav"] == [{"x": "fontes/p/x-fetcher.md"}]
+    assert dados_fetchers._importados == []
+    monkeypatch.setenv("DADOS_FETCHERS_STRICT", "1")
+    with pytest.raises(RuntimeError, match="link simbólico"):
+        dados_fetchers.on_config(config)
+
+
 def test_importa_ou_erro_devolve_a_excecao(dados_fetchers, monkeypatch):
     def quebra(entrada):
         raise RuntimeError("sem rede")
