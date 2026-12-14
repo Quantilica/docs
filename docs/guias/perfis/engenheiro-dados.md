@@ -24,7 +24,8 @@ Você é responsável pela infraestrutura que serve os analistas. Constrói pipe
 ### Pipeline de inflação em 3 comandos
 
 ```bash
-# 1. Coletar as tabelas do SNIPC (uma vez, ou a cada revisão)
+# 1. Coletar as tabelas do SNIPC, uma por agregado (uma vez, ou a cada revisão).
+#    O fetch.toml do pipeline lista as 25 tabelas; a 7060 é a do IPCA desde 2020.
 quantilica ibge-sidra sync 7060 -o ./data/ibge-sidra
 
 # 2. Carregar o bruto no PostgreSQL (só a versão vigente de cada consulta)
@@ -35,15 +36,23 @@ quantilica sql plugin install https://github.com/Quantilica/quantilica-pipelines
 quantilica sql run ibge/precos/snipc
 ```
 
+O `sync` grava, ao lado de cada arquivo baixado, um `.manifest.json` com a URL de origem, o horário da coleta e o SHA-256. Para conferir o que foi coletado:
+
+```bash
+quantilica manifests status -r ./data/ibge-sidra   # por dataset: coletas, última coleta e idade
+quantilica manifests list -r ./data/ibge-sidra     # um manifesto por linha
+quantilica manifests show <arquivo-de-dados>       # todos os campos de um manifesto
+```
+
 ```python
-# Verificar manifesto de execução gerado automaticamente
+# O manifesto é um JSON simples, ao lado do arquivo de dados
 import json
 from pathlib import Path
 
-manifests = list(Path("manifests/").glob("*.execution.json"))
-latest = json.loads(manifests[-1].read_text())
-print(latest["rows_loaded"], "linhas carregadas")
-print(latest["sha256"])  # hash do arquivo de origem
+manifestos = sorted(Path("data/ibge-sidra").rglob("*.manifest.json"))
+ultimo = json.loads(manifestos[-1].read_text(encoding="utf-8"))
+print(ultimo["url"], ultimo["fetched_at"])
+print(ultimo["sha256"])  # hash do arquivo baixado
 ```
 
 ## Os conceitos que importam para você

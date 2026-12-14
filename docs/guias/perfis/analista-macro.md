@@ -19,7 +19,7 @@ Você acompanha PIB, IPCA, desemprego, juros e câmbio. Tira gráficos para reun
 
 1. **5 minutos:** baixe IPCA pelo [Quickstart aba IBGE](../../quickstart.md). Confirme que a API responde e que sua máquina está pronta.
 2. **15 minutos:** rode a receita **[Curva de Phillips brasileira](../receitas/curva-phillips.md)** — IPCA × PNAD-C mensal, gráfico pronto.
-3. **30 minutos:** monte o painel multi-fonte da receita **[Análise Econômica Multi-Fonte](../receitas/analise-economica-multi-fonte.md)** — IBGE + Tesouro + emprego em um único fluxo.
+3. **30 minutos:** monte o painel multi-fonte da receita **[Análise Econômica Multi-Fonte](../receitas/analise-economica-multi-fonte.md)** — IBGE + Tesouro + CAGED em um único fluxo.
 
 ### IPCA em 10 linhas
 
@@ -29,18 +29,19 @@ from ibge_sidra_fetcher.sidra import Parametro, Formato, Precisao
 import polars as pl
 
 param = Parametro(
-    agregado="1737",               # IPCA mensal por componente
+    agregado="1737",               # IPCA, série histórica desde dez/1979
     territorios={"1": ["all"]},    # Brasil
-    variaveis=["2266"],            # variação mensal (%)
+    variaveis=["63"],              # variação mensal (%); 2265 = acumulado em 12 meses
     periodos=[],
     classificacoes={},
     formato=Formato.A,
     decimais={"": Precisao.M},
 )
 with SidraClient(timeout=60) as client:
-    df = pl.DataFrame(client.get(param.url()))
+    rows = client.get(param.url())
 
-print(df.select(["D2N", "V"]).tail(12))  # últimos 12 meses
+df = pl.DataFrame(rows[1:])  # a primeira linha é o cabeçalho descritivo
+print(df.select(["D3N", "V"]).tail(12))  # últimos 12 meses
 ```
 
 ## O conceito que importa para você
@@ -57,4 +58,4 @@ print(df.select(["D2N", "V"]).tail(12))  # últimos 12 meses
 
 - [`quantilica-pipelines`](../../fundacoes/quantilica-pipelines.md) — catálogo de pipelines (macro, setorial e IBGE) prontos para carregar em PostgreSQL.
 - [`quantilica-sql`](../../fundacoes/quantilica-sql.md) — quando seu fluxo virou pipeline e você quer warehouse com as revisões preservadas.
-- [Cookbook completo](../receitas/index.md) — receitas que você pode parafrasear.
+- [Todas as receitas](../receitas/index.md) — receitas que você pode parafrasear.

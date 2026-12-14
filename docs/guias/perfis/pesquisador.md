@@ -27,17 +27,21 @@ Você publica em journals, defende tese, ou produz nota técnica que será lida 
 import json
 from pathlib import Path
 
-# Manifesto gerado automaticamente ao lado de cada download
-manifest = json.loads(Path("data/ipca.manifest.json").read_text())
+# Manifesto gravado automaticamente ao lado de cada download (<arquivo>.manifest.json)
+manifest = json.loads(
+    Path("data/ibge-sidra/t-7060/t-7060_p-202610_f-a_n1-all_v-all_c315-all@20261112.json.manifest.json").read_text()
+)
 
-print(manifest["sha256"])        # hash SHA-256 do arquivo original
-print(manifest["source_url"])    # URL exata e versionada da fonte
-print(manifest["downloaded_at"]) # timestamp do download
-print(manifest["producer"])      # pacote que gerou o dado
-print(manifest["producer_version"])  # versão do produtor
+print(manifest["sha256"])      # hash SHA-256 do arquivo baixado
+print(manifest["url"])         # URL exata da fonte
+print(manifest["fetched_at"])  # momento do download (UTC)
+print(manifest["producer"])    # pacote que gerou o dado
+print(manifest["source_meta"]["last_modified"])  # data de modificação informada pela fonte
 
 # Cole esses valores no apêndice de replicação do paper
 ```
+
+O campo `producer_version` existe no esquema do manifesto, mas os manifestos que o `sync` grava hoje o trazem vazio (`null`): anote a versão do fetcher na metodologia você mesmo (`uv pip show <pacote>`).
 
 ```sql
 -- Reproduzir snapshot histórico exato (quantilica-sql, tabela 1737 do SIDRA)
@@ -53,7 +57,7 @@ FROM ibge_sidra.dados_em(DATE '2024-01-15', '1737');  -- data de corte do paper 
 
 - **Versione manifestos no git do paper.** O arquivo bruto pode estar no Zenodo, em S3, no HD externo. Mas o `.manifest.json` (SHA-256 + URL + timestamp) entra no repositório de replicação. É leve e suficiente.
 - **Anexe a query SQL com `dados_em(snapshot_date, tabela)`.** Se você usa o `quantilica-sql`, deixe explícita a data de corte. O grupo do referee consegue reproduzir mesmo se o IBGE revisar a série amanhã.
-- **Sempre cite a versão do producer.** O manifesto guarda `producer` e `producer_version`. Reportar isso na metodologia é o mínimo defensável.
+- **Sempre cite a versão do fetcher.** O manifesto guarda o `producer`, mas não a versão (`producer_version` vem vazio): registre-a você, com `uv pip show <pacote>`. Reportar isso na metodologia é o mínimo defensável.
 - **Cuidado com agregações pré-pandemia.** Vários datasets têm quebras estruturais em 2020. Sinalize datas de corte ou use dummies — não esconda.
 
 ## Caminho de aprofundamento

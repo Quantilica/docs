@@ -1,11 +1,11 @@
 ---
-title: Casos de uso por persona
+title: Casos de uso por perfil
 description: Encontre o caminho mais curto entre o seu trabalho e a Quantilica — atalhos por perfil profissional.
 ---
 
 # Quem usa Quantilica
 
-Esta seção é um atalho. Você descreve o seu trabalho; a página devolve as três ferramentas mais úteis, a receita do Cookbook que faz sentido começar, e o conceito que vale ler antes.
+Esta seção é um atalho. Você descreve o seu trabalho; a página devolve as três ferramentas mais úteis, a receita que faz sentido começar, e o conceito que vale ler antes.
 
 ## Por perfil
 
