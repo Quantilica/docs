@@ -28,6 +28,13 @@ Para reescrever os blocos nos arquivos:
 Variáveis de ambiente:
     REGISTRO_LOCAL   caminho de um registry.json local (build sem rede).
     REGISTRO_URL     outra URL do registro (padrão: o índice público).
+    REGISTRO_TENTATIVAS, REGISTRO_ESPERA
+                     tentativas (3) e espera inicial em segundos (1, dobra a cada falha).
+
+Para o CI baixar o registro uma vez e reutilizá-lo:
+
+    uv run python hooks/registro.py --baixar registry.json
+    REGISTRO_LOCAL=$PWD/registry.json uv run properdocs build --strict
 
 Falha o build se o registro não carregar, se o `sha256` não bater ou se um
 coletor aponta para uma `docs_pasta` sem grupo em `extra.fontes_grupos`.
@@ -54,6 +61,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 URL_PADRAO = "https://index.quantilica.com/registry.json"
 VERSAO_ESPERADA = 2
+TENTATIVAS_PADRAO = 3
+ESPERA_PADRAO = 1
 SENTINELA_NAV = "registro:fetchers"
 GRUPOS_CHAVE = "fontes_grupos"
 
@@ -83,34 +92,46 @@ def _sha256(doc: dict) -> str:
     return hashlib.sha256(canon.encode("utf-8")).hexdigest()
 
 
-def _baixa(url: str, tentativas: int = 4) -> bytes:
+def _inteiro_do_ambiente(nome: str, padrao: int) -> int:
+    try:
+        return max(int(os.environ.get(nome, padrao)), 1)
+    except ValueError:
+        return padrao
+
+
+def _baixa(url: str, tentativas: int | None = None, espera: int | None = None) -> bytes:
+    """Baixa `url` com novas tentativas e espera crescente (`espera`, 2x, 4x... segundos).
+
+    Padrão: 3 tentativas, esperando 1 s e 2 s entre elas (sem espera depois da última).
+    `REGISTRO_TENTATIVAS` e `REGISTRO_ESPERA` mudam os padrões.
+    """
+    if tentativas is None:
+        tentativas = _inteiro_do_ambiente("REGISTRO_TENTATIVAS", TENTATIVAS_PADRAO)
+    if espera is None:
+        espera = _inteiro_do_ambiente("REGISTRO_ESPERA", ESPERA_PADRAO)
+    if not url.startswith("https://"):
+        raise RegistroError(f"registro fora de https: {url}")
     ultimo: Exception | None = None
     for n in range(tentativas):
         try:
-            req = urllib.request.Request(
-                url, headers={"User-Agent": "quantilica-docs-build"}
-            )
-            with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - https fixo
+            req = urllib.request.Request(url, headers={"User-Agent": "quantilica-docs-build"})  # noqa: S310 - https conferido acima
+            with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - https conferido acima
                 return resp.read()
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             ultimo = exc
-            time.sleep(2**n)
+            if n < tentativas - 1:
+                time.sleep(espera * 2**n)
     raise RegistroError(f"registro público indisponível em {url}: {ultimo}")
 
 
-def carregar_registro() -> list[dict]:
-    """Lista de coletores do registro (local ou público), validada."""
-    local = os.environ.get("REGISTRO_LOCAL")
-    if local:
-        bruto = Path(local).read_bytes()
-        origem = local
-    else:
-        origem = os.environ.get("REGISTRO_URL", URL_PADRAO)
-        bruto = _baixa(origem)
+def le_registro(bruto: bytes | str, origem: str) -> list[dict]:
+    """Valida o JSON do registro e devolve a lista de coletores."""
     try:
         doc = json.loads(bruto)
     except ValueError as exc:
         raise RegistroError(f"registro de {origem} não é JSON: {exc}") from exc
+    if not isinstance(doc, dict):
+        raise RegistroError(f"registro de {origem}: esperado um objeto JSON")
     if doc.get("version") != VERSAO_ESPERADA:
         raise RegistroError(
             f"registro de {origem}: formato {doc.get('version')!r}, esperado {VERSAO_ESPERADA}"
@@ -124,8 +145,35 @@ def carregar_registro() -> list[dict]:
         for campo in ("id", "distribution", "nome", "docs_pasta"):
             if campo not in f:
                 raise RegistroError(f"registro de {origem}: coletor sem `{campo}`: {f}")
+    return fetchers
+
+
+def carregar_registro() -> list[dict]:
+    """Lista de coletores do registro (local ou público), validada."""
+    local = os.environ.get("REGISTRO_LOCAL")
+    if local:
+        bruto = Path(local).read_bytes()
+        origem = local
+    else:
+        origem = os.environ.get("REGISTRO_URL", URL_PADRAO)
+        bruto = _baixa(origem)
+    fetchers = le_registro(bruto, origem)
     log.info("registro carregado de %s: %d coletores", origem, len(fetchers))
     return fetchers
+
+
+def baixar_registro(destino: Path) -> int:
+    """Grava o registro público (validado) em `destino`; devolve o número de coletores.
+
+    Uso no CI: baixa uma vez e aponta `REGISTRO_LOCAL` para o arquivo, de modo que
+    a conferência das páginas, o build e a conferência dos redirects leiam a mesma cópia.
+    """
+    origem = os.environ.get("REGISTRO_URL", URL_PADRAO)
+    bruto = _baixa(origem)
+    fetchers = le_registro(bruto, origem)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(bruto)
+    return len(fetchers)
 
 
 # ---------------------------------------------------------------- grupos
@@ -157,9 +205,7 @@ def organiza(fetchers: list[dict], grupos: list[dict]) -> list[dict]:
     pastas_conhecidas = {g["pasta"] for g in grupos}
     sem_grupo = sorted(set(por_pasta) - pastas_conhecidas)
     if sem_grupo:
-        raise RegistroError(
-            f"docs_pasta sem grupo em extra.{GRUPOS_CHAVE}: {', '.join(sem_grupo)}"
-        )
+        raise RegistroError(f"docs_pasta sem grupo em extra.{GRUPOS_CHAVE}: {', '.join(sem_grupo)}")
     saida = []
     for g in grupos:
         membros = dict(por_pasta.get(g["pasta"], {}))
@@ -182,9 +228,7 @@ def organiza(fetchers: list[dict], grupos: list[dict]) -> list[dict]:
             else:
                 itens.append(entrada)
         itens.extend(membros[k] for k in sorted(membros))
-        saida.append(
-            {**g, "itens": itens, "fetchers": [i for i in itens if "distribution" in i]}
-        )
+        saida.append({**g, "itens": itens, "fetchers": [i for i in itens if "distribution" in i]})
     return saida
 
 
@@ -216,9 +260,7 @@ def monta_nav(nav: list, grupos: list[dict]) -> None:
         return False
 
     if not _troca(nav):
-        raise RegistroError(
-            f"`{SENTINELA_NAV}` não está na navegação do properdocs.yml"
-        )
+        raise RegistroError(f"`{SENTINELA_NAV}` não está na navegação do properdocs.yml")
 
 
 # ---------------------------------------------------------------- redirects
@@ -236,9 +278,7 @@ def redirects_do_historico(fetchers: list[dict]) -> dict[str, str]:
     return mapa
 
 
-def mescla_redirects(
-    manuais: dict[str, str], gerados: dict[str, str]
-) -> dict[str, str]:
+def mescla_redirects(manuais: dict[str, str], gerados: dict[str, str]) -> dict[str, str]:
     """Junta os mapas; o mesmo caminho com destinos diferentes é erro."""
     for origem, destino in gerados.items():
         if manuais.get(origem, destino) != destino:
@@ -255,21 +295,16 @@ def _tabela(grupos: list[dict]) -> str:
     linhas = ["| Domínio | Coletores | Fonte oficial |", "|---|---|---|"]
     for g in grupos:
         links = ", ".join(
-            f"[{f['distribution']}]({g['pasta']}/{f['distribution']}.md)"
-            for f in g["fetchers"]
+            f"[{f['distribution']}]({g['pasta']}/{f['distribution']}.md)" for f in g["fetchers"]
         )
-        linhas.append(
-            f"| [{g['curto']}]({g['pasta']}/index.md) | {links} | {g['fonte']} |"
-        )
+        linhas.append(f"| [{g['curto']}]({g['pasta']}/index.md) | {links} | {g['fonte']} |")
     return "\n".join(linhas) + "\n"
 
 
 def _lista_coletores(g: dict) -> str:
     linhas = []
     for f in g["fetchers"]:
-        linhas.append(
-            f"- **[{f['distribution']}]({f['distribution']}.md)** — {f['nome']}"
-        )
+        linhas.append(f"- **[{f['distribution']}]({f['distribution']}.md)** — {f['nome']}")
     return "\n".join(linhas) + "\n"
 
 
@@ -300,18 +335,14 @@ def aplica_blocos(texto: str, rel: str, grupos: list[dict], *, marcadores: bool)
         gerado = "\n" + geradores[nome]() + "\n"
         if not marcadores:
             return gerado
-        return (
-            f"<!-- registro:inicio {nome} -->\n{gerado}<!-- registro:fim {nome} -->\n"
-        )
+        return f"<!-- registro:inicio {nome} -->\n{gerado}<!-- registro:fim {nome} -->\n"
 
     return _BLOCO.sub(_sub, texto)
 
 
 def paginas_com_blocos() -> list[Path]:
     return [
-        p
-        for p in sorted(DOCS.rglob("*.md"))
-        if "<!-- registro:inicio " in p.read_text("utf-8")
+        p for p in sorted(DOCS.rglob("*.md")) if "<!-- registro:inicio " in p.read_text("utf-8")
     ]
 
 
@@ -348,9 +379,8 @@ def _yml() -> dict:
         pass
 
     _Loader.add_multi_constructor("", lambda loader, suffix, node: None)
-    return yaml.load(
-        (ROOT / "properdocs.yml").read_text(encoding="utf-8"), Loader=_Loader
-    )
+    texto = (ROOT / "properdocs.yml").read_text(encoding="utf-8")
+    return yaml.load(texto, Loader=_Loader)  # noqa: S506 - subclasse de SafeLoader
 
 
 def carregar_grupos_do_yml() -> list[dict]:
@@ -382,9 +412,7 @@ def on_config(config):
     if plugin is None:
         raise RegistroError("plugin `redirects` não está habilitado")
     mapa = plugin.config["redirect_maps"]
-    plugin.config["redirect_maps"] = mescla_redirects(
-        dict(mapa), redirects_do_historico(fetchers)
-    )
+    plugin.config["redirect_maps"] = mescla_redirects(dict(mapa), redirects_do_historico(fetchers))
 
     # Para o hook dados_fetchers: coletores com página no site.
     config["extra"]["registro_fetchers"] = [f for f in fetchers if f.get("docs_pasta")]
@@ -394,14 +422,22 @@ def on_config(config):
 def on_page_markdown(markdown, page, config, files):
     if "<!-- registro:inicio " not in markdown:
         return markdown
-    return aplica_blocos(
-        markdown, page.file.src_uri, _estado["grupos"], marcadores=False
-    )
+    return aplica_blocos(markdown, page.file.src_uri, _estado["grupos"], marcadores=False)
+
+
+def _main(argv: list[str]) -> int:
+    if argv[:1] == ["--baixar"] and len(argv) == 2:
+        n = baixar_registro(Path(argv[1]))
+        print(f"registro gravado em {argv[1]}: {n} coletores")
+        return 0
+    if argv == ["--escrever"]:
+        grupos = organiza(carregar_registro(), carregar_grupos_do_yml())
+        mudadas = escreve_blocos(grupos)
+        print("\n".join(f"reescrito: {m}" for m in mudadas) or "blocos já em dia")
+        return 0
+    print(__doc__)
+    return 2
 
 
 if __name__ == "__main__":
-    if "--escrever" not in sys.argv:
-        sys.exit(__doc__)
-    _grupos_yml = organiza(carregar_registro(), carregar_grupos_do_yml())
-    _mudadas = escreve_blocos(_grupos_yml)
-    print("\n".join(f"reescrito: {m}" for m in _mudadas) or "blocos já em dia")
+    sys.exit(_main(sys.argv[1:]))
