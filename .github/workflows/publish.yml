@@ -139,6 +139,9 @@ jobs:
 
   # Se a publicação agendada (a diária, que pega as versões novas dos fetchers) falhar, o
   # site fica parado na versão anterior sem ninguém perceber: abre (ou atualiza) uma issue.
+  # O alerta é só a issue que este workflow abriu: título exato, rótulo dedicado e autor
+  # github-actions[bot]. Uma issue de outra pessoa com o mesmo título não silencia o alerta
+  # (a nova é aberta) nem é fechada por ele.
   alerta-falha:
     name: Alerta de falha da publicação diária
     if: failure() && github.event_name == 'schedule'
@@ -153,14 +156,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITULO: "A publicação diária do site falhou"
+          ROTULO: "publicacao-falhou"
+          AUTOR: "github-actions[bot]"
         run: |
-          titulo="A publicação diária do site falhou"
           corpo="A execução agendada não publicou o site: ${RUN_URL}. O site continua na última versão publicada. Esta issue fecha sozinha quando uma publicação agendada der certo."
-          numero=$(gh issue list --repo "$REPO" --state open --search "\"$titulo\" in:title" --json number --jq '.[0].number // empty')
+          gh label create "$ROTULO" --repo "$REPO" --color B60205 --force \
+            --description "Alerta automático de falha da publicação diária"
+          numeros=$(gh api --paginate "repos/$REPO/issues?state=open&labels=$ROTULO&per_page=100" \
+            --jq '.[] | select(.user.login == env.AUTOR and (.pull_request | not) and .title == env.TITULO) | .number')
+          numero=${numeros%%$'\n'*}
           if [ -n "$numero" ]; then
             gh issue comment "$numero" --repo "$REPO" --body "Falhou de novo: ${RUN_URL}"
           else
-            gh issue create --repo "$REPO" --title "$titulo" --body "$corpo"
+            gh issue create --repo "$REPO" --title "$TITULO" --label "$ROTULO" --body "$corpo"
           fi
 
   alerta-resolvido:
@@ -177,9 +186,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITULO: "A publicação diária do site falhou"
+          ROTULO: "publicacao-falhou"
+          AUTOR: "github-actions[bot]"
         run: |
-          titulo="A publicação diária do site falhou"
-          for numero in $(gh issue list --repo "$REPO" --state open --search "\"$titulo\" in:title" --json number --jq '.[].number'); do
+          numeros=$(gh api --paginate "repos/$REPO/issues?state=open&labels=$ROTULO&per_page=100" \
+            --jq '.[] | select(.user.login == env.AUTOR and (.pull_request | not) and .title == env.TITULO) | .number')
+          for numero in $numeros; do
             gh issue close "$numero" --repo "$REPO" --comment "Publicação agendada concluída: ${RUN_URL}"
           done
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,3 +52,33 @@ def test_as_fontes_do_css_existem():
     assert arquivos
     for nome in arquivos:
         assert (ROOT / "docs" / "assets" / "fonts" / nome).is_file(), nome
+
+
+def _publish() -> dict:
+    texto = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+    return yaml.safe_load(texto)
+
+
+@pytest.mark.parametrize("job", ["alerta-falha", "alerta-resolvido"])
+def test_alerta_so_enxerga_a_issue_que_o_proprio_workflow_abriu(job):
+    # Qualquer pessoa pode abrir uma issue com o mesmo título: sem filtrar por autor, rótulo
+    # e título exato, ela silenciaria o alerta (ou seria fechada por ele).
+    passo = _publish()["jobs"][job]["steps"][0]
+    assert passo["env"]["AUTOR"] == "github-actions[bot]"
+    assert passo["env"]["ROTULO"] == "publicacao-falhou"
+    script = passo["run"]
+    assert "labels=$ROTULO" in script
+    assert ".user.login == env.AUTOR" in script
+    assert ".title == env.TITULO" in script
+    assert "--search" not in script  # a busca por texto aceita títulos parecidos
+
+
+def test_alerta_cria_o_rotulo_e_abre_a_issue_com_ele():
+    script = _publish()["jobs"]["alerta-falha"]["steps"][0]["run"]
+    assert 'gh label create "$ROTULO"' in script
+    assert '--label "$ROTULO"' in script
+
+
+@pytest.mark.parametrize("job", ["alerta-falha", "alerta-resolvido"])
+def test_alerta_tem_so_a_permissao_de_issues(job):
+    assert _publish()["jobs"][job]["permissions"] == {"issues": "write"}
