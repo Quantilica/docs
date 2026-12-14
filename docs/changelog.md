@@ -120,7 +120,7 @@ clonar o monorepo.
 - **Dependências por versão de registro:** `sidra-fetcher` passa a depender de
   `quantilica-core>=0.3.1` e `sidra-sql` de `sidra-fetcher>=0.7.2` — ambos antes
   fixados via `git+https`. (`typer`/`rich` continuam fornecidos pelo host
-  `quantilica-cli`, não pelos fetchers — ver [Arquitetura de CLI](conceitos/arquitetura.md#arquitetura-de-cli-híbrida).)
+  `quantilica-cli`, não pelos fetchers — ver [Arquitetura de CLI](conceitos/arquitetura.md#arquitetura-de-cli).)
 - **Publicação automatizada:** cada repositório ganhou um workflow de CI com
   **Trusted Publishing (OIDC)** via GitHub Actions, sem tokens de API de longa
   duração — TestPyPI primeiro, PyPI em seguida, a cada tag `v*`.
