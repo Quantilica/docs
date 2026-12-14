@@ -192,9 +192,11 @@ plugins:
       lang:
         - pt
         - en
-      # Sem hífen nem sublinhado como separador: `sih-rd` e `ibge_sidra_fetcher`
-      # são um termo só (a busca do tema completa o prefixo, então `sih` também acha).
-      separator: '[\s,:!=\[\]()"/]+|\.(?!\d)|&[lg]t;'
+      # O hífen separa termos (padrão do tema): `sidra` e `fetcher` acham `ibge-sidra-fetcher`
+      # e `sih` acha `sih-rd`. Sem ele a busca só completa o prefixo da palavra inteira, e
+      # `sidra` não casaria o termo `ibge-sidra-fetcher`. O sublinhado continua dentro do
+      # termo (`valores_regional` é um identificador só; separá-lo piora a busca exata).
+      separator: '[\s\-,:!=\[\]()"/]+|\.(?!\d)|&[lg]t;'
   - git-revision-date-localized:
       type: date
       locale: pt

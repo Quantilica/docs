@@ -43,6 +43,30 @@ def test_o_site_nao_carrega_fontes_nem_scripts_de_terceiros_em_todas_as_paginas(
     assert "fonts.googleapis.com" not in main
 
 
+def _separador_da_busca() -> re.Pattern[str]:
+    for plugin in _yml()["plugins"]:
+        if isinstance(plugin, dict) and "search" in plugin:
+            return re.compile(plugin["search"]["separator"])
+    raise AssertionError("plugin search sem separator")
+
+
+@pytest.mark.parametrize(
+    ("texto", "termos"),
+    [
+        # Partes de palavras compostas acham o conjunto (`sidra` -> `ibge-sidra-fetcher`).
+        ("ibge-sidra-fetcher", ["ibge", "sidra", "fetcher"]),
+        ("sih-rd", ["sih", "rd"]),
+        ("a,b:c (d)", ["a", "b", "c", "d"]),
+        ("pasta/arquivo.csv", ["pasta", "arquivo", "csv"]),
+        # O sublinhado e o ponto entre dígitos ficam dentro do termo.
+        ("valores_regional", ["valores_regional"]),
+        ("v1.2.3", ["v1.2.3"]),
+    ],
+)
+def test_busca_separa_palavras_compostas_pelo_hifen(texto, termos):
+    assert [t for t in _separador_da_busca().split(texto) if t] == termos
+
+
 def _main_html() -> str:
     return (ROOT / "overrides" / "main.html").read_text(encoding="utf-8")
 
