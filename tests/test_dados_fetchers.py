@@ -359,9 +359,7 @@ def test_importa_recusa_link_simbolico_mesmo_dentro_do_repositorio(dados_fetcher
         dados_fetchers._importa(ENTRADA)
 
 
-def test_importa_recusa_pasta_datasets_que_e_link_simbolico(
-    dados_fetchers, repo_local, segredo
-):
+def test_importa_recusa_pasta_datasets_que_e_link_simbolico(dados_fetchers, repo_local, segredo):
     datasets = repo_local / "x-fetcher" / "docs" / "datasets"
     for arquivo in datasets.iterdir():
         arquivo.unlink()
