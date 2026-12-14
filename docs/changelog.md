@@ -235,7 +235,6 @@ antigos precisam ser atualizados.
 ## 2026-Q1 — `quantilica-analytics` lançado
 
 - Camada analítica iniciada: reader multi-formato, writer Parquet com proveniência embarcada.
-- Plano completo em [`QUANTILICA_IO_PLAN.md`](https://github.com/Quantilica/.github/blob/main/QUANTILICA_IO_PLAN.md).
 
 ## 2025-Q4 — Harmonização de nomenclatura
 
