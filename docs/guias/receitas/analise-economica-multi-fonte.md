@@ -1,212 +1,188 @@
 ---
 title: "Receita: análise econômica multi-fonte"
-description: IPCA do IBGE, yields do Tesouro Direto e salários da RAIS num painel macroeconômico — modularidade em prática.
+description: IPCA do IBGE, yields do Tesouro Direto e salários de admissão do Novo CAGED num painel macroeconômico mensal — modularidade em prática.
 ---
 
 # Receita: Análise Econômica Multi-Fonte
 
-Quando o juro real sobe, o salário real acompanha — ou o emprego paga a conta? Nenhuma fonte isolada responde: o IPCA mora no IBGE, os yields no Tesouro, os salários na RAIS. Esta receita monta o painel macroeconômico completo com três ferramentas independentes, sem dependências cruzadas — **[Modularidade](../../conceitos/principios.md#modularidade)** saindo do princípio abstrato para a prática.
+Quando o juro real sobe, o salário real acompanha — ou o emprego paga a conta? Nenhuma fonte isolada responde: o IPCA mora no IBGE, os yields no Tesouro, os salários no CAGED. Esta receita monta o painel macroeconômico mensal com três ferramentas independentes, sem dependências cruzadas — **[Modularidade](../../conceitos/principios.md#modularidade)** saindo do princípio abstrato para a prática.
 
 ## Objetivo
 
-Responder à pergunta: **como yield real (yield nominal − inflação esperada) se relaciona com crescimento de salários reais ao longo do tempo?**
+Responder à pergunta: **como a taxa real dos títulos públicos se relaciona com o salário real de admissão ao longo do tempo?**
 
 Para isso precisamos de:
 
-- IPCA mensal acumulado em 12 meses → inflação realizada (proxy de expectativa).
-- Yield médio mensal da NTN-B (indexada ao IPCA) e LTN (prefixada).
-- Salário médio anual RAIS, deflacionado pelo IPCA.
+- IPCA acumulado em 12 meses e o número-índice do IPCA (para deflacionar) — inflação realizada, como proxy da expectativa.
+- Yield médio mensal do Tesouro IPCA+ (indexado ao IPCA) e do Tesouro Prefixado.
+- Salário mediano de admissão do Novo CAGED, mês a mês, a preços constantes.
 
 ## Pré-requisitos
 
 ```bash
-uv add ibge-sidra-fetcher pdet-fetcher "tesouro-direto-fetcher[analysis]" polars --index https://index.quantilica.com/simple/
+# como biblioteca, no seu projeto
+uv add ibge-sidra-fetcher "pdet-fetcher[analysis]" "tesouro-direto-fetcher[analysis]" polars --index https://index.quantilica.com/simple/
+
+# ou a CLI, para os downloads
+quantilica install tesouro-direto --extra analysis
+quantilica install pdet --extra analysis
 ```
 
 Para `pdet-fetcher`, é necessário ter o binário `7z` no `PATH` (descompressão `.7z`).
 
 ## Pipeline
 
-### 1. Buscar IPCA via SIDRA
+### 1. Baixar os dados do Tesouro e do CAGED
+
+```bash
+quantilica tesouro-direto sync taxas-dos-titulos-ofertados-pelo-tesouro-direto -o data/tesouro
+
+# Novo CAGED (2020 em diante): cerca de 3,5 GB de movimentações, um arquivo por mês
+quantilica pdet sync caged-2020 -o data/pdet
+quantilica pdet convert -i data/pdet --lake lake --dataset caged-2020-mov
+```
+
+Para um teste com poucos meses, gere o plano com `quantilica pdet check caged-2020 -o data/pdet --out plano.json`, deixe no JSON só os itens que quiser e baixe com `quantilica pdet sync --from-plan plano.json -o data/pdet`. O painel final cobre os meses que as três fontes têm em comum.
+
+O Novo CAGED chega ao lake em `lake/pdet/caged-2020-mov/ano=<ano>/mes=<mês>/caged-2020-mov_<AAAAMM>.parquet`, com as colunas como texto.
+
+### 2. Buscar o IPCA via SIDRA
 
 ```python
+from pathlib import Path
+
 import polars as pl
 from ibge_sidra_fetcher.fetcher import SidraClient
-from ibge_sidra_fetcher.sidra import Parametro, Formato, Precisao
+from ibge_sidra_fetcher.sidra import Formato, Parametro, Precisao
 
-# IPCA: tabela 1737, variável 2266 (variação mensal)
-ipca_param = Parametro(
+# IPCA: agregado 1737, variáveis 2265 (acumulado em 12 meses) e 2266 (número-índice)
+param = Parametro(
     agregado="1737",
     territorios={"1": ["all"]},
-    variaveis=["2266"],
+    variaveis=["2265", "2266"],
     periodos=[],
     classificacoes={},
     formato=Formato.A,
     decimais={"": Precisao.M},
 )
-
 with SidraClient(timeout=60) as client:
-    rows = client.get(ipca_param.url())
+    rows = client.get(param.url())
 
 ipca = (
-    pl.DataFrame(rows)
-    .select([
-        pl.col("D3C").alias("month_str"),  # YYYYMM
-        pl.col("V").cast(pl.Float64, strict=False).alias("ipca_pct"),
-    ])
-    .with_columns(
-        pl.col("month_str").str.strptime(pl.Date, "%Y%m").alias("month")
+    pl.DataFrame(rows[1:])  # a primeira linha é o cabeçalho descritivo
+    .select(
+        (pl.col("D3C") + "01").str.strptime(pl.Date, "%Y%m%d").alias("month"),  # AAAAMM
+        pl.col("D2C").alias("variavel"),
+        pl.col("V").cast(pl.Float64, strict=False).alias("valor"),
     )
-    .drop("month_str")
+    .drop_nulls()
+    .pivot(on="variavel", index="month", values="valor")
+    .rename({"2265": "ipca_12m", "2266": "indice_ipca"})
     .sort("month")
-    .with_columns(
-        # IPCA acumulado em 12 meses (rolling product)
-        ((pl.col("ipca_pct") / 100 + 1).log().rolling_sum(12).exp() - 1).alias("ipca_12m")
-    )
 )
-
-ipca.write_parquet("data/ipca.parquet")
-print(f"IPCA: {len(ipca)} meses")
 ```
 
-### 2. Buscar yields do Tesouro Direto
+### 3. Yields do Tesouro Direto
 
 ```python
-from pathlib import Path
 from tesouro_direto_fetcher import reader
-
-# Baixe antes pela CLI: quantilica td sync taxas-dos-titulos-ofertados-pelo-tesouro-direto -o data/tesouro
-
-# Ler CSV de preços/taxas em DataFrame Polars tipado
 from tesouro_direto_fetcher.constants import Column as C
 
-prices_csv = next(Path("data/tesouro").rglob("taxas-dos-titulos*.csv"))
-prices = reader.read_prices(prices_csv)
+prices = reader.read_prices(
+    next(Path("data/tesouro").rglob("taxas-dos-titulos*.csv"))
+)
 
-# Yield mensal médio por tipo de título (NTN-B prefixados longos vs LTN)
+# Taxa de compra média por mês: IPCA+ (NTN-B Principal) e Prefixado (LTN)
 yields_monthly = (
     prices.lazy()
-    .with_columns([
-        pl.col(C.REFERENCE_DATE.value).dt.truncate("1mo").alias("month"),
-    ])
+    .with_columns(pl.col(C.REFERENCE_DATE.value).dt.truncate("1mo").alias("month"))
     .filter(pl.col(C.BOND_TYPE.value).is_in(["Tesouro IPCA+", "Tesouro Prefixado"]))
-    .group_by(["month", C.BOND_TYPE.value])
+    .group_by("month", C.BOND_TYPE.value)
     .agg(pl.col(C.BUY_YIELD.value).mean().alias("yield_avg"))
     .collect()
-    .pivot(values="yield_avg", index="month", on=C.BOND_TYPE.value)
-    .rename({
-        "Tesouro IPCA+": "yield_real_ntnb",
-        "Tesouro Prefixado": "yield_nominal_ltn",
-    })
+    .pivot(on=C.BOND_TYPE.value, index="month", values="yield_avg")
+    .rename({"Tesouro IPCA+": "yield_ipca_mais", "Tesouro Prefixado": "yield_prefixado"})
     .sort("month")
 )
-
-yields_monthly.write_parquet("data/yields.parquet")
-print(f"Yields: {len(yields_monthly)} meses")
 ```
 
-### 3. Buscar salários médios RAIS
+### 4. Salário de admissão no Novo CAGED
 
 ```python
-from pathlib import Path
-from pdet_fetcher import convert_rais
+from quantilica.analytics.lake import scan_dataset
 
-# Baixe antes pela CLI: quantilica pdet sync rais -o data/rais/raw
-convert_rais(Path("data/rais/raw"), Path("data/rais/parquet"))
+caged = scan_dataset(Path("lake/pdet/caged-2020-mov"))
 
-# Salário médio anual (todos os vínculos)
-years = []
-for year in range(2010, 2024):
-    parquet_path = Path(f"data/rais/parquet/rais-vinculos/{year}.parquet")
-    if not parquet_path.exists():
-        continue
-    df = (
-        pl.scan_parquet(parquet_path)
-        .filter(pl.col("vl_remun_medio_nominal") > 0)
-        .select([
-            pl.lit(year).alias("year"),
-            pl.col("vl_remun_medio_nominal").mean().alias("avg_wage_nominal"),
-        ])
-        .collect()
+salario_admissao = (
+    caged.filter(pl.col("saldomovimentacao") == "1")  # +1 = admissão
+    .with_columns(
+        pl.date(pl.col("ano"), pl.col("mes").cast(pl.Int32), 1).alias("month"),
+        pl.col("salario").str.replace(",", ".").cast(pl.Float64, strict=False),
     )
-    years.append(df)
-
-wages_annual = pl.concat(years, how="vertical").sort("year")
-wages_annual.write_parquet("data/wages.parquet")
-print(f"Salários: {len(wages_annual)} anos")
+    .filter(pl.col("salario") > 0)
+    .group_by("month")
+    .agg(pl.col("salario").median().alias("salario_admissao"))
+    .sort("month")
+    .collect()
+)
 ```
 
-### 4. Combinar e analisar
+O salário vem como texto com vírgula decimal (`1800,00`), daí o `replace` antes do `cast`. A mediana, e não a média, porque a coluna traz valores absurdos que distorcem a média.
+
+### 5. Combinar e analisar
 
 ```python
-ipca = pl.read_parquet("data/ipca.parquet")
-yields = pl.read_parquet("data/yields.parquet")
-wages = pl.read_parquet("data/wages.parquet")
-
-# Join IPCA + yields por mês
-monthly = ipca.join(yields, on="month", how="inner")
-
-# Yield real implícito da LTN: (1 + yield_nominal) / (1 + ipca_12m) - 1
-monthly = monthly.with_columns(
-    ((1 + pl.col("yield_nominal_ltn") / 100) /
-     (1 + pl.col("ipca_12m")) - 1).alias("yield_real_implicit")
-)
-
-# Spread NTN-B vs yield real implícito (prêmio de inflação)
-monthly = monthly.with_columns(
-    (pl.col("yield_real_ntnb") / 100 - pl.col("yield_real_implicit")).alias("inflation_premium")
-)
-
-# Deflacionar salários: precisamos de IPCA acumulado por ano até dezembro
-ipca_dec = (
-    ipca.filter(pl.col("month").dt.month() == 12)
-    .with_columns(pl.col("month").dt.year().alias("year"))
-    .select(["year", "ipca_12m"])
-)
-
-wages_real = (
-    wages.join(ipca_dec, on="year", how="inner")
+painel = (
+    ipca.join(yields_monthly, on="month", how="inner")
+    .join(salario_admissao, on="month", how="inner")
     .with_columns(
-        # Deflate to base year (mais recente)
-        (pl.col("avg_wage_nominal") / (1 + pl.col("ipca_12m"))).alias("avg_wage_real")
+        # taxa real ex-post do Prefixado: (1 + nominal) / (1 + IPCA em 12 meses) - 1
+        (
+            ((1 + pl.col("yield_prefixado") / 100) / (1 + pl.col("ipca_12m") / 100) - 1)
+            * 100
+        ).alias("yield_real_prefixado"),
+        # salário a preços do último mês do painel
+        (
+            pl.col("salario_admissao")
+            / pl.col("indice_ipca")
+            * pl.col("indice_ipca").last()
+        ).alias("salario_real"),
     )
     .with_columns(
-        pl.col("avg_wage_real").pct_change().alias("real_wage_growth")
+        # taxa real contratada do IPCA+ menos a taxa real ex-post do Prefixado
+        (pl.col("yield_ipca_mais") - pl.col("yield_real_prefixado")).alias("diferenca"),
+        # variação do salário real em 12 meses (exige meses consecutivos no painel)
+        pl.col("salario_real").pct_change(12).mul(100).alias("salario_real_12m"),
     )
 )
 
-print("=== Yield real implícito vs. NTN-B (média mensal) ===")
-print(monthly.select([
-    pl.col("yield_real_ntnb").mean(),
-    (pl.col("yield_real_implicit") * 100).mean().alias("yield_real_implicit_pct"),
-    (pl.col("inflation_premium") * 100).mean().alias("inflation_premium_pct"),
-]))
-
-print("\n=== Crescimento real de salários (RAIS) ===")
-print(wages_real.select(["year", "avg_wage_real", "real_wage_growth"]))
-
-# Persistir resultado integrado
-monthly.write_parquet("data/macro_monthly.parquet")
-wages_real.write_parquet("data/wages_real.parquet")
+print(painel.tail(12))
+painel.write_parquet("data/macro_mensal.parquet")
 ```
 
 ## O que esta receita demonstra
 
-- **Modularidade**: três pacotes (`ibge-sidra-fetcher`, `tesouro-direto-fetcher`, `pdet-fetcher`) sem dependências cruzadas, compostos em camada do usuário.
-- **Idempotência**: as três etapas de extração são seguras para re-rodar — `ibge-sidra-fetcher` cacheia via `Last-Modified`, `quantilica td sync` verifica `last_modified` no CKAN, `quantilica pdet sync` pula `.7z` já baixados.
-- **Performance**: tudo em Polars com lazy evaluation; mesmo cobrindo 14 anos da RAIS (~700M registros), agregações finais rodam em segundos.
-- **Reprodutibilidade**: cada estágio salva um Parquet intermediário, então re-análises não exigem re-fetch.
+- **Modularidade**: três pacotes (`ibge-sidra-fetcher`, `tesouro-direto-fetcher`, `pdet-fetcher`) sem dependências cruzadas, compostos na camada do usuário.
+- **Idempotência**: as etapas de extração são seguras para re-rodar — `quantilica tesouro-direto sync` e `quantilica pdet sync` pulam o que já está baixado e atualizado, e o `convert` pula o que já está no lake.
+- **Reprodutibilidade**: o painel sai de arquivos locais com manifesto SHA-256 ao lado; quem refizer a análise com os mesmos arquivos obtém os mesmos números.
+- **Volume sob controle**: o Novo CAGED tem dezenas de milhões de movimentações; o `scan_dataset` avalia o filtro e a agregação de forma preguiçosa sobre o lake, e só o resultado mensal vai para a memória.
+
+## Pegadinhas
+
+- **IPCA em 12 meses e yields não são da mesma natureza.** A taxa real ex-post compara o yield de hoje com a inflação já passada; é uma aproximação da taxa real esperada, não a taxa real contratada. Para esta, use a do próprio Tesouro IPCA+.
+- **Os yields do Tesouro são médias das taxas de compra do mês.** Títulos de vencimentos diferentes entram na mesma média; para a análise de prazo, filtre um vencimento.
+- **CAGED é fluxo, não estoque.** O salário de admissão descreve quem entrou naquele mês, não o salário médio da economia. Para o estoque, existe a RAIS, anual e bem mais pesada (dezenas de GB para a série completa).
 
 ## Variações
 
-- **Substituir RAIS por CAGED** se quiser frequência mensal em vez de anual. Use `convert_caged` em vez de `convert_rais`.
-- **Adicionar PIB**: tabela SIDRA 1620, variável 116. Útil para testar correlação yield vs. ciclo econômico.
-- **Recortar por estado/setor**: filtre RAIS por `cnae_code` ou `state` antes de agregar.
+- **Saldo de emprego**: some `saldomovimentacao` por mês (admissões menos desligamentos) em vez do salário.
+- **Adicionar PIB**: tabela SIDRA 1620 (índice de volume trimestral do PIB, variável 583; confira com `quantilica ibge-sidra info 1620`). Útil para testar a correlação do yield com o ciclo econômico.
+- **Recortar por estado ou setor**: filtre o CAGED por `uf` (código IBGE de 2 dígitos) ou `secao` (seção da CNAE) antes de agregar.
 
 ## Saiba mais
 
-- **[ibge-sidra-fetcher](../../fontes/ibge/ibge-sidra-fetcher.md)** — SDK SIDRA detalhado.
+- **[ibge-sidra-fetcher](../../fontes/ibge/ibge-sidra-fetcher.md)** — cliente SIDRA detalhado.
 - **[tesouro-direto-fetcher](../../fontes/tesouro/tesouro-direto-fetcher.md)** — análise Tesouro Direto.
-- **[pdet-fetcher](../../fontes/trabalho/pdet-fetcher.md)** — RAIS/CAGED.
+- **[pdet-fetcher](../../fontes/trabalho/pdet-fetcher.md)** — RAIS e CAGED.
 - **[Cálculo de Retornos de Renda Fixa](../../conceitos/calculo-retornos-renda-fixa.md)** — matemática por trás de yield real, duration, FIFO.
 - **[Arquitetura do Ecossistema](../../conceitos/arquitetura.md)** — padrão multi-fonte ELT.

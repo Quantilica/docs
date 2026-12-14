@@ -16,7 +16,7 @@ Três curvas em 12 meses: IPCA acumulado, Selic acumulada e a taxa real ex-post 
 ## Setup
 
 ```bash
-quantilica install bcb-sgs
+quantilica install bcb-sgs        # CLI (usada em "Variações")
 uv add bcb-sgs-fetcher polars altair --index https://index.quantilica.com/simple/
 ```
 
@@ -70,6 +70,24 @@ painel = (
 )
 
 print(painel.select("date", "ipca_m", "selic_m", "real_12m").tail(6))
+```
+
+Para o gráfico das três curvas em 12 meses:
+
+```python
+import altair as alt
+
+serie = (
+    painel.select("date", "ipca_12m", "selic_12m", "real_12m")
+    .drop_nulls()
+    .unpivot(index="date", variable_name="serie", value_name="pct")
+)
+(
+    alt.Chart(serie)
+    .mark_line()
+    .encode(x="date:T", y=alt.Y("pct:Q", title="% em 12 meses"), color="serie:N")
+    .save("taxa_real.html")
+)
 ```
 
 Na execução de referência (2026-09-28, 481 competências), a cauda do painel foi:

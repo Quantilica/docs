@@ -1,13 +1,13 @@
 ---
 title: Balança comercial em uma query DuckDB
-description: comex-fetcher baixa os GBs do Siscomex, salva como Parquet, e DuckDB consulta direto sem carregar nada na memória.
+description: comex-fetcher baixa os CSVs do Comex Stat, converte para Parquet particionado por ano, e o DuckDB consulta direto do disco sem carregar tudo na memória.
 ---
 
 # Balança comercial em uma query DuckDB
 
-> **Tempo estimado:** 10 minutos (incluindo o primeiro download). **Pacotes:** `comex-fetcher`, `duckdb`.
+> **Tempo estimado:** 10 minutos de trabalho, mais o primeiro download. **Pacotes:** `comex-fetcher`, `duckdb`.
 
-O Brasil exportou mais do que importou este mês? A resposta está enterrada em bilhões de linhas do Siscomex — arquivos anuais que passam de 1 GB cada, grandes demais para o Pandas, lentos demais para o servidor do governo servir duas vezes. A saída é combinar dois superpoderes: o coletor resiliente que baixa uma vez só, e o DuckDB que consulta o Parquet direto do disco, sem carregar nada em memória.
+O Brasil exportou mais do que importou este mês? A resposta está enterrada em dezenas de milhões de linhas do Comex Stat — um CSV por ano e por direção, grandes demais para abrir à mão e lentos demais para o servidor do governo servir duas vezes. A saída é combinar dois ingredientes: o coletor que baixa uma vez só e converte para Parquet, e o DuckDB que consulta o Parquet direto do disco, sem carregar nada em memória.
 
 ## O que você vai ver
 
@@ -16,7 +16,11 @@ A balança comercial mensal do Brasil — exportações menos importações — 
 ## Setup
 
 ```bash
-uv add comex-fetcher duckdb --index https://index.quantilica.com/simple/
+# como biblioteca, no seu projeto (o extra analysis traz o DuckDB, o Polars e o conversor do lake)
+uv add "comex-fetcher[analysis]" --index https://index.quantilica.com/simple/
+
+# ou apenas a CLI, para o download e a conversão
+quantilica install comex --extra analysis
 ```
 
 ## A receita
@@ -24,45 +28,56 @@ uv add comex-fetcher duckdb --index https://index.quantilica.com/simple/
 ### 1. Baixar e converter para Parquet
 
 ```bash
-# Importações e exportações dos últimos 5 anos (+ tabelas de códigos)
-quantilica comex sync trade-exp trade-imp -o ./dados
+# Exportações e importações de todos os anos (1997 em diante) e as tabelas de códigos
+quantilica comex sync trade-exp trade-imp auxiliary -o ./dados
+
+# CSV bruto -> lake em Parquet
+quantilica comex convert -i ./dados --lake ./lake
 ```
 
-Você fica com algo como:
+O `sync` baixa um CSV por ano e direção, de 1997 até o ano corrente: sem filtro por período, são todos os anos. O `convert` grava o lake em layout Hive, com o ano como partição:
 
-```
-parquet/
-├── imp_2020.parquet
-├── imp_2021.parquet
-├── ...
-├── exp_2024.parquet
-└── codigos/
+```text
+lake/comex/
+├── exp/
+│   ├── ano=1997/exp_1997.parquet
+│   ├── ...
+│   └── ano=2026/exp_2026.parquet
+├── imp/
+│   ├── ano=1997/imp_1997.parquet
+│   └── ...
+└── auxiliary-tables/
     ├── pais.parquet
     ├── ncm.parquet
+    ├── uf.parquet
     └── ...
 ```
 
+Entre 1997 e 2026 são cerca de 32 milhões de linhas de exportação e 47 milhões de importação, que ocupam em torno de 1 GB em Parquet.
+
 ### 2. Consultar com DuckDB
+
+As colunas do lake são texto (`co_ano`, `co_mes`, `vl_fob`, `co_pais`...), então a query converte o que precisa. O ano também vem do nome do diretório (`ano=1997`) e o DuckDB o expõe como a coluna `ano`.
 
 ```python
 import duckdb
 
 con = duckdb.connect()
 
-balanca = con.execute("""
+balanca = con.sql("""
     WITH exportacoes AS (
         SELECT
-            CAST(strftime(CAST(printf('%04d-%02d-01', co_ano, co_mes) AS DATE), '%Y-%m') AS DATE) AS mes,
-            SUM(vl_fob) AS exportacao
-        FROM read_parquet('parquet/exp_*.parquet')
-        GROUP BY co_ano, co_mes
+            make_date(CAST(co_ano AS INTEGER), CAST(co_mes AS INTEGER), 1) AS mes,
+            SUM(CAST(vl_fob AS BIGINT)) AS exportacao
+        FROM read_parquet('lake/comex/exp/**/*.parquet')
+        GROUP BY ALL
     ),
     importacoes AS (
         SELECT
-            CAST(strftime(CAST(printf('%04d-%02d-01', co_ano, co_mes) AS DATE), '%Y-%m') AS DATE) AS mes,
-            SUM(vl_fob) AS importacao
-        FROM read_parquet('parquet/imp_*.parquet')
-        GROUP BY co_ano, co_mes
+            make_date(CAST(co_ano AS INTEGER), CAST(co_mes AS INTEGER), 1) AS mes,
+            SUM(CAST(vl_fob AS BIGINT)) AS importacao
+        FROM read_parquet('lake/comex/imp/**/*.parquet')
+        GROUP BY ALL
     )
     SELECT
         e.mes,
@@ -79,23 +94,23 @@ print(balanca.tail(12))
 
 ## O que está acontecendo
 
-- **Sem carregar em memória.** O DuckDB faz *predicate pushdown* no Parquet — lê só as colunas e linhas necessárias. Mesmo com 20 GB no disco, a query usa menos de 1 GB de RAM.
-- **Glob no `read_parquet`.** `'parquet/exp_*.parquet'` agrega todos os anos automaticamente. Tipos são unificados pelo DuckDB.
-- **`.pl()` no fim.** Materializa o resultado final em Polars para uso posterior — só o que coube no `SELECT` final fica em memória.
+- **Sem carregar tudo em memória.** O DuckDB lê do Parquet só as colunas que a query usa (`co_ano`, `co_mes` e `vl_fob`) e agrega por arquivo, de modo que o resultado cabe numa tabela de poucas centenas de linhas, uma por mês.
+- **Glob no `read_parquet`.** `'lake/comex/exp/**/*.parquet'` agrega todos os anos de uma vez e reconhece as partições Hive (`ano=...`) sozinho.
+- **`.pl()` no fim.** Materializa o resultado final em Polars (requer `polars` e `pyarrow`, que o extra `analysis` instala) para uso posterior; só o que coube no `SELECT` final fica em memória.
 
 ## Pegadinhas
 
-- **`co_ano` e `co_mes` são inteiros, não datas.** O Siscomex publica em colunas separadas; o `printf` + `CAST AS DATE` reconstrói.
-- **`vl_fob` está em USD.** Para balança em reais, junte com a cotação cambial (BCB SGS 1 ou `tesouro-direto-fetcher`) — mas para evolução, USD é o padrão internacional.
-- **Mês corrente é parcial.** O Siscomex publica mês fechado por volta do dia 15 do mês seguinte. Filtre `co_mes` para evitar séries com o último ponto incompleto.
-- **NCM mudou.** O sistema NCM 8 cobre 1997+. Pré-1997 (NBM) tem schema diferente — não tente unir os dois Parquets.
+- **`co_ano`, `co_mes` e `vl_fob` são texto.** O lake guarda as colunas do Comex Stat como texto, com os zeros à esquerda dos códigos. Por isso o `CAST` na query e o `make_date` para reconstruir a data do mês.
+- **`vl_fob` está em USD.** A fonte informa dólar FOB nominal, sem deflator nem câmbio. Para a balança em reais, junte com a cotação cambial (SGS 1 do BCB, pelo `bcb-sgs-fetcher`) — mas para a evolução, o dólar é o padrão.
+- **O ano corrente é parcial.** O arquivo do ano em curso cresce a cada mês; confira até que mês ele vai antes de ler o último ponto da série como queda.
+- **NCM começa em 1997.** De 1989 a 1996 a fonte usa a NBM, outra classificação, em datasets separados (`exp-nbm` e `imp-nbm`). Não una os dois.
 
 ## Variações
 
-- **Top 10 produtos exportados** — `GROUP BY co_ncm`, join com `codigos/ncm.parquet` para nomes.
-- **Concentração geográfica** — `GROUP BY co_pais`, join com `codigos/pais.parquet`.
+- **Top 10 produtos exportados** — `GROUP BY co_ncm`, com join na tabela `lake/comex/auxiliary-tables/ncm.parquet`.
+- **Concentração geográfica** — `GROUP BY co_pais`, com join em `lake/comex/auxiliary-tables/pais.parquet` (colunas `co_pais` e `no_pais`); por exemplo, os maiores destinos de 2024 com `WHERE ano = 2024`.
 - **Análise por estado** — `GROUP BY sg_uf_ncm` em vez de mês.
-- **Saldo bilateral com a China** — filtre `co_pais = '160'` (China) e plote.
+- **Saldo bilateral com a China** — filtre `co_pais = '160'` (China) nas duas pontas e plote.
 
 ## Veja também
 

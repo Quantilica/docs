@@ -29,15 +29,14 @@ uv add "tesouro-direto-fetcher[analysis]" --index https://index.quantilica.com/s
 ## A receita
 
 ```python
-import asyncio
 from pathlib import Path
-from datetime import date
+
 import polars as pl
 import altair as alt
 from tesouro_direto_fetcher import reader
 from tesouro_direto_fetcher.constants import Column as C
 
-# Baixe antes pela CLI: quantilica td sync taxas-dos-titulos-ofertados-pelo-tesouro-direto -o ./dados
+# Baixe antes pela CLI: quantilica tesouro-direto sync taxas-dos-titulos-ofertados-pelo-tesouro-direto -o ./dados
 dest = Path("./dados")
 csv = max(dest.rglob("taxas-*.csv"), key=lambda p: p.stat().st_mtime)
 df = reader.read_prices(csv)
@@ -51,7 +50,7 @@ snapshot = (
 )
 
 chart = (
-    alt.Chart(snapshot.to_pandas())
+    alt.Chart(snapshot)
     .mark_line(point=True)
     .encode(
         x=alt.X(f"{C.MATURITY_DATE.value}:T", title="Vencimento"),
@@ -67,7 +66,7 @@ chart.save("curva.html")
 
 ## O que está acontecendo
 
-- A CLI (`quantilica td sync taxas-dos-titulos-ofertados-pelo-tesouro-direto`) baixa o CSV mais recente de taxas (com timestamp no nome).
+- A CLI (`quantilica tesouro-direto sync taxas-dos-titulos-ofertados-pelo-tesouro-direto`) baixa o CSV mais recente de taxas (com timestamp no nome).
 - O `reader.read_prices` já trata `dd/mm/aaaa`, decimal `,` e os nomes pt-BR das colunas.
 - Filtramos uma data-base, agrupamos por `Tipo Titulo` e plotamos `Taxa Compra Manha` por vencimento.
 

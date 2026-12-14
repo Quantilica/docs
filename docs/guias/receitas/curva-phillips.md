@@ -58,7 +58,7 @@ with SidraClient(timeout=60) as client:
 painel = ipca.join(desemprego, on="periodo", how="inner")
 
 chart = (
-    alt.Chart(painel.to_pandas())
+    alt.Chart(painel)
     .mark_circle(size=60, opacity=0.6)
     .encode(
         x=alt.X("desemprego:Q", title="Taxa de desocupação (%)"),

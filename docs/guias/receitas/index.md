@@ -1,20 +1,20 @@
 ---
-title: Cookbook — Receitas analíticas com dados públicos brasileiros
-description: Recipes prontas em Python combinando IBGE, Tesouro, DATASUS, INMET, CAGED, RAIS e Comex em pipelines analíticos coerentes.
+title: Receitas analíticas com dados públicos brasileiros
+description: Receitas prontas em Python combinando IBGE, Tesouro, BCB, DATASUS, INMET, CAGED e Comex em pipelines analíticos coerentes.
 ---
 
-# Cookbook
+# Receitas analíticas
 
 Receitas que combinam múltiplos domínios do ecossistema para resolver problemas analíticos reais. Cada receita é auto-contida, com código executável e referências cruzadas aos pacotes e conceitos relevantes.
 
-O Cookbook é o lugar onde **Modularidade** sai do princípio abstrato para a prática: ferramentas independentes, sem acoplamento, compostas em pipelines analíticos coerentes.
+As receitas são o lugar onde **Modularidade** sai do princípio abstrato para a prática: ferramentas independentes, sem acoplamento, compostas em pipelines analíticos coerentes.
 
-## Receitas
+## Por tema
 
 ### Macroeconomia
 
-- **[A Curva de Phillips brasileira em 30 linhas](curva-phillips.md)** — IPCA × Desemprego mensal, regressão e visualização. Só `ibge-sidra-fetcher`.
-- **[Análise Econômica Multi-Fonte](analise-economica-multi-fonte.md)** — IPCA + yields do Tesouro + emprego: o painel macro completo. Combina três `-fetcher`.
+- **[A Curva de Phillips brasileira em 30 linhas](curva-phillips.md)** — IPCA × desemprego mensal em gráfico de dispersão. Só `ibge-sidra-fetcher`.
+- **[Análise Econômica Multi-Fonte](analise-economica-multi-fonte.md)** — IPCA + yields do Tesouro + salários de admissão do Novo CAGED: o painel macro mensal. Combina três `-fetcher`.
 
 ### Finanças
 
@@ -23,15 +23,15 @@ O Cookbook é o lugar onde **Modularidade** sai do princípio abstrato para a pr
 
 ### Saúde pública
 
-- **[Mortalidade infantil × cobertura SUS por município](mortalidade-sus.md)** — SIM, SINASC, CNES e população do SIDRA em uma única tabela municipal. `datasus-fetcher` + `ibge-sidra-fetcher`.
+- **[Mortalidade infantil × cobertura SUS por município](mortalidade-sus.md)** — SIM, SINASC, CNES e população do Censo 2022 (SIDRA) em uma única tabela municipal. `datasus-fetcher` + `ibge-sidra-fetcher`.
 
 ### Clima
 
-- **[Estiagem no Nordeste — 30 anos de INMET](estiagem-nordeste.md)** — série climática histórica, tendência por UF. Só `inmet-fetcher`.
+- **[Estiagem no Nordeste — mais de 25 anos de INMET](estiagem-nordeste.md)** — série climática horária desde 2000, tendência de chuva por UF. Só `inmet-fetcher`.
 
 ### Engenharia de dados
 
-- **[Balança comercial em uma query DuckDB](balanca-duckdb.md)** — `comex-fetcher` baixa GBs, DuckDB consulta direto o Parquet sem carregar em memória.
+- **[Balança comercial em uma query DuckDB](balanca-duckdb.md)** — `comex-fetcher` baixa e converte, DuckDB consulta direto o Parquet sem carregar em memória.
 
 ### Reprodutibilidade
 
