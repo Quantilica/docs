@@ -137,7 +137,7 @@ Além do `SmartReader` (`.read()` e `.scan()`, que aceitam o caminho ou um `Down
 
 ## Motor do lake Hive
 
-O contrato de layout do lake (raiz, `file_key`, caminhos Hive, `_dataset.json`) mora no `quantilica-core`; o que exige Polars e DuckDB mora aqui, em `quantilica.analytics.lake` e nos módulos `lake_build`, `lake_audit` e `lake_publish`. É o que a CLI usa em `quantilica lake build` e `quantilica lake audit` ([quantilica-cli](quantilica-cli.md#lake)).
+O contrato de layout do lake (raiz, `file_key`, caminhos Hive, `_dataset.json`) mora no `quantilica-core`; o que exige Polars e DuckDB mora aqui, em `quantilica.analytics.lake` e nos módulos `lake_build`, `lake_audit` e `lake_publish`. É o que a CLI usa em `quantilica lake build` e `quantilica lake audit` ([quantilica-cli](quantilica-cli.md#lake-select-build-e-audit)).
 
 | API | O que faz |
 |---|---|
