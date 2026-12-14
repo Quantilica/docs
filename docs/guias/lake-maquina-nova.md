@@ -37,7 +37,7 @@ Montar o lake **não** depende do ledger:
 
 O ledger — uma exportação com o caminho e o SHA-256 de cada arquivo bruto — acrescenta três coisas, todas opcionais:
 
-1. **Hardlink de conteúdo repetido.** Se o seu bruto local guarda uma só cópia de cada conteúdo (o caso de um espelho compactado), o ledger identifica arquivos com nomes diferentes e o mesmo SHA-256, que entram na visão como hardlink. Um bruto baixado pelos fetchers já tem todos os arquivos: nada a fazer.
+1. **Hardlink de conteúdo repetido.** Se o seu bruto local guarda uma só cópia de cada conteúdo (o caso de uma cópia local do bruto sem arquivos repetidos), o ledger identifica arquivos com nomes diferentes e o mesmo SHA-256, que entram na visão como hardlink. Um bruto baixado pelos fetchers já tem todos os arquivos: nada a fazer.
 2. **Exclusões geradas, não mantidas à mão.** A lista do `--exclude` pode sair do ledger em vez de um arquivo editado manualmente.
 3. **Prova contra o registro, não só contra o disco.** Com `audit --ledger`, a proveniência é conferida também contra o que o acervo registra como vigente — e o audit distingue um lake defeituoso de um bruto local desatualizado (veja [Problemas comuns](#bruto-desatualizado-arquivo-republicado-pela-fonte)).
 
@@ -76,8 +76,8 @@ Sem o extra `lake`, os comandos `build` e `audit` avisam o que instalar e saem c
 
 | Recurso | Ordem de grandeza (acervo completo) |
 |---|---|
-| Bruto | ~1,1 TB |
-| Lake | ~250 GB, mais ~200 GB do CNPJ da Receita Federal |
+| Bruto | de centenas de GB a poucos TB, conforme as fontes escolhidas |
+| Lake | centenas de GB; o CNPJ da Receita Federal é o maior à parte |
 | Visão (`select`) | ~0 com hardlink; do tamanho do bruto se cair em cópia |
 | Temporário (`--scratch`) | na ordem do maior dataset em conversão |
 
@@ -87,7 +87,7 @@ Sem o extra `lake`, os comandos `build` e `audit` avisam o que instalar e saem c
 
 ## O passo a passo
 
-Os caminhos abaixo são exemplos — troque `/data/...` (Linux/macOS) por `D:\...` ou qualquer outro destino no Windows.
+Os caminhos abaixo são exemplos — troque `/data/...` (Linux/macOS) por um caminho do Windows ou qualquer outro destino.
 
 ### 1. Baixar o bruto
 
@@ -98,7 +98,7 @@ quantilica rtn sync -o /data/bruto/rtn
 quantilica inmet sync -o /data/bruto/inmet
 ```
 
-Já tem o bruto em disco — um espelho, uma cópia de outra máquina? Pule para o `select`: os comandos não se importam com a origem dos arquivos.
+Já tem o bruto em disco — uma cópia local, ou vinda de outra máquina? Pule para o `select`: os comandos não se importam com a origem dos arquivos.
 
 ### 2. Visão vigente: `quantilica lake select`
 
@@ -201,14 +201,14 @@ Arquivos sabidamente sem Parquet — os corrompidos na fonte, por exemplo — en
 
 ## Tempos medidos
 
-Ordens de grandeza medidas num desktop com HDs mecânicos — o disco é o maior gargalo, e SSD para o lake e o `--scratch` muda os tempos de build:
+Ordens de grandeza para o acervo completo — o disco é o maior gargalo, e SSD para o lake e o `--scratch` reduz os tempos de build:
 
 | Operação | Tempo |
 |---|---|
-| `select` de ~480 mil arquivos (hardlink) | ~6 min |
-| `audit --no-readers` sobre o lake completo | ~3 min |
-| `audit` com leitores sobre ~16 mil Parquets (~26 bilhões de linhas) | ~22 min |
-| Conversão do maior dataset do DATASUS (SIA-PA, ~7,7 bilhões de linhas, compactado por UF) | ~15 h |
+| `select` de centenas de milhares de arquivos (hardlink) | alguns minutos |
+| `audit --no-readers` sobre o lake completo | alguns minutos |
+| `audit` com leitores sobre milhares de Parquets (dezenas de bilhões de linhas) | dezenas de minutos |
+| Conversão do maior dataset do DATASUS (SIA-PA, bilhões de linhas, compactado por UF) | muitas horas |
 | Fonte pequena (24 datasets, ex.: rtn): build completo | < 1 min |
 
 O audit com leitores domina o tempo total porque roda `check_dataset` (três motores) em cada dataset. Para uma checagem rápida do dia a dia, `--no-readers` cobre integridade, proveniência, duplicatas, cobertura e estrutura em minutos.
@@ -241,15 +241,13 @@ O hardlink não atravessa volumes nem sistemas de arquivos de rede. Bruto e vis�
 
 ### Windows: processos longos por SSH
 
-No Windows, o servidor SSH encerra os processos da sessão quando ela desconecta — um `build` de 15 h iniciado por SSH morre junto com a conexão, e `Start-Process` não escapa disso (o processo criado continua preso à sessão). Crie o processo **fora da sessão** com `Win32_Process.Create`:
+No Windows, o servidor SSH encerra os processos da sessão quando ela desconecta — um `build` longo iniciado por SSH morre junto com a conexão, e `Start-Process` não escapa disso (o processo criado continua preso à sessão). Inicie o `build` **fora da sessão SSH** — numa sessão local, ou como tarefa do Agendador de Tarefas — e redirecione a saída para um arquivo de log:
 
-```powershell
-Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
-    CommandLine = 'cmd /c quantilica lake build -i D:\vigente --lake D:\lake --scratch D:\scratch > D:\lake\build.log 2>&1'
-}
+```text
+cmd /c quantilica lake build -i <vigente> --lake <lake> --scratch <scratch> > <log> 2>&1
 ```
 
-A saída vai para `D:\lake\build.log`; acompanhe de outra sessão com `Get-Content D:\lake\build.log -Wait`.
+Acompanhe o log de outra sessão com `Get-Content <log> -Wait`.
 
 ### Dataset grande em outro disco
 
@@ -257,7 +255,7 @@ Um dataset que não cabe no disco do lake pode morar em outra unidade e entrar n
 
 ### Bruto desatualizado (arquivo republicado pela fonte)
 
-Algumas fontes republicam o arquivo **com o mesmo nome** — sem data no nome, ou com data que não muda — e o bruto local (um espelho, uma cópia antiga) fica com os bytes anteriores. Sem ledger, o audit reporta `sha256_divergente`, e não dá para distinguir lake defeituoso de bruto velho. Com `audit --ledger`, o audit cruza os três lados: quando o rodapé do lake bate com o ledger e não com o arquivo local, o relatório emite um aviso de **bruto local desatualizado** — o lake está certo; é o bruto que precisa ser baixado de novo.
+Algumas fontes republicam o arquivo **com o mesmo nome** — sem data no nome, ou com data que não muda — e o bruto local (por exemplo, uma cópia antiga) fica com os bytes anteriores. Sem ledger, o audit reporta `sha256_divergente`, e não dá para distinguir lake defeituoso de bruto velho. Com `audit --ledger`, o audit cruza os três lados: quando o rodapé do lake bate com o ledger e não com o arquivo local, o relatório emite um aviso de **bruto local desatualizado** — o lake está certo; é o bruto que precisa ser baixado de novo.
 
 ## Veja também
 
