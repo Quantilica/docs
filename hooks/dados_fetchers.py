@@ -15,8 +15,10 @@ coletor com página no site é tentado, e os que não têm `docs/README.md` na
 coletor vira uma seção da navegação, com "Dados" e um item por dataset.
 
 As tags saem de `git ls-remote` e os clones são rasos e esparsos (só `docs/`),
-tudo em paralelo. Os clones ficam em `.cache/dados-fetchers/<repo>@<tag>`; ao
-fim de cada build o que não é da tag corrente é apagado.
+tudo em paralelo (um repositório que sirva a mais de um coletor é clonado uma só
+vez). Os clones ficam em `.cache/dados-fetchers/<repo>@<tag>`, escritos antes em
+uma pasta temporária única; ao fim de cada build o que não é da tag corrente é
+apagado.
 
 Em cada página importada o link "editar" aponta para o arquivo do repositório do
 fetcher no ramo principal (numa tag o GitHub não deixa editar), embora o conteúdo
@@ -37,6 +39,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -114,17 +117,29 @@ def ultima_tag(repo: str) -> str:
 
 
 def _clona(repo: str, tag: str, destino: Path) -> None:
-    """Clone raso e esparso (só `docs/`); aparece em `destino` inteiro ou não aparece."""
-    parcial = destino.with_name(destino.name + ".parcial")
-    shutil.rmtree(parcial, ignore_errors=True)
+    """Clone raso e esparso (só `docs/`); aparece em `destino` inteiro ou não aparece.
+
+    O clone vai para uma pasta temporária única ao lado de `destino`, de modo que dois
+    clones do mesmo repositório (builds simultâneos, ou um resto de build interrompido)
+    nunca escrevem no mesmo lugar.
+    """
     destino.parent.mkdir(parents=True, exist_ok=True)
-    _git(
-        "clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse",
-        "--branch", tag, f"{ORG_URL}/{repo}.git", str(parcial),
-        timeout=300,
-    )  # fmt: skip
-    _git("-C", str(parcial), "sparse-checkout", "set", "docs", timeout=300)
-    parcial.rename(destino)
+    parcial = Path(tempfile.mkdtemp(dir=destino.parent, prefix=f"{destino.name}.parcial-"))
+    try:
+        _git(
+            "clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse",
+            "--branch", tag, f"{ORG_URL}/{repo}.git", str(parcial),
+            timeout=300,
+        )  # fmt: skip
+        _git("-C", str(parcial), "sparse-checkout", "set", "docs", timeout=300)
+        try:
+            parcial.rename(destino)
+        except OSError:
+            if not destino.is_dir():
+                raise
+            # Outro build publicou a mesma tag antes: vale o que já está lá.
+    finally:
+        shutil.rmtree(parcial, ignore_errors=True)
 
 
 def _docs_do_fetcher(repo: str) -> tuple[Path, str] | None:
@@ -134,7 +149,7 @@ def _docs_do_fetcher(repo: str) -> tuple[Path, str] | None:
     if local:
         docs = Path(local) / repo / "docs"
         return (docs, "local") if docs.is_dir() else None
-    tag = ultima_tag(repo)
+    tag = _lidos.get(repo) or ultima_tag(repo)  # uma consulta de tags por repositório e build
     _lidos[repo] = tag
     destino = CACHE / f"{repo}@{tag}"
     if not destino.is_dir():
@@ -276,6 +291,22 @@ def _importa_ou_erro(entrada: dict) -> tuple[Importado | None, Exception | None]
         return None, exc
 
 
+def _importa_repositorio(entradas: list[dict]) -> list[tuple[Importado | None, Exception | None]]:
+    """Importa, em sequência, as entradas que compartilham um mesmo repositório.
+
+    Dois coletores do registro podem apontar para o mesmo repositório: o clone (e a
+    consulta de tags) acontece uma só vez, e uma falha vale para todas as entradas.
+    """
+    resultados: list[tuple[Importado | None, Exception | None]] = []
+    for entrada in entradas:
+        resultado = _importa_ou_erro(entrada)
+        resultados.append(resultado)
+        if resultado[1] is not None:
+            resultados += [resultado] * (len(entradas) - len(resultados))
+            break
+    return resultados
+
+
 def _insere_na_nav(itens: list, pagina: str, nav_dados: list) -> bool:
     """Troca a folha `pagina` por uma seção: a página do coletor + "Dados"."""
     for item in itens:
@@ -315,11 +346,20 @@ def on_config(config):
     _edicoes.clear()
     _lidos.clear()
     entradas = _entradas(config)
+    por_repo: dict[str, list[dict]] = {}
+    for entrada in entradas:
+        por_repo.setdefault(entrada["repo"], []).append(entrada)
     with ThreadPoolExecutor(max_workers=PARALELISMO) as pool:
-        resultados = list(pool.map(_importa_ou_erro, entradas))
+        lotes = list(pool.map(_importa_repositorio, por_repo.values()))
+    resultados = {
+        entrada["pagina"]: resultado
+        for grupo, lote in zip(por_repo.values(), lotes, strict=True)
+        for entrada, resultado in zip(grupo, lote, strict=True)
+    }
 
     falhas = 0
-    for entrada, (importado, erro) in zip(entradas, resultados, strict=True):
+    for entrada in entradas:
+        importado, erro = resultados[entrada["pagina"]]
         if erro is not None:
             if _strict():
                 raise erro

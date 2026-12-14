@@ -45,7 +45,9 @@ def confere_site(site: Path) -> list[str]:
     urls = urls_do_sitemap((site / "sitemap.xml").read_text(encoding="utf-8"))
     if not urls:
         erros.append("sitemap.xml: sem nenhuma URL")
-    erros += [f"sitemap.xml: a 404 não deve estar no sitemap ({u})" for u in urls if e_pagina_404(u)]
+    erros += [
+        f"sitemap.xml: a 404 não deve estar no sitemap ({u})" for u in urls if e_pagina_404(u)
+    ]
     if not (site / "llms.txt").read_text(encoding="utf-8").startswith("# "):
         erros.append("llms.txt: deveria começar com o título (`# `)")
     if "sitemap:" not in (site / "robots.txt").read_text(encoding="utf-8").lower():

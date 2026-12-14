@@ -118,7 +118,7 @@ def test_clona_raso_esparso_e_so_publica_o_clone_inteiro(dados_fetchers, tmp_pat
     def falso(*args, timeout):
         comandos.append(args)
         if args[0] == "clone":
-            Path(args[-1]).mkdir(parents=True)
+            Path(args[-1]).mkdir(parents=True, exist_ok=True)
         return ""
 
     monkeypatch.setattr(dados_fetchers, "_git", falso)
@@ -130,13 +130,13 @@ def test_clona_raso_esparso_e_so_publica_o_clone_inteiro(dados_fetchers, tmp_pat
     assert clone[-2] == "https://github.com/Quantilica/x-fetcher.git"
     assert esparso[-2:] == ("set", "docs")
     assert destino.is_dir()
-    assert not destino.with_name(destino.name + ".parcial").exists()
+    assert [p.name for p in destino.parent.iterdir()] == [destino.name]  # nada de .parcial
 
 
 def test_clone_interrompido_nao_vira_cache(dados_fetchers, tmp_path, monkeypatch):
     def falso(*args, timeout):
         if args[0] == "clone":
-            Path(args[-1]).mkdir(parents=True)
+            Path(args[-1]).mkdir(parents=True, exist_ok=True)
             return ""
         raise RuntimeError("sparse-checkout falhou")
 
@@ -144,7 +144,51 @@ def test_clone_interrompido_nao_vira_cache(dados_fetchers, tmp_path, monkeypatch
     destino = tmp_path / "x-fetcher@v1.0.0"
     with pytest.raises(RuntimeError, match="sparse-checkout"):
         dados_fetchers._clona("x-fetcher", "v1.0.0", destino)
-    assert not destino.exists()
+    assert list(tmp_path.iterdir()) == []  # nem o destino nem a pasta temporária ficam
+
+
+def test_clona_usa_pasta_temporaria_unica_e_ignora_resto_de_build_antigo(
+    dados_fetchers, tmp_path, monkeypatch
+):
+    alvos = []
+
+    def falso(*args, timeout):
+        if args[0] == "clone":
+            alvos.append(Path(args[-1]))
+            (alvos[-1] / "docs").mkdir()
+        return ""
+
+    monkeypatch.setattr(dados_fetchers, "_git", falso)
+    resto = tmp_path / "x-fetcher@v1.0.0.parcial"  # o nome fixo da versão anterior do hook
+    resto.mkdir()
+    (resto / "lixo").write_text("x", encoding="utf-8")
+    dados_fetchers._clona("x-fetcher", "v1.0.0", tmp_path / "x-fetcher@v1.0.0")
+    dados_fetchers._clona("x-fetcher", "v1.0.0", tmp_path / "x-fetcher@v1.0.1")
+    assert len(set(alvos)) == 2
+    assert resto not in alvos
+    assert (resto / "lixo").is_file()  # o que não é nosso não é tocado
+    assert (tmp_path / "x-fetcher@v1.0.0" / "docs").is_dir()
+    assert all(a.name.startswith("x-fetcher@v1.0") and ".parcial-" in a.name for a in alvos)
+
+
+def test_clona_aceita_que_outro_build_tenha_publicado_a_mesma_tag(
+    dados_fetchers, tmp_path, monkeypatch
+):
+    destino = tmp_path / "x-fetcher@v1.0.0"
+
+    def falso(*args, timeout):
+        if args[0] == "clone":
+            Path(args[-1]).mkdir(exist_ok=True)
+            (Path(args[-1]) / "do-meu-clone").write_text("1", encoding="utf-8")
+            # Enquanto clonávamos, outro build publicou a mesma tag.
+            (destino / "docs").mkdir(parents=True)
+        return ""
+
+    monkeypatch.setattr(dados_fetchers, "_git", falso)
+    dados_fetchers._clona("x-fetcher", "v1.0.0", destino)
+    assert (destino / "docs").is_dir()
+    assert not (destino / "do-meu-clone").exists()
+    assert [p.name for p in tmp_path.iterdir()] == [destino.name]
 
 
 def test_docs_do_fetcher_reaproveita_o_cache(dados_fetchers, tmp_path, monkeypatch):
@@ -428,6 +472,78 @@ def test_on_config_importa_e_poe_a_secao_na_nav(dados_fetchers, repo_local):
     secao = config["nav"][0]["Fontes"][0]["x"]
     assert secao[0] == "fontes/p/x-fetcher.md"
     assert list(secao[1]) == ["Dados"]
+
+
+def _registro_com(*distribuicoes: str, repo: str = "x-fetcher") -> list[dict]:
+    return [
+        {
+            "repo": f"https://github.com/Quantilica/{repo}",
+            "docs_pasta": "p",
+            "distribution": dist,
+        }
+        for dist in distribuicoes
+    ]
+
+
+def test_on_config_clona_uma_vez_o_repositorio_repetido_no_registro(
+    dados_fetchers, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(dados_fetchers, "CACHE", tmp_path / "cache")
+    consultas, clones = [], []
+
+    def tags(repo):
+        consultas.append(repo)
+        return "v1.0.0"
+
+    def clona(repo, tag, destino):
+        clones.append((repo, tag))
+        (destino / "docs").mkdir(parents=True)
+        (destino / "docs" / "README.md").write_text("# Dados\n\nTexto.\n", encoding="utf-8")
+
+    monkeypatch.setattr(dados_fetchers, "ultima_tag", tags)
+    monkeypatch.setattr(dados_fetchers, "_clona", clona)
+    config = {
+        "nav": [{"a": "fontes/p/x-a.md"}, {"b": "fontes/p/x-b.md"}, {"c": "fontes/p/y.md"}],
+        "extra": {
+            "registro_fetchers": [
+                *_registro_com("x-a", "x-b"),
+                *_registro_com("y", repo="y-fetcher"),
+            ]
+        },
+    }
+    dados_fetchers.on_config(config)
+    assert sorted(clones) == [("x-fetcher", "v1.0.0"), ("y-fetcher", "v1.0.0")]
+    assert sorted(consultas) == ["x-fetcher", "y-fetcher"]
+    # As duas páginas do mesmo repositório recebem a seção "Dados".
+    assert [list(item.values())[0][1].keys() for item in config["nav"]] == [{"Dados"}] * 3
+    assert [i.entrada["pagina"] for i in dados_fetchers._importados] == [
+        "fontes/p/x-a.md",
+        "fontes/p/x-b.md",
+        "fontes/p/y.md",
+    ]
+
+
+def test_on_config_falha_do_repositorio_repetido_vale_para_todas_as_entradas(
+    dados_fetchers, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(dados_fetchers, "CACHE", tmp_path / "cache")
+    consultas = []
+
+    def tags(repo):
+        consultas.append(repo)
+        raise RuntimeError("sem rede")
+
+    monkeypatch.setattr(dados_fetchers, "ultima_tag", tags)
+    config = {
+        "nav": [{"a": "fontes/p/x-a.md"}, {"b": "fontes/p/x-b.md"}],
+        "extra": {"registro_fetchers": _registro_com("x-a", "x-b")},
+    }
+    dados_fetchers.on_config(config)  # sem strict: só avisa
+    assert consultas == ["x-fetcher"]  # não repete a consulta que já falhou
+    assert config["nav"] == [{"a": "fontes/p/x-a.md"}, {"b": "fontes/p/x-b.md"}]
+    monkeypatch.setenv("DADOS_FETCHERS_STRICT", "1")
+    with pytest.raises(RuntimeError, match="sem rede"):
+        dados_fetchers.on_config(config)
 
 
 def test_on_config_strict_propaga_o_erro_e_sem_strict_so_avisa(
