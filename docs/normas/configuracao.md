@@ -1,6 +1,6 @@
 ---
 title: Configuração por variáveis de ambiente
-description: Variáveis de ambiente do quantilica-sql (banco e armazenamento) e as QUANTILICA_* do core, do cli e do analytics (lake, HTTP, sincronização); e o que restou dos config.ini dos pacotes legados.
+description: Variáveis de ambiente do quantilica-sql e as QUANTILICA_* do core, do cli e do analytics (lake, HTTP, sincronização), e o legado dos config.ini.
 ---
 
 # Configuração por variáveis de ambiente

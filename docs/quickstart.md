@@ -97,6 +97,7 @@ uv add comex-fetcher --index https://index.quantilica.com/simple/
 
     ```bash
     quantilica install datasus --extra analysis
+    # para rodar os trechos Python no seu projeto: uv add "datasus-fetcher[analysis]" --index https://index.quantilica.com/simple/
     ```
 
     ```bash
@@ -151,10 +152,11 @@ uv add comex-fetcher --index https://index.quantilica.com/simple/
 
     ```bash
     quantilica install inmet --extra analysis
+    # para rodar o trecho Python no seu projeto: uv add "inmet-fetcher[analysis]" --index https://index.quantilica.com/simple/
     ```
 
     ```bash
-    # Plano com os 27 ZIPs; o recorte fica com 2022 e 2023
+    # Plano com todos os ZIPs; o recorte fica com 2022 e 2023
     quantilica inmet check bdmep -o ./dados --out plano.json
     python -c "import json; p = json.load(open('plano.json')); p['items'] = [i for i in p['items'] if i['entry']['year'] in (2022, 2023)]; json.dump(p, open('plano.json', 'w'))"
 
