@@ -26,9 +26,9 @@ instalável, ele tem um `CHANGELOG.md`.
 
 **Isento:**
 
-- **Catálogos de ETL** (`quantilica-pipelines`) — não têm `version`
-  nem API; suas mudanças são as dos arquivos `fetch.toml`/`transform.sql`,
-  rastreadas pelo git.
+- **Catálogos de ETL** sem API própria — suas mudanças são as dos arquivos
+  `fetch.toml`/`transform.sql`, rastreadas pelo git (o `quantilica-pipelines`,
+  que tem versão e `CHANGELOG.md`, não entra aqui).
 - **Repositórios de artefato de dados** (ex.: `datasus-metadata`) — versionam
   dados gerados, não código de API.
 - **Aplicações web** que não são publicadas como biblioteca — não seguem esta

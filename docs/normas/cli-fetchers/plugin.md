@@ -69,7 +69,7 @@ app = fetcher.app
 _DEFAULT_OUTPUT = Path("/data/<fonte>")
 ```
 
-`name`, `help` e, em palavras-chave, `groups_dict` (grupos do catálogo e seus metadados), `aliases_dict` (apelido de grupo → grupos) e `list_datasets` (entradas de um grupo) são obrigatórios; `path_builder`, `default_output`, `source_id`, `client` e `freshness_policy` têm padrão. Sem `info`, o host deriva um `FetcherInfo` mínimo do `name` e trata o plugin como sem fatos declarados: todo fetcher conforme declara o `info`.
+`name` e, em palavras-chave, `groups_dict` (grupos do catálogo e seus metadados), `aliases_dict` (apelido de grupo → grupos) e `list_datasets` (entradas de um grupo) são obrigatórios; `help`, `path_builder`, `default_output`, `source_id`, `client` e `freshness_policy` têm padrão. Sem `info`, o host deriva um `FetcherInfo` mínimo do `name` e trata o plugin como sem fatos declarados: todo fetcher conforme declara o `info`.
 
 ### Campos do `FetcherInfo`
 

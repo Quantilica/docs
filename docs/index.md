@@ -42,7 +42,7 @@ Quantilica resolve isso de uma vez, **para todo mundo**. Uma ferramenta por font
 from ibge_sidra_fetcher.fetcher import SidraClient
 
 with SidraClient() as client:
-    agregado = client.get_agregado(1705)  # IPCA-15: metadados + 84 períodos + 27 localidades
+    agregado = client.get_agregado(1737)  # IPCA: metadados + mais de 500 períodos mensais desde 1979-12
 ```
 
 Cada download preserva o arquivo bruto original com o carimbo `@timestamp` da publicação oficial (**nada se apaga** quando a fonte retifica um arquivo histórico), acompanhado de um manifesto SHA-256 (proveniência total), retry automático com backoff, e saída padronizada em Parquet — pronto para Polars, DuckDB, ou o que vier.

@@ -163,7 +163,7 @@ url = "https://index.quantilica.com/simple/"
 - **`required-version`** impede que um `uv` antigo resolva o projeto de outro jeito.
 - **`[[tool.uv.index]]`: PyPI primeiro, índice próprio depois.** O índice próprio é um site estático que responde 503 de vez em quando a um pacote que não hospeda; com o PyPI antes, ele só é consultado para o que o PyPI não tem. Por isso o CI e o `uv sync` do repositório não precisam de `--index` na linha de comando.
 - **Sem `[tool.uv.sources]`.** Um `{ workspace = true }` ou uma fonte de índice no `pyproject.toml` do pacote quebra o `uv run` num ambiente que reúne vários pacotes e o CI de um repositório isolado (ver a regra 3 em [Publicação e Release](publicacao.md#2-workflows-de-ci)).
-- O modelo completo, com o grupo `dev`, está no `fetcher-template` (`pyproject.toml.jinja`); `copier update` leva as mudanças aos fetchers.
+- O modelo completo, com o grupo `dev`, está no `fetcher-template` (`pyproject.toml.jinja`); `copier update` leva as mudanças aos fetchers. O `fail_under = 80` da cobertura é acrescentado por repositório.
 
 ## 5. Pisos das dependências
 

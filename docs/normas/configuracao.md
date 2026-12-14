@@ -19,7 +19,7 @@ As ferramentas do ecossistema não têm um arquivo de configuração global. O q
 |---|---|---|
 | `DATABASE_URL` | `postgresql://postgres@localhost:5432/dados` | URL de conexão do PostgreSQL. A forma `postgresql+psycopg://` é aceita e normalizada. |
 | `QUANTILICA_STORAGE_ROOT` | `./data` | Raiz dos dados brutos baixados pelos fetchers. |
-| `QUANTILICA_LAKE_DIR` | `lake`, ao lado do pai de `QUANTILICA_STORAGE_ROOT` | Raiz do lake de Parquet, para os comandos `quantilica sql lake`. |
+| `QUANTILICA_LAKE_DIR` | `<pai de QUANTILICA_STORAGE_ROOT>/lake` (com o padrão `./data`, fica `./lake`; difere do padrão do core) | Raiz do lake de Parquet, para os comandos `quantilica sql lake`. |
 | `QUANTILICA_STAGING_DIR` | diretório temporário do sistema | Staging de arquivos grandes durante a carga (`--staging-dir` na linha de comando). |
 | `QUANTILICA_ANALYTICS_SCHEMA` | `analytics` | Schema de destino dos pipelines (`--target-schema` na linha de comando). |
 | `POSTGRES_TABLESPACE_DADOS`, `POSTGRES_TABLESPACE_RFB` | `pg_default` | Tablespaces das tabelas de dados e das tabelas da Receita Federal. `quantilica sql tablespaces` lista as da instância. |
@@ -43,7 +43,7 @@ quantilica sql load sidra --source-path "$QUANTILICA_STORAGE_ROOT/ibge-sidra" --
 | `QUANTILICA_CONFIG_DIR` | `~/.config/quantilica` | Pasta do `state.toml`, o registro das fontes instaladas com `quantilica install`. |
 | `QUANTILICA_INDEX_URL` | `https://index.quantilica.com/simple/` | Índice de onde `quantilica install` baixa os fetchers. |
 
-Variável vazia vale como não definida.
+Variável de diretório vazia vale como não definida.
 
 ### Download e rede
 

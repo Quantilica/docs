@@ -135,6 +135,7 @@ O salário vem como texto com vírgula decimal (`1800,00`), daí o `replace` ant
 painel = (
     ipca.join(yields_monthly, on="month", how="inner")
     .join(salario_admissao, on="month", how="inner")
+    .sort("month")  # o join não garante ordem; o deflator e o pct_change dependem dela
     .with_columns(
         # taxa real ex-post do Prefixado: (1 + nominal) / (1 + IPCA em 12 meses) - 1
         (

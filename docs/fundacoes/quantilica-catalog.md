@@ -79,7 +79,7 @@ from quantilica.catalog import OBSERVATION_CONTRACT
 
 | Campo | Tipo | Descrição |
 |---|---|---|
-| `indicator_id` | `Utf8` | `"fonte:id"` — ex.: `"bcb-sgs:433"`, `"sidra:1705:93"` |
+| `indicator_id` | `Utf8` | `"fonte:id"` — ex.: `"bcb-sgs:433"`, `"sidra:1737:63"` |
 | `date` | `Date` | Data de início da observação |
 | `geo_id` | `Utf8?` | `null` para séries nacionais sem desagregação geográfica |
 | `value` | `Float64?` | Valor numérico |
@@ -111,7 +111,7 @@ Adaptadores disponíveis e formato do `indicator_id` gerado:
 | `adapters.sidra` | IBGE SIDRA | `"sidra:{agregado_id}:{variavel_id}"` (ou `:{categoria_ids}` se classificado) |
 
 !!! note "SIDRA com categorias"
-    Quando o agregado SIDRA tem classificações (ex.: desemprego por faixa etária), o `indicator_id` inclui os IDs das categorias separados por `|`: `"sidra:1705:93:49223|49702"`.
+    Quando o agregado SIDRA tem classificações (ex.: desemprego por faixa etária), o `indicator_id` inclui os IDs das categorias separados por `|`: `"sidra:<agregado>:<variável>:<categorias>"`.
 
 ## Dimensão de Indicadores
 

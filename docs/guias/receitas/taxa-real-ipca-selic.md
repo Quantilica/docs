@@ -117,7 +117,7 @@ onde `i` é a Selic do mês e `π` o IPCA do mês. O acumulado em 12 meses **nã
 
 ## Pegadinhas
 
-- **Série 11 não serve aqui.** A série 11 (Selic meta) é **diária** na API SGS — juntá-la direto com o IPCA mensal dá join vazio. O par mensal correto é 433 × 4390 (Selic acumulada no mês). Para análise diária, use a estratégia retroativa ano a ano do fetcher (`frequency_acronym="D"`).
+- **Série 11 não serve aqui.** A série 11 (taxa Selic diária) é **diária** na API SGS — juntá-la direto com o IPCA mensal dá join vazio. O par mensal correto é 433 × 4390 (Selic acumulada no mês). Para análise diária, use a estratégia retroativa ano a ano do fetcher (`frequency_acronym="D"`).
 - **As duas séries começam em datas diferentes.** O `join(..., how="inner")` alinha só as competências comuns (481 na execução de referência); os 12 primeiros meses ficam sem `real_12m` (`shift(12)` → nulo) e são descartados do gráfico com `drop_nulls`.
 - **Revisões do BCB.** Valores mensais podem ser republicados; rode de novo e compare — o manifesto SHA-256 do fetcher detecta mudança silenciosa (ver [Proveniência](../../conceitos/proveniencia.md)).
 

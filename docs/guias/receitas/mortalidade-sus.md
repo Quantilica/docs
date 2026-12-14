@@ -100,7 +100,10 @@ cnes = scan_dataset(lake / "cnes-st")
 ```python
 # SIM: o primeiro dígito de `idade` é a unidade; 0 a 3 (minutos, horas, dias, meses) = menos de 1 ano
 obitos_infantis = (
-    sim.filter(pl.col("idade").str.slice(0, 1).is_in(["0", "1", "2", "3"]))
+    sim.filter(
+        pl.col("idade").str.slice(0, 1).is_in(["0", "1", "2", "3"]),
+        pl.col("tipobito") == "2",  # 2 = óbito não fetal
+    )
     .group_by("codmunres")
     .agg(pl.len().alias("obitos_infantis"))
     .rename({"codmunres": "codigo_municipio"})
@@ -151,7 +154,7 @@ print(
 
 - **Códigos de município de 6 e de 7 dígitos.** SIM, SINASC e CNES usam 6 dígitos; o SIDRA usa 7 (com dígito verificador). Truncar o do SIDRA, como acima, é o caminho mais simples.
 - **`idade` no SIM é codificada.** Não é número direto. O dicionário vem com `quantilica datasus sync sim-do-cid10 --docs` (e as tabelas auxiliares, com `--aux`).
-- **Óbitos fetais.** No arquivo de 2022 todas as linhas têm `tipobito = 2` (não fetal), então o filtro acima basta. Em anos anteriores, confira a coluna `tipobito` antes de contar.
+- **Óbitos fetais.** O filtro `tipobito == "2"` do passo 4 deixa de fora os óbitos fetais (`1`); sem ele, natimortos entram na contagem de óbitos infantis.
 - **CNES é foto mensal.** O dataset `cnes-st` mostra o estabelecimento no mês específico (aqui, dezembro de 2022). Para série, baixe vários meses e escolha a competência por município.
 - **Mortalidade infantil é volátil em municípios pequenos.** Com poucas centenas de nascidos por ano, um único óbito move a taxa em vários pontos. Agregue por microrregião ou suavize com média móvel trianual.
 

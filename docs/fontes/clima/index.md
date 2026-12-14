@@ -26,7 +26,7 @@ Recuperar e unificar dados climáticos de cerca de 600 estações brasileiras (o
 
 - Para começar a baixar dados climáticos: vá para **[inmet-fetcher](inmet-fetcher.md)**.
 - Para baixar os focos de queimadas por satélite: vá para **[inpe-fetcher](inpe-fetcher.md)**.
-- Para cruzar temperatura e chuva com índices de preços agrícolas: veja o cookbook **[Estiagem no Nordeste × Preços](../../guias/receitas/estiagem-nordeste.md)**.
+- Para acompanhar a tendência da chuva anual por UF: veja a receita **[Estiagem no Nordeste](../../guias/receitas/estiagem-nordeste.md)**.
 - Para entender as vantagens de usar arquivos Parquet na análise climatológica: consulte o tutorial **[Parquet + Polars](../../conceitos/parquet-polars.md)**.
 
 ## Recursos externos

@@ -134,7 +134,7 @@ lake:  $QUANTILICA_LAKE_DIR/<fonte>/producao/
        $QUANTILICA_LAKE_DIR/<fonte>/producao-anual/
 ```
 
-Exemplo-alvo (`anac-fetcher` e `anp-fetcher`, ainda não aplicado): em `anac`, o cadastro vigente de drones e de aeronaves viraria `drones-atual` e `rab-atual`, cada um declarado e com página e schema próprios; em `anp`, as variantes `-presal` e os anexos de lubrificantes (`movimentacao-derivados-lubrificante-anexo-a`, `-b`…) seriam declarados item a item. Hoje os datasets publicados se chamam `drones` e `rab` (anac) e não têm essas variantes (anp).
+Exemplo-alvo (`anac-fetcher` e `anp-fetcher`, ainda não aplicado): em `anac`, o cadastro vigente de drones e de aeronaves viraria `drones-atual` e `rab-atual`, cada um declarado e com página e schema próprios; em `anp`, as variantes `-presal` e os anexos de lubrificantes (`movimentacao-derivados-lubrificante-anexo-a`, `-b`…) seriam declarados item a item. Hoje o conversor já grava essas variantes no lake (`drones-atual` e `rab-atual` no anac; `ppg-presal` e os anexos `movimentacao-derivados-lubrificante-anexo-a`… no anp), mas elas ainda não estão declaradas em `datasets()` nem têm página e schema próprios.
 
 ### 4.6 Declaração completa de `datasets()`
 

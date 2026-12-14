@@ -92,7 +92,7 @@ import plotly.express as px
 
 # 1. Cria um LazyFrame apontando para o diretório inteiro do SIM no lake
 # A leitura só ocorre de fato quando chamamos o .collect() no final
-df_sim = pl.scan_parquet("lake/datasus/sim-do-cid10/**/*.parquet")
+df_sim = pl.scan_parquet("lake/datasus/sim-do-cid10/**/*.parquet", hive_partitioning=True)
 
 # 2. Descobrir a evolução das mortes por doenças isquêmicas do coração (I20-I25)
 tendencia_mortalidade = (

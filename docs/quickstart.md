@@ -208,7 +208,7 @@ uv add comex-fetcher --index https://index.quantilica.com/simple/
     quantilica bcb-sgs series sync 4390 -f M -o ./dados
     ```
 
-    Saída esperada: um JSON por série em `./dados/`, cada um acompanhado de manifesto SHA-256. A série 11 (Selic meta) é diária; para juntar com séries mensais, use a 4390, como na [receita da taxa real](guias/receitas/taxa-real-ipca-selic.md). Descubra outros IDs com `quantilica bcb-sgs series search "<termo>"`.
+    Saída esperada: um JSON por série em `./dados/`, cada um acompanhado de manifesto SHA-256. A série 11 (taxa Selic diária) é diária; para juntar com séries mensais, use a 4390, como na [receita da taxa real](guias/receitas/taxa-real-ipca-selic.md). Descubra outros IDs com `quantilica bcb-sgs series search "<termo>"`.
 
     **Próximos passos:**
 
