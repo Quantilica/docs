@@ -136,3 +136,23 @@ def test_alerta_cria_o_rotulo_e_abre_a_issue_com_ele():
 @pytest.mark.parametrize("job", ["alerta-falha", "alerta-resolvido"])
 def test_alerta_tem_so_a_permissao_de_issues(job):
     assert _publish()["jobs"][job]["permissions"] == {"issues": "write"}
+
+
+def test_robots_do_front_matter_vira_meta_no_cabecalho():
+    # O Material não lê `page.meta.robots`: sem isto o `noindex` das páginas arquivadas é inócuo.
+    html = (ROOT / "overrides" / "main.html").read_text(encoding="utf-8")
+    assert "page.meta.robots" in html
+    assert 'name="robots"' in html
+
+
+def test_paginas_arquivadas_pedem_noindex():
+    arquivadas = [
+        "fontes/ibge/sidra-sql.md",
+        "fontes/ibge/sidra-pipelines.md",
+        "fontes/bcb/bcb-sgs-sql.md",
+        "fontes/bcb/bcb-sgs-pipelines.md",
+    ]
+    for rel in arquivadas:
+        texto = (ROOT / "docs" / rel).read_text(encoding="utf-8")
+        assert texto.startswith("---"), rel
+        assert "robots: noindex" in texto.split("---")[1], rel
