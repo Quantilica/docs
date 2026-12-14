@@ -264,6 +264,24 @@ def test_importa_gera_paginas_nav_e_links_de_edicao(dados_fetchers, repo_local):
     )
 
 
+def test_link_de_edicao_aponta_para_o_ramo_principal_mesmo_lendo_uma_tag(
+    dados_fetchers, repo_local, monkeypatch
+):
+    # Numa tag o GitHub não oferece o editor: o link "editar" vai sempre para `main`.
+    docs = repo_local / "x-fetcher" / "docs"
+    monkeypatch.setattr(dados_fetchers, "_docs_do_fetcher", lambda repo: (docs, "v1.2.3"))
+    imp = dados_fetchers._importa(ENTRADA)
+    assert imp is not None
+    assert imp.tag == "v1.2.3"
+    base = "https://github.com/Quantilica/x-fetcher/blob/main/docs"
+    assert imp.edicoes == {
+        "fontes/p/x-fetcher/dados/index.md": f"{base}/README.md",
+        "fontes/p/x-fetcher/dados/datasets/sem-meta.md": f"{base}/datasets/sem-meta.md",
+        "fontes/p/x-fetcher/dados/datasets/serie.md": f"{base}/datasets/serie.md",
+    }
+    assert all("/v1.2.3/" not in url for url in imp.edicoes.values())
+
+
 def test_importa_sem_docs_ou_sem_readme_nao_importa(dados_fetchers, tmp_path, monkeypatch):
     monkeypatch.setenv("DADOS_FETCHERS_LOCAL", str(tmp_path))
     (tmp_path / "x-fetcher").mkdir()
@@ -359,7 +377,7 @@ def test_on_config_strict_propaga_o_erro_e_sem_strict_so_avisa(
 def test_on_page_context_aponta_a_edicao_e_tira_a_data_do_build(dados_fetchers):
     dados_fetchers._edicoes.clear()
     dados_fetchers._edicoes["fontes/p/x.md"] = (
-        "https://github.com/Quantilica/x/blob/v1.0.0/docs/README.md"
+        "https://github.com/Quantilica/x/blob/main/docs/README.md"
     )
     meta = {
         "title": "T",
@@ -370,7 +388,7 @@ def test_on_page_context_aponta_a_edicao_e_tira_a_data_do_build(dados_fetchers):
     }
     page = SimpleNamespace(file=SimpleNamespace(src_uri="fontes/p/x.md"), meta=meta, edit_url=None)
     dados_fetchers.on_page_context({}, page, {}, None)
-    assert page.edit_url == "https://github.com/Quantilica/x/blob/v1.0.0/docs/README.md"
+    assert page.edit_url == "https://github.com/Quantilica/x/blob/main/docs/README.md"
     assert page.meta == {"title": "T", "git_site_revision_date_localized": "14 dezembro 2026"}
 
 

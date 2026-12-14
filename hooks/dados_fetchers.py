@@ -19,7 +19,9 @@ tudo em paralelo. Os clones ficam em `.cache/dados-fetchers/<repo>@<tag>`; ao
 fim de cada build o que não é da tag corrente é apagado.
 
 Em cada página importada o link "editar" aponta para o arquivo do repositório do
-fetcher, na tag lida, e a data de revisão do git (que seria a do build) não é exibida.
+fetcher no ramo principal (numa tag o GitHub não deixa editar), embora o conteúdo
+publicado seja o da tag lida; a data de revisão do git (que seria a do build) não
+é exibida.
 
 Variáveis de ambiente:
     DADOS_FETCHERS_LOCAL   pasta com cópias locais dos repositórios (prévia de
@@ -208,9 +210,10 @@ def _importa(entrada: dict) -> Importado | None:
         log.info("%s (%s): docs/ sem README.md, nada a importar", repo, tag)
         return None
     destino = entrada["destino"].strip("/")
-    # A versão local (prévia) não tem tag: o link de edição cai no ramo principal.
-    ref = "main" if tag == "local" else tag
-    base_edicao = f"{ORG_URL}/{repo}/blob/{ref}/docs"
+    # O botão "editar" só funciona num ramo (numa tag o GitHub mostra o arquivo sem
+    # editor), então o link aponta para o ramo principal mesmo quando o conteúdo
+    # publicado é o de uma tag.
+    base_edicao = f"{ORG_URL}/{repo}/blob/main/docs"
     arquivos: list[tuple[str, str | Path]] = []
     edicoes: dict[str, str] = {}
     nav_datasets: list = []
