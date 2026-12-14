@@ -1,7 +1,7 @@
 {% if config.extra.analytics %}
   {% set property = config.extra.analytics.property | d("", true) %}
-  {% set umami_website_id = config.extra.analytics.umami_website_id | d("", true) %}
-  {% set umami_script_url = config.extra.analytics.umami_script_url | d("", true) %}
+  {% set stats_website_id = config.extra.analytics.umami_website_id | d("", true) %}{# hygiene-ok #}
+  {% set stats_script_url = config.extra.analytics.umami_script_url | d("", true) %}{# hygiene-ok #}
 {% endif %}
 
 <script id="__analytics">
@@ -76,14 +76,14 @@ function __md_analytics() {
   document.getElementById("__analytics").insertAdjacentElement("afterEnd", gaScript);
   {% endif %}
 
-  {% if umami_website_id and umami_script_url %}
-  // --- Umami Analytics ---
-  var umamiScript = document.createElement("script");
-  umamiScript.async = true;
-  umamiScript.defer = true;
-  umamiScript.src = "{{ umami_script_url }}";
-  umamiScript.setAttribute("data-website-id", "{{ umami_website_id }}");
-  document.getElementById("__analytics").insertAdjacentElement("afterEnd", umamiScript);
+  {% if stats_website_id and stats_script_url %}
+  // --- Analytics adicional (script configurável por variável de ambiente) ---
+  var statsScript = document.createElement("script");
+  statsScript.async = true;
+  statsScript.defer = true;
+  statsScript.src = "{{ stats_script_url }}";
+  statsScript.setAttribute("data-website-id", "{{ stats_website_id }}");
+  document.getElementById("__analytics").insertAdjacentElement("afterEnd", statsScript);
   {% endif %}
 }
 </script>

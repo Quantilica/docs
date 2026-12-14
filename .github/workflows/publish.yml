@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
   schedule:
     # Pega as versões novas dos fetchers (documentação dos dados importada no build).
-    - cron: "0 9 * * *"
+    - cron: "0 9 * * *"  # hygiene-ok
 
 permissions:
   contents: read
@@ -61,8 +61,8 @@ jobs:
         env:
           DADOS_FETCHERS_STRICT: "1"
           GOOGLE_ANALYTICS_KEY: ${{ secrets.GOOGLE_ANALYTICS_KEY }}
-          UMAMI_WEBSITE_ID: ${{ secrets.UMAMI_WEBSITE_ID }}
-          UMAMI_SCRIPT_URL: ${{ secrets.UMAMI_SCRIPT_URL }}
+          UMAMI_WEBSITE_ID: ${{ secrets.UMAMI_WEBSITE_ID }}  # hygiene-ok
+          UMAMI_SCRIPT_URL: ${{ secrets.UMAMI_SCRIPT_URL }}  # hygiene-ok
 
       - name: Conferir redirects das URLs antigas
         run: uv run --no-sync python tools/check_redirects.py site

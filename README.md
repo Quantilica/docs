@@ -55,6 +55,8 @@ documentos internos de aplicações, infraestrutura e rotinas de produção,
 credenciais, tokens ou URLs internas. Em exemplos de configuração, use sempre
 placeholders (`<senha>`) em vez de valores reais.
 
+O workflow `public-hygiene` confere todos os arquivos de texto versionados (`docs/`, `benchmarks/`, `tools/`, `hooks/`, `overrides/`, `properdocs.yml`, `.gitignore` e os workflows) e as mensagens de commit dos PRs contra uma lista de termos internos mantida fora do repositório; veja [Padronização de CHANGELOG.md](docs/normas/changelog.md#51-o-que-um-changelog-nunca-cita).
+
 ## Open Graph e cards sociais
 
 A configuração padrão emite tags `og:*` e `twitter:*` básicas via `overrides/main.html`, usando a `description` do front-matter de cada página e a imagem em `docs/assets/og-image.png`.

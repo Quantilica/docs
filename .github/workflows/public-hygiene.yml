@@ -1,12 +1,15 @@
 name: Public hygiene
 
-# Veta termos internos (planos, decisões, repositórios privados, infraestrutura)
-# em CHANGELOG.md, README, na documentação (docs/**/*.md e properdocs.yml, quando
-# existem) e nas mensagens de commit de PRs. O repositório é
-# público: o que entra aqui fica no histórico para sempre.
+# Veta termos internos nos arquivos versionados e nas mensagens de commit de PRs.
+# O repositório é público: o que entra aqui fica no histórico para sempre.
+# Arquivos verificados: CHANGELOG.md, README*, properdocs.yml, .gitignore, os
+# workflows e tudo o que está versionado em docs/, benchmarks/, tools/, hooks/ e
+# overrides/ (Markdown, JSON, CSV, Python, SVG, CSS, HTML etc.; binários são
+# ignorados).
 # Regra: docs/normas/changelog.md, seção 5.1. A lista de termos é o segredo de
 # organização HYGIENE_TERMS (privado); não a coloque neste arquivo.
-# Falso positivo legítimo: termine a linha com `<!-- hygiene-ok -->`.
+# Falso positivo legítimo: termine a linha com `hygiene-ok` (em Markdown,
+# `<!-- hygiene-ok -->`).
 
 on:
   push:
@@ -44,32 +47,36 @@ jobs:
           cat "$RUNNER_TEMP/termos-comuns.txt" "$RUNNER_TEMP/termos-arquivos.txt" \
             > "$RUNNER_TEMP/termos-todos.txt"
 
-      - name: CHANGELOG, README e documentação
+      - name: Arquivos versionados
         run: |
           [ -s "$RUNNER_TEMP/termos-todos.txt" ] || { echo "Sem lista de termos; verificação ignorada."; exit 0; }
-          {
-            ls CHANGELOG.md README*.md properdocs.yml 2>/dev/null || true
-            if [ -d docs ]; then find docs -type f -name '*.md'; fi
-          } | sort -u > "$RUNNER_TEMP/arquivos.txt"
+          git ls-files -z -- \
+              'CHANGELOG.md' 'README*.md' 'properdocs.yml' '.gitignore' \
+              '.github/workflows' '.github/dependabot.yml' \
+              'docs' 'benchmarks' 'tools' 'hooks' 'overrides' \
+            > "$RUNNER_TEMP/arquivos.txt"
           if [ ! -s "$RUNNER_TEMP/arquivos.txt" ]; then
             echo "Nenhum arquivo para verificar."
             exit 0
           fi
-          hits=$(xargs -d '\n' grep -nIiE -f "$RUNNER_TEMP/termos-todos.txt" /dev/null \
+          hits=$(xargs -0 grep -nIiE -f "$RUNNER_TEMP/termos-todos.txt" /dev/null \
             < "$RUNNER_TEMP/arquivos.txt" \
             | grep -v 'hygiene-ok' || true)
           if [ -n "$hits" ]; then
             echo "$hits"
-            echo "::error::Termos internos em changelog, README ou documentação. Reescreva em termos públicos (docs/normas/changelog.md, seção 5.1)."
+            echo "::error::Termos internos em arquivos versionados. Reescreva em termos públicos (docs/normas/changelog.md, seção 5.1)."
             exit 1
           fi
           echo "Limpo."
 
       - name: Mensagens de commit do PR
         if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           [ -s "$RUNNER_TEMP/termos-todos.txt" ] || { echo "Sem lista de termos; verificação ignorada."; exit 0; }
-          range="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+          range="${BASE_SHA}..${HEAD_SHA}"
           msgs=$(git log --format='%h %s%n%b' "$range")
           hits=$(printf '%s\n' "$msgs" \
             | grep -iE -f "$RUNNER_TEMP/termos-comuns.txt" \

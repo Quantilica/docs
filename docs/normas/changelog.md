@@ -133,7 +133,9 @@ git é público e permanente, e reescrevê-lo depois exige _force-push_.
 `.github/workflows/public-hygiene.yml`, com a mesma lógica em todos eles. Ele roda em
 `push`, em `pull_request` e sob demanda, e falha o CI quando encontra termos
 internos em `CHANGELOG.md`, `README*`, `docs/changelog.md` e, nos repositórios de
-documentação, em `docs/**/*.md` e `properdocs.yml` — e, nos PRs, nas
+documentação, em tudo o que está versionado em `docs/`, `benchmarks/`, `tools/`,
+`hooks/` e `overrides/` (Markdown, JSON, CSV, Python, SVG, CSS e HTML), em
+`properdocs.yml`, no `.gitignore` e nos workflows — e, nos PRs, nas
 mensagens dos commits. A lista de termos **não é pública**: listá-la num
 repositório público revelaria justamente o que ela protege. Ela vive num segredo
 de organização do GitHub (`HYGIENE_TERMS`), lido pelo workflow; para alterá-la, a organização <!-- hygiene-ok -->
