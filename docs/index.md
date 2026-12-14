@@ -104,6 +104,11 @@ Os principais coletores (um por órgão ou fonte pública; a lista completa, com
 ### Em 5 minutos
 - **[Quickstart](quickstart.md)** — instala, baixa um dataset real, plota um gráfico. Um caminho pronto por domínio: IBGE, Tesouro, Saúde, Clima e BCB.
 
+### Consultar o lake e a documentação
+- **[Ler o lake com DuckDB e Polars](guias/consumir-o-lake.md)** — consultas sobre o Parquet que os coletores gravam.
+- **[Referência da CLI](referencia/cli.md)** e **[Variáveis de ambiente](referencia/variaveis-de-ambiente.md)** — cada comando, opção e variável.
+- **[Perguntas frequentes](faq.md)**, **[Glossário](glossario.md)** e **[Política de dados e licenças](politica-de-dados.md)** — respostas curtas, termos do projeto e o que se pode fazer com os dados.
+
 ### Aprofundar
 1. **[Arquitetura do Ecossistema](conceitos/arquitetura.md)** — como as partes se conectam.
 2. **[Princípios de Design](conceitos/principios.md)** — por que o sistema tem essa forma.
@@ -148,7 +153,7 @@ está em [Contribuir](contribuir.md); o porquê das escolhas, em
 Encontrou um fetcher quebrado porque o governo mudou um endpoint? Quer sugerir uma nova fonte? Tem uma receita de cruzamento de fontes para a seção de Receitas?
 
 - **Bug em fetcher** → abra uma issue no repositório específico.
-- **Nova fonte de dados** → use o template *Feature Request* no GitHub.
+- **Nova fonte de dados** → use o template *Feature Request* no GitHub; para escrever o coletor, siga o guia [Criar um coletor novo](guias/novo-fetcher.md).
 - **Receita de cruzamento** → PR no `docs/` com um novo arquivo em `guias/receitas/`.
 
 Os padrões técnicos estão em [Contribuir](contribuir.md) e em [Padrões de Escrita](normas/escrita.md).

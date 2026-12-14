@@ -7,7 +7,7 @@ description: Arquitetura, princípios de design, padrões práticos e fundamento
 
 Esta seção explica o **porquê** e o **como funciona** do ecossistema — a forma do sistema e
 as ideias que a sustentam. Para as **regras que o contribuidor segue** (versão, escrita,
-CLI, `pyproject`, `.gitignore`), veja a seção [Contribuir](../contribuir.md).
+CLI, `pyproject`, `.gitignore`), veja a seção [Contribuir](../contribuir.md). Para consultar uma opção de comando ou uma variável de ambiente, veja a seção [Referência](../referencia/cli.md); para o significado de termos como bruto, lake e `dataset_id`, o [Glossário](../glossario.md).
 
 Quatro páginas formam a coluna conceitual. Leia em ordem se você é novo; consulte por referência caso já conheça o sistema.
 

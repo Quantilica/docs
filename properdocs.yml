@@ -83,6 +83,8 @@ nav:
   - Guias:
       - guias/index.md
       - Montar o lake numa máquina nova: guias/lake-maquina-nova.md
+      - Ler o lake com DuckDB e Polars: guias/consumir-o-lake.md
+      - Criar um coletor novo: guias/novo-fetcher.md
       - Por perfil:
           - guias/perfis/index.md
           - Analista macroeconômico: guias/perfis/analista-macro.md
@@ -112,6 +114,10 @@ nav:
       - Bulk Load & Versionamento: conceitos/bulk-load.md
       - Cálculo de Retornos (Renda Fixa): conceitos/calculo-retornos-renda-fixa.md
 
+  - Referência:
+      - Referência da CLI: referencia/cli.md
+      - Variáveis de ambiente: referencia/variaveis-de-ambiente.md
+
   - Contribuir:
       - contribuir.md
       - Configuração Global: normas/configuracao.md
@@ -135,6 +141,9 @@ nav:
 
   - Projeto:
       - Status das fontes: status.md
+      - Perguntas frequentes: faq.md
+      - Glossário: glossario.md
+      - Política de dados e licenças: politica-de-dados.md
       - Roadmap: roadmap.md
       - Changelog: changelog.md
 

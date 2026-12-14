@@ -25,6 +25,7 @@ Quer ver `pnad-covid-fetcher` ou `siscomex-servicos-fetcher`?
 1. Abra issue em [github.com/Quantilica/.github/issues](https://github.com/Quantilica/.github/issues).
 2. Use o template **Feature Request / Nova Fonte**.
 3. Descreva: URL oficial, formato dos dados (CSV, API, FTP, Excel), periodicidade de atualização, e por que vale o esforço.
+4. Se você também vai escrever o coletor, siga o guia [Criar um coletor novo](guias/novo-fetcher.md): do `fetcher-template` à primeira release, com catálogo, lake, documentação dos dados, testes e pisos de dependência.
 
 ### 3. Receita nova
 
@@ -49,9 +50,9 @@ Todos os repositórios da Quantilica seguem o mesmo padrão. Consulte o [`ARCHIT
 | Tipos | `pyright` (informativo ou bloqueante, por repositório) |
 | Testes | `pytest`; meta de 80% de cobertura em código novo. O que a CI reprova é o `fail_under` de `[tool.coverage.report]` no `pyproject.toml` do repositório (80 na maioria dos coletores, medido no pacote inteiro; as bibliotecas de base não medem cobertura na CI) |
 | Fundação | Coletores devem usar [`quantilica-core`](fundacoes/quantilica-core.md) |
-| Nomenclatura | Novos coletores seguem `<fonte>-fetcher`; comece pelo [fetcher-template](https://github.com/Quantilica/fetcher-template) |
+| Nomenclatura | Novos coletores seguem `<fonte>-fetcher`; comece pelo guia [Criar um coletor novo](guias/novo-fetcher.md), que parte do [fetcher-template](https://github.com/Quantilica/fetcher-template) |
 | Proveniência | Todo artefato baixado gera um `.manifest.json` |
-| Documentação | READMEs seguem o template em [Padrão de Documentação](normas/escrita.md) |
+| Documentação | READMEs seguem o template em [Padrão de Documentação](normas/escrita.md); os dados de cada dataset, a norma de [Documentação dos dados](normas/documentacao-dados.md) |
 
 ## Workflow de PR
 
