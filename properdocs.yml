@@ -9,6 +9,7 @@ repo_name: Quantilica
 edit_uri: blob/main/docs/
 
 extra_css:
+  - styles/fonts.css
   - styles/qds/tokens.css
   - styles/qds-material.css
   - styles/site.css
