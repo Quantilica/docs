@@ -67,7 +67,7 @@ Thumbs.db
 .env
 .env.local
 
-# Claude
+# Ferramentas locais de assistente de código
 .claude/
 ```
 
@@ -186,7 +186,7 @@ Thumbs.db
 .env.local
 .env.*.local
 
-# Claude
+# Ferramentas locais de assistente de código
 .claude/
 ```
 
