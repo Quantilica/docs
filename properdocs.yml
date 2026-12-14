@@ -69,7 +69,6 @@ nav:
       - quantilica-catalog: fundacoes/quantilica-catalog.md
       - quantilica-sql: fundacoes/quantilica-sql.md
       - quantilica-pipelines: fundacoes/quantilica-pipelines.md
-      - quantilica-sdk: fundacoes/quantilica-sdk.md
 
   - Guias:
       - guias/index.md
@@ -164,6 +163,7 @@ plugins:
         educacao/inep-fetcher.md: fontes/educacao/inep-fetcher.md
         empresas/index.md: fontes/empresas/index.md
         empresas/rfb-cnpj-fetcher.md: fontes/empresas/rfb-cnpj-fetcher.md
+        fundacoes/quantilica-sdk.md: fundacoes/index.md
         ibge/index.md: fontes/ibge/index.md
         ibge/sidra-fetcher.md: fontes/ibge/ibge-sidra-fetcher.md
         ibge/sidra-pipelines.md: fontes/ibge/sidra-pipelines.md

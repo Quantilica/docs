@@ -11,7 +11,7 @@ Visão estratégica do Ecossistema Quantilica para dados abertos brasileiros.
 
 ## Visão de Futuro
 
-A Quantilica é um **ecossistema de dados aberto com SDK** — a camada de confiança entre o
+A Quantilica é um **ecossistema de dados aberto** — a camada de confiança entre o
 analista e a instabilidade das fontes oficiais brasileiras. A direção de longo prazo se
 apoia em três pilares:
 
