@@ -9,7 +9,7 @@ O caminho do repositório do design system é obrigatório (``--design-system``)
 
 Uso:
     uv run python tools/sync_qds.py --design-system <caminho>          # copia
-    uv run python tools/sync_qds.py --design-system <caminho> --check  # confere (exit 1 se divergir)
+    uv run python tools/sync_qds.py --design-system <caminho> --check  # confere (falha se divergir)
 """
 
 from __future__ import annotations
@@ -30,14 +30,10 @@ QDS_FILES = {
 }
 
 #: arquivo em <design-system>/illustrations/gata/ -> mesmo nome em docs/assets/gata/
-GATA_FILES = (
-    "gata-icone-16.svg",
-)
+GATA_FILES = ("gata-icone-16.svg",)
 
 #: SVGs embutidos em overrides/partials/ (sem <use href>, compatível com navigation.instant)
-PARTIAL_GATA_FILES = (
-    "gata-linha.svg",
-)
+PARTIAL_GATA_FILES = ("gata-linha.svg",)
 
 #: outros assets do design system -> docs/assets/
 ASSET_FILES = {
@@ -85,7 +81,7 @@ def diverging_assets(design_system: Path) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument(
         "--design-system",
         type=Path,

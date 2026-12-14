@@ -191,15 +191,6 @@ plugins:
       lang:
         - pt
         - en
-  - mkdocstrings:
-      default_handler: python
-      handlers:
-        python:
-          options:
-            docstring_style: google
-            docstring_section_style: table
-            show_root_heading: true
-            show_source: false
   - git-revision-date-localized:
       type: date
       locale: pt

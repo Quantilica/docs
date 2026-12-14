@@ -5,13 +5,42 @@ description = "Site público de documentação da Quantilica (ProperDocs + Mater
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "mkdocs-git-revision-date-localized-plugin>=1.6.1",
-    "mkdocs-material[imaging]>=9.5.0",
+    "mkdocs-git-revision-date-localized-plugin>=1.8.0",
+    "mkdocs-material[imaging]>=9.7.6",
     "mkdocs-redirects>=1.2.3",
-    "mkdocstrings[python]>=1.0.6",
     "properdocs>=1.6.7",
-    "pymdown-extensions>=10.21.2",
+    "pymdown-extensions>=13.1.2",
+    "pyyaml>=6.0.3",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.400",
+    "pytest>=8.3",
+    "ruff>=0.12",
 ]
 
 [tool.uv]
 required-version = ">=0.9"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Só Python: o formatador do ruff também reescreve blocos de código dos .md.
+extend-exclude = ["docs", "**/*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "BLE", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Os testes usam `assert` e caminhos temporários à vontade.
+"tests/**" = ["S101", "S108"]
+
+[tool.pyright]
+include = ["hooks", "tools"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
