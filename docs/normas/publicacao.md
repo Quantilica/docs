@@ -243,9 +243,9 @@ O ecossistema Quantilica adere estritamente ao [Semantic Versioning 2.0.0](https
 
 | Tipo de Bump | Formato | Quando Aplicar | Exemplos no Ecossistema |
 |---|---|---|---|
-| **`PATCH`** | `x.y.Z` $\to$ `x.y.Z+1` | Correções de bugs, tolerância a falhas na extração, melhorias de desempenho internas sem mudança de assinatura, correções de tipagem (`py.typed`), atualizações de segurança em dependências e documentação. | Fix em parser de HTML de tabela IBGE; correção de timeout em endpoint BCB; bump de segurança de `httpx2`. |
-| **`MINOR`** | `x.Y.z` $\to$ `x.Y+1.0` | Adição de novos endpoints, novos datasets/tabelas em fetchers, novos comandos de CLI retrocompatíveis, novos parâmetros opcionais com valor padrão preservado, ou introdução de `DeprecationWarning`. | Adição do endpoint de `royalties` no `anp-fetcher`; novo subcomando de exportação no `quantilica-cli`. |
-| **`MAJOR`** | `X.y.z` $\to$ `X+1.0.0` | Quebras de compatibilidade com versões anteriores (breaking changes): remoção ou renomeação de funções/classes públicas, alteração estrutural no retorno de dados, remoção de argumentos legados ou quebra de contrato de schemas. | Remoção do comando `quantilica fetch <fonte>` em prol de `quantilica <fonte>`; refatoração de retorno de dataclasses para novo formato inalterável. |
+| **`PATCH`** | `x.y.Z` → `x.y.Z+1` | Correções de bugs, tolerância a falhas na extração, melhorias de desempenho internas sem mudança de assinatura, correções de tipagem (`py.typed`), atualizações de segurança em dependências e documentação. | Fix em parser de HTML de tabela IBGE; correção de timeout em endpoint BCB; bump de segurança de `httpx2`. |
+| **`MINOR`** | `x.Y.z` → `x.Y+1.0` | Adição de novos endpoints, novos datasets/tabelas em fetchers, novos comandos de CLI retrocompatíveis, novos parâmetros opcionais com valor padrão preservado, ou introdução de `DeprecationWarning`. | Adição do endpoint de `royalties` no `anp-fetcher`; novo subcomando de exportação no `quantilica-cli`. |
+| **`MAJOR`** | `X.y.z` → `X+1.0.0` | Quebras de compatibilidade com versões anteriores (breaking changes): remoção ou renomeação de funções/classes públicas, alteração estrutural no retorno de dados, remoção de argumentos legados ou quebra de contrato de schemas. | Remoção do comando `quantilica fetch <fonte>` em prol de `quantilica <fonte>`; refatoração de retorno de dataclasses para novo formato inalterável. |
 
 > **Nota sobre mudança de nomes do bruto:** mudar a pasta, o prefixo do arquivo ou o `dataset_id` de um fetcher com acervo coletado é uma quebra (`MINOR` em 0.x, `MAJOR` depois). A mesma versão traz a regra de renomeação (grupo de entry points `quantilica.renomeacoes`) e entra no `CHANGELOG.md` com o esquema antigo e o novo, conforme [Mudar o esquema de nomes do bruto](cli-fetchers.md#16-mudar-o-esquema-de-nomes-do-bruto) e [Identificadores de dataset](identificadores.md#8-mudar-um-nome-existente).
 
@@ -282,7 +282,7 @@ Nunca misture código de funcionalidades (`feat`, `fix`, `refactor`) no mesmo co
 
 Dependa **sempre por versão de registro** (`pacote>=X.Y`), nunca por `git+https`/`allow-direct-references`.
 
-### Ordem Obrigatória de Publicação (Upstream $\to$ Downstream)
+### Ordem Obrigatória de Publicação (Upstream → Downstream)
 Quando uma funcionalidade afetar múltiplos pacotes interdependentes (ex: uma alteração em `quantilica-core` que é consumida por `quantilica-analytics` e depois por `ibge-sidra-fetcher`):
 1. Faça o release e push da tag do pacote upstream (`quantilica-core`).
 2. **Aguarde a conclusão do workflow de CI/CD** (PyPI ou GitHub Release + índice) e certifique-se de que a nova versão já está resolúvel no índice.

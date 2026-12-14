@@ -212,9 +212,6 @@ validation:
   unrecognized_links: warn
   anchors: warn
 
-extra_javascript:
-  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
-
 extra:
   generator: false
   # Grupos da seção "Fontes de dados" (nav e tabela de fontes/index.md). Quais
@@ -333,10 +330,6 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/Quantilica
       name: Quantilica no GitHub
-  mathjax_config:
-    tex:
-      inlineMath: [['$', '$'], ['\\(', '\\)']]
-      displayMath: [['$$', '$$'], ['\\[', '\\]']]
 
 markdown_extensions:
   - attr_list
@@ -347,9 +340,12 @@ markdown_extensions:
       slugify: !!python/object/apply:pymdownx.slugs.slugify
         kwds:
           case: lower
+  # Fórmulas só com `$$` no início da linha (bloco) e `\(...\)` (em linha). O `$` em linha
+  # ficou de fora porque "R$ ... R$" num mesmo parágrafo virava fórmula (dados dos fetchers).
   - pymdownx.arithmatex:
       generic: true
-  - pymdownx.details
+      block_syntax: [dollar]
+      inline_syntax: [round]
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.tasklist:

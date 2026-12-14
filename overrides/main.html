@@ -76,6 +76,31 @@
 
 {% block scripts %}
   {{ super() }}
+  {#- MathJax só nas páginas com fórmulas (saída do pymdownx.arithmatex), não nas ~660 do site. -#}
+  {% if page and page.content and 'class="arithmatex"' in page.content %}
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["\\(", "\\)"]],
+        displayMath: [["\\[", "\\]"]],
+        processEscapes: true,
+        processEnvironments: true
+      },
+      options: { ignoreHtmlClass: ".*|", processHtmlClass: "arithmatex" }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" integrity="sha384-AHAnt9ZhGeHIrydA1Kp1L7FN+2UosbF7RQg6C+9Is/a7kDpQ1684C2iH2VWil6r4" crossorigin="anonymous" async></script>
+  <script>
+    document$.subscribe(function () {
+      if (window.MathJax && MathJax.typesetPromise) {
+        MathJax.startup.output.clearCache();
+        MathJax.typesetClear();
+        MathJax.texReset();
+        MathJax.typesetPromise();
+      }
+    });
+  </script>
+  {% endif %}
   <script>
     (function () {
       function syncQdsTheme() {

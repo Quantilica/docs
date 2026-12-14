@@ -36,7 +36,7 @@ $$
 D_{\text{modificada}} = \frac{D_{\text{macaulay}}}{1 + \text{YTM}}
 $$
 
-**Regra de ouro:** Aumento de 1% no yield → queda de $D_{\text{modificada}}$% no preço
+**Regra de ouro:** Aumento de 1% no yield → queda de \(D_{\text{modificada}}\)% no preço
 
 Exemplo: Título de 5 anos com duration de 5 anos:
 
