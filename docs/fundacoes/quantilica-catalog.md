@@ -39,8 +39,8 @@ erDiagram
         string source_dataset_id
         string name
         string category
-        string frequency
-        string unit
+        string frequency "opcional"
+        string unit "opcional"
     }
     dim_geo_entity {
         string geo_id PK

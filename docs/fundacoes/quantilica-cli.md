@@ -7,7 +7,7 @@ description: CLI unificada do Ecossistema Quantilica — descobre e despacha par
 
 CLI unificada que serve como ponto de entrada único para todos os fetchers do Ecossistema Quantilica. Descobre fetchers instalados via entry point `quantilica.fetchers` e os monta como subcomandos diretos na raiz (`quantilica <fonte>`). Não tem dependência direta de nenhum fetcher — você instala apenas os pacotes que vai usar.
 
-A arquitetura híbrida (um plugin Typer por coletor, hospedado pela `quantilica-cli`) está descrita em detalhes em [Arquitetura de CLI](../conceitos/arquitetura.md#arquitetura-de-cli). Esta página foca em **como usar** o `quantilica-cli` no dia-a-dia.
+A arquitetura híbrida (um plugin Typer por coletor, hospedado pela `quantilica-cli`) está descrita em detalhes em [Arquitetura de CLI](../conceitos/arquitetura.md#arquitetura-de-cli-híbrida). Esta página foca em **como usar** o `quantilica-cli` no dia-a-dia.
 
 ## Instalação
 
@@ -55,7 +55,7 @@ O `quantilica-cli` faz o download da distribuição do fetcher a partir do índi
   ```bash
   quantilica doctor
   ```
-  Confere se o estado registrado bate com os plugins instalados e informa, por fonte, se há conversor do lake. `quantilica sources install|uninstall|doctor` são os mesmos comandos dentro do subgrupo `sources`. `install`, `list-sources` e `doctor` aceitam `--refresh` para baixar de novo o registro público, que fica em cache por 24 h.
+  Confere se o estado registrado bate com os plugins instalados e informa, por fonte, se há conversor do lake. `quantilica sources install|uninstall|doctor` são os mesmos comandos dentro do subgrupo `sources`. `install` e `doctor` aceitam `--refresh` para baixar de novo o registro público, que fica em cache por 24 h.
 
 ### Executar um fetcher
 
@@ -163,9 +163,9 @@ Para registrar um novo fetcher como plugin:
 2. Declare o entry point no `pyproject.toml` do pacote.
 3. Reinstale (`uv pip install -e .`) — o plugin aparece automaticamente no próximo `quantilica list-sources`.
 
-A diretriz é que `typer` e `rich` **não** apareçam em `[project].dependencies` do fetcher — são fornecidas pelo host `quantilica-cli`. Veja [Arquitetura de CLI](../conceitos/arquitetura.md#arquitetura-de-cli) para a justificativa.
+A diretriz é que `typer` e `rich` **não** apareçam em `[project].dependencies` do fetcher — são fornecidas pelo host `quantilica-cli`. Veja [Arquitetura de CLI](../conceitos/arquitetura.md#arquitetura-de-cli-híbrida) para a justificativa.
 
 ## Saiba mais
 
-- [Arquitetura de CLI](../conceitos/arquitetura.md#arquitetura-de-cli) — racional da CLI híbrida e estado de padronização de cada fetcher
+- [Arquitetura de CLI](../conceitos/arquitetura.md#arquitetura-de-cli-híbrida) — racional da CLI híbrida e estado de padronização de cada fetcher
 - [Arquitetura do Ecossistema](../conceitos/arquitetura.md) — como `quantilica-cli` se encaixa no quadro geral

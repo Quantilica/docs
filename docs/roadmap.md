@@ -72,7 +72,7 @@ O desenvolvimento da Quantilica está estruturado em ciclos incrementais que def
     *   ✅ Proveniência (`sha256` de origem, URL e o produtor) injetada no rodapé dos arquivos Parquet.
 2.  **Governança via Contratos de Dados (Data Contracts)** *(entregue)*:
     *   ✅ `DataContract` no `quantilica-analytics`: `cast()` trava os tipos e `validate()` falha cedo se a fonte oficial removeu colunas ou alterou tipos de dados silenciosamente.
-    *   ✅ Esquema de referência por dataset (`<id>.schema.json`, gerado do lake por `quantilica docs schema`) e verificação da documentação dos dados na CI (`quantilica docs check`).
+    *   ✅ Esquema de referência por dataset (`<id>.schema.json`, gerado do lake por `quantilica docs schema`) e verificação da documentação dos dados na CI (`assert_fetcher_docs` nos testes de cada coletor, a mesma checagem do `quantilica docs check`).
     *   ✅ A identidade do contrato (`contract_id` e `contract_version`) fica no `_dataset.json` de cada dataset do lake.
 3.  **Proveniência Avançada e Imutabilidade** *(parcial)*:
     *   ✅ "Time Travel": o bruto é *append-only* (`{base}@{timestamp}`), `select_current` elege a versão vigente de cada arquivo, e `ibge_sidra.dados_em(data)` no `quantilica-sql` devolve o que o IBGE tinha publicado numa data ([receita Time Travel](guias/receitas/time-travel.md)).

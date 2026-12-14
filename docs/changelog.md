@@ -28,7 +28,7 @@ Marcos importantes do ecossistema como um todo. Cada pacote mantém seu próprio
 - **Novos coletores (0.1.0, 2026-12-09):** [`aneel-fetcher`](fontes/energia/aneel-fetcher.md) (continuidade, tarifas, bandeiras e geração), [`camara-fetcher`](fontes/politica/camara-fetcher.md) (proposições, votações, deputados e cota parlamentar), [`ibge-referencia-fetcher`](fontes/ibge/ibge-referencia-fetcher.md) (municípios, distritos, estados, países, CNAE e malhas), [`inpe-fetcher`](fontes/clima/inpe-fetcher.md) (focos de queimadas) e [`siconfi-fetcher`](fontes/tesouro/siconfi-fetcher.md) (finanças de estados e municípios). O registro público passa a ter **30 coletores**.
 - **Páginas de dados por dataset:** cada um dos cinco nasce com `docs/README.md` e uma página por dataset em `docs/datasets/`, e o site as publica na seção da fonte.
 
-## 2026-11 — `quantilica lake` e `quantilica docs` na CLI
+## 2026-10/11 — `quantilica lake` e `quantilica docs` na CLI
 
 - **`quantilica lake select|build|audit` (`quantilica-cli` 0.14.0, 2026-10-30):** monta e audita o lake de Parquet a partir de um bruto local. `select` cria a visão com a versão vigente de cada arquivo, `build` converte por fonte e dataset em processos separados e retoma uma execução interrompida, e `audit` confere rodapés, proveniência, cobertura e leitores. Ver [quantilica-cli](fundacoes/quantilica-cli.md#lake-select-build-e-audit).
 - **`quantilica docs check|schema|update` (`quantilica-cli` 0.16.0, 2026-11-08):** a verificação da [documentação dos dados](normas/documentacao-dados.md) dos coletores (norma de 2026-11-07), com o esquema de referência `<id>.schema.json` de cada dataset gerado do lake. O site passa a importar essa documentação do repositório de cada coletor, na tag da última versão.
@@ -120,7 +120,7 @@ clonar o monorepo.
 - **Dependências por versão de registro:** `sidra-fetcher` passa a depender de
   `quantilica-core>=0.3.1` e `sidra-sql` de `sidra-fetcher>=0.7.2` — ambos antes
   fixados via `git+https`. (`typer`/`rich` continuam fornecidos pelo host
-  `quantilica-cli`, não pelos fetchers — ver [Arquitetura de CLI](conceitos/arquitetura.md#arquitetura-de-cli).)
+  `quantilica-cli`, não pelos fetchers — ver [Arquitetura de CLI](conceitos/arquitetura.md#arquitetura-de-cli-híbrida).)
 - **Publicação automatizada:** cada repositório ganhou um workflow de CI com
   **Trusted Publishing (OIDC)** via GitHub Actions, sem tokens de API de longa
   duração — TestPyPI primeiro, PyPI em seguida, a cada tag `v*`.
