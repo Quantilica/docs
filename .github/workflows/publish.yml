@@ -9,6 +9,7 @@ on:
       - "hooks/**"
       - "overrides/**"
       - "tools/**"
+      - "tests/**"
       - "properdocs.yml"
       - "pyproject.toml"
       - "uv.lock"
@@ -31,6 +32,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,8 +55,37 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Estilo e tipos (ruff, pyright)
+        run: |
+          uv run --no-sync ruff check .
+          uv run --no-sync ruff format --check .
+          uv run --no-sync pyright
+
+      - name: Testes (pytest)
+        run: uv run --no-sync pytest -q
+
+      # O registro é baixado uma vez; a conferência das páginas, o build e a conferência
+      # dos redirects leem essa mesma cópia (REGISTRO_LOCAL) em vez de baixar três vezes.
+      - name: Baixar o registro dos coletores
+        id: registro
+        run: |
+          uv run --no-sync python hooks/registro.py --baixar "$RUNNER_TEMP/registry.json"
+          echo "REGISTRO_LOCAL=$RUNNER_TEMP/registry.json" >> "$GITHUB_ENV"
+          echo "sha=$(jq -r .sha256 "$RUNNER_TEMP/registry.json")" >> "$GITHUB_OUTPUT"
+
+      # A chave é o hash do registro (que inclui a versão de cada coletor): tag nova, cache
+      # novo. Sem acerto exato, parte do cache mais recente e só clona o que mudou; o
+      # hook apaga do cache o que não é da tag corrente.
+      - name: Cache dos dados dos fetchers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/dados-fetchers
+          key: dados-fetchers-${{ steps.registro.outputs.sha }}
+          restore-keys: |
+            dados-fetchers-
+
       - name: Validar front-matter e modelo das páginas
-        run: uv run --no-sync python tools/check_pages.py
+        run: uv run --no-sync python tools/check_pages.py --importadas
 
       - name: Build documentation
         run: uv run --no-sync properdocs build --strict
@@ -63,6 +94,9 @@ jobs:
           GOOGLE_ANALYTICS_KEY: ${{ secrets.GOOGLE_ANALYTICS_KEY }}
           UMAMI_WEBSITE_ID: ${{ secrets.UMAMI_WEBSITE_ID }}  # hygiene-ok
           UMAMI_SCRIPT_URL: ${{ secrets.UMAMI_SCRIPT_URL }}  # hygiene-ok
+
+      - name: Conferir os arquivos essenciais do site
+        run: uv run --no-sync python tools/check_site.py site
 
       - name: Conferir redirects das URLs antigas
         run: uv run --no-sync python tools/check_redirects.py site
@@ -97,14 +131,62 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
+  # Se a publicação agendada (a diária, que pega as versões novas dos fetchers) falhar, o
+  # site fica parado na versão anterior sem ninguém perceber: abre (ou atualiza) uma issue.
+  alerta-falha:
+    name: Alerta de falha da publicação diária
+    if: failure() && github.event_name == 'schedule'
+    needs: [build, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Abrir ou atualizar a issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          titulo="A publicação diária do site falhou"
+          corpo="A execução agendada não publicou o site: ${RUN_URL}. O site continua na última versão publicada. Esta issue fecha sozinha quando uma publicação agendada der certo."
+          numero=$(gh issue list --repo "$REPO" --state open --search "\"$titulo\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$numero" ]; then
+            gh issue comment "$numero" --repo "$REPO" --body "Falhou de novo: ${RUN_URL}"
+          else
+            gh issue create --repo "$REPO" --title "$titulo" --body "$corpo"
+          fi
+
+  alerta-resolvido:
+    name: Fecha o alerta quando a publicação diária volta
+    if: github.event_name == 'schedule'
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Fechar a issue de falha, se houver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          titulo="A publicação diária do site falhou"
+          for numero in $(gh issue list --repo "$REPO" --state open --search "\"$titulo\" in:title" --json number --jq '.[].number'); do
+            gh issue close "$numero" --repo "$REPO" --comment "Publicação agendada concluída: ${RUN_URL}"
+          done
+
   zizmor:
     name: Audit de workflows (zizmor)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
 
@@ -119,4 +201,4 @@ jobs:
           enable-cache: false
 
       - name: Audit workflows with zizmor
-        run: uvx zizmor --no-online-audits --min-severity high .github/workflows
+        run: uvx zizmor==1.33.1 --no-online-audits --min-severity high .github/workflows
