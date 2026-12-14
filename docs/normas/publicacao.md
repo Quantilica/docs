@@ -119,7 +119,7 @@ O reutilizável carrega as **três regras obrigatórias**, cada uma nascida de f
 
 A regra 3 é do repositório, não do reutilizável: confira-a no `pyproject.toml` de cada pacote. Repositórios com serviço de banco no CI, job extra ou ambiente próprio (como o `quantilica-sql`) mantêm um `test.yml` próprio.
 
-> **Deriva cross-repo:** workflows por pacote não enxergam a quebra de um vizinho (ex.: função removida de `ibge-sidra-fetcher` quebrando o consumidor (então o `sidra-sql`, hoje `quantilica-sql`) em silêncio por ~1 mês). Para isso existe `integration.yml` em `quantilica-core` (cron diário): monta um ambiente conjunto com todos os pacotes, roda o suite conjunto e veta o vazamento de `workspace = true`. <!-- hygiene-ok -->
+> **Deriva cross-repo:** workflows por pacote não enxergam a quebra de um vizinho (ex.: função removida de `ibge-sidra-fetcher` quebrando o consumidor (então o `sidra-sql`, hoje `quantilica-sql`) em silêncio por ~1 mês). Para isso existe `integration.yml` em `quantilica-core` (agendado diariamente): monta um ambiente conjunto com todos os pacotes, roda o suite conjunto e veta o vazamento de `workspace = true`.
 
 ### `public-hygiene.yml` — termos internos (todos os repositórios públicos)
 

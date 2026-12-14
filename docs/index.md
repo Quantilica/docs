@@ -89,7 +89,7 @@ Os principais coletores (um por órgão ou fonte pública; a lista completa est�
 | **[quantilica-cli](fundacoes/quantilica-cli.md)** | O ponto de entrada único: `quantilica <fonte>` com instalação sob demanda |
 | **[quantilica-analytics](fundacoes/quantilica-analytics.md)** | Parquet tipado com proveniência injetada no header |
 | **[quantilica-catalog](fundacoes/quantilica-catalog.md)** | Modelo canônico de observações para cruzamento multi-fonte |
-| **[quantilica-sql](fundacoes/quantilica-sql.md)** | Carga idempotente em PostgreSQL de 15 fontes (substituiu os pacotes arquivados [sidra-sql](fontes/ibge/sidra-sql.md) e [bcb-sgs-sql](fontes/bcb/bcb-sgs-sql.md)) e execução de pipelines analíticos |
+| **[quantilica-sql](fundacoes/quantilica-sql.md)** | Carga idempotente em PostgreSQL com adaptadores por fonte (substituiu os pacotes arquivados [sidra-sql](fontes/ibge/sidra-sql.md) e [bcb-sgs-sql](fontes/bcb/bcb-sgs-sql.md)) e execução de pipelines analíticos |
 | **[quantilica-pipelines](fundacoes/quantilica-pipelines.md)** | Catálogo de 34 pipelines SQL declarativos, por domínio, para o quantilica-sql |
 
 ---

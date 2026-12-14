@@ -19,5 +19,5 @@ Duas fontes públicas, dois formatos. A CVM disponibiliza os cadastros de compan
 ## Próximos passos
 
 - Para baixar dados cadastrais, financeiros e de fundos: vá para **[cvm-fetcher](cvm-fetcher.md)**.
-- Para a série histórica de preços das ações: vá para **[b3-fetcher](b3-fetcher.md)**.
+- Para a série histórica de preços das ações: vá para **[b3-fetcher](b3-fetcher.md)** (leia antes o aviso de termos de uso da fonte).
 - Antes de rodar um download grande, confira o [estado das fontes](../../status.md).

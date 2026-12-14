@@ -37,7 +37,7 @@ Montar o lake **não** depende do ledger:
 
 O ledger — uma exportação com o caminho e o SHA-256 de cada arquivo bruto — acrescenta três coisas, todas opcionais:
 
-1. **Hardlink de conteúdo repetido.** Se o seu bruto local guarda uma só cópia de cada conteúdo (o caso de uma cópia local do bruto sem arquivos repetidos), o ledger identifica arquivos com nomes diferentes e o mesmo SHA-256, que entram na visão como hardlink. Um bruto baixado pelos fetchers já tem todos os arquivos: nada a fazer.
+1. **Hardlink de conteúdo repetido.** Se o seu bruto local guarda uma só cópia de cada conteúdo (o caso de uma cópia local deduplicada do bruto), o ledger identifica arquivos com nomes diferentes e o mesmo SHA-256, que entram na visão como hardlink. Um bruto baixado pelos fetchers já tem todos os arquivos: nada a fazer.
 2. **Exclusões geradas, não mantidas à mão.** A lista do `--exclude` pode sair do ledger em vez de um arquivo editado manualmente.
 3. **Prova contra o registro, não só contra o disco.** Com `audit --ledger`, a proveniência é conferida também contra o que o acervo registra como vigente — e o audit distingue um lake defeituoso de um bruto local desatualizado (veja [Problemas comuns](#bruto-desatualizado-arquivo-republicado-pela-fonte)).
 
@@ -241,7 +241,7 @@ O hardlink não atravessa volumes nem sistemas de arquivos de rede. Bruto e vis�
 
 ### Windows: processos longos por SSH
 
-No Windows, o servidor SSH encerra os processos da sessão quando ela desconecta — um `build` longo iniciado por SSH morre junto com a conexão, e `Start-Process` não escapa disso (o processo criado continua preso à sessão). Inicie o `build` **fora da sessão SSH** — numa sessão local, ou como tarefa do Agendador de Tarefas — e redirecione a saída para um arquivo de log:
+No Windows, o servidor SSH encerra os processos da sessão quando ela desconecta — um `build` longo iniciado por SSH morre junto com a conexão, e `Start-Process` não escapa disso (o processo criado continua preso à sessão). Uma saída que costuma funcionar é criar o processo por fora da sessão (por exemplo, via `Win32_Process.Create` do CIM); a mais simples é iniciar o `build` **fora da sessão SSH** — numa sessão local, ou como tarefa do Agendador de Tarefas — e redirecionar a saída para um arquivo de log:
 
 ```text
 cmd /c quantilica lake build -i <vigente> --lake <lake> --scratch <scratch> > <log> 2>&1

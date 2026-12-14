@@ -1,6 +1,6 @@
 # Medições do site
 
-Tudo o que o site afirma com número de tamanho ou de tempo vem daqui. Cada script grava um JSON em `data/` com a data, a máquina e as versões. Nenhum valor do site é "ilustrativo": se um número não tem JSON aqui, ele não deveria estar no site.
+Tudo o que o site afirma com número de tamanho ou de tempo vem daqui. Cada script grava um JSON em `data/` com a data, o número de núcleos, o sistema e as versões. Nenhum valor do site é "ilustrativo": se um número não tem JSON aqui, ele não deveria estar no site.
 
 | Afirmação do site | Script | Dados |
 |---|---|---|
