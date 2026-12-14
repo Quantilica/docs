@@ -28,7 +28,7 @@ A ponte entre arquivos brutos e ativos analíticos prontos.
 - Reader multi-formato: CSV (com os encodings do Brasil), Excel, DBF/DBC, largura fixa e JSON.
 - Writer Parquet com Polars + PyArrow, compressão `zstd`.
 - Data Contracts: validação de schema na ingestão.
-- Proveniência injetada no header do Parquet — time travel real.
+- Proveniência injetada no rodapé do Parquet: prova de qual versão do bruto gerou o arquivo ([ler o lake](../guias/consumir-o-lake.md#versao-vigente)).
 - Motor do lake Hive: `LakeWriter`, conversão por especificação (`DatasetSpec`), `lake_build` e `lake_audit`.
 
 → [Documentação completa](quantilica-analytics.md)

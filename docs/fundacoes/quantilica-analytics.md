@@ -46,7 +46,7 @@ O `.parquet` resultante já contém, no próprio header (key-value metadata):
 - O timestamp do download.
 - A identidade do contrato (id e versão), se um `DataContract` foi usado — ver seção abaixo.
 
-Isso é **time travel real**: meses depois, você consegue provar exatamente qual versão do dado oficial foi usada em uma análise. Reprodutibilidade que sobrevive a mudanças silenciosas das fontes.
+Isso é **prova de proveniência**: meses depois, você consegue provar exatamente qual versão do dado oficial foi usada em uma análise. Reprodutibilidade que sobrevive a mudanças silenciosas das fontes.
 
 ## Recursos
 

@@ -36,7 +36,7 @@ Só o `quantilica-core` e o `quantilica-cli` estão no PyPI. Os coletores, o `qu
 Python 3.12 ou superior; a CI roda 3.12, 3.13 e 3.14. Funciona em Linux, macOS e Windows. Alguns detalhes por sistema:
 
 - O `datasus-fetcher` traz uma extensão nativa em Rust, e os wheels do índice cobrem Linux (x86_64 e aarch64), macOS (Intel e Apple Silicon) e Windows x64, para Python 3.12 ou superior. Em outra combinação (Alpine, Python com free-threading), o instalador cai no código-fonte e exige a toolchain Rust.
-- O `pdet-fetcher` precisa do binário `7z` no `PATH` para os arquivos `.7z` do RAIS e do CAGED.
+- O `pdet-fetcher` precisa do binário `7z` no `PATH` para converter os arquivos `.7z` do RAIS e do CAGED.
 - No Windows, o `quantilica lake select` recua de hardlink para symlink e, sem permissão de symlink, para cópia; veja [Montar o lake numa máquina nova](guias/lake-maquina-nova.md#hardlink-entre-volumes).
 
 ### Preciso do `uv`? {#uv}
@@ -106,7 +106,7 @@ Em hosts que têm disjuntor configurado, uma sequência de falhas de "host fora 
 
 ### O FTP do DATASUS ou do PDET cai {#ftp}
 
-É comum, sobretudo em horário comercial e nas janelas de atualização das fontes ([padrões de instabilidade](status.md#padrões-de-instabilidade-conhecidos)). Reduza o paralelismo (`--threads` no `datasus`, padrão 2; `--workers` nos demais), rode fora do expediente e repita o comando: o `sync` retoma do que falta.
+É comum, sobretudo em horário comercial e nas janelas de atualização das fontes ([padrões de instabilidade](status.md#padrões-de-instabilidade-conhecidos)). Reduza o paralelismo (`--threads` no `datasus`, padrão 2; `--workers` nos demais), rode fora do expediente (no DATASUS, evite 22h–5h, janela de atualização do FTP) e repita o comando: o `sync` retoma do que falta.
 
 ### `CERTIFICATE_VERIFY_FAILED`: o SSL do INEP e de outras fontes {#ssl}
 
@@ -199,7 +199,7 @@ A fonte pode ter republicado o arquivo sem avisar. Compare o `sha256` dos dois m
 
 1. **Confirme que a fonte está no ar** ([como](#erro-da-fonte)).
 2. **Reproduza com a versão mais recente do coletor** (`quantilica uninstall <fonte>` e `quantilica install <fonte>`).
-3. **Abra uma issue no repositório público do coletor**: `github.com/Quantilica/<fonte>-fetcher/issues` (por exemplo, `github.com/Quantilica/ibge-sidra-fetcher/issues`). O endereço de cada um está no campo `repo` do [registro público](https://index.quantilica.com/registry.json). Se não souber qual repositório, use o [`Quantilica/.github`](https://github.com/Quantilica/.github/issues) com o modelo **Bug Report**, ou **Coletor quebrado** quando a fonte mudou de layout.
+3. **Abra uma issue no repositório público do coletor**: `github.com/Quantilica/<fonte>-fetcher/issues` (por exemplo, `github.com/Quantilica/ibge-sidra-fetcher/issues`). O endereço de cada um está no campo `repo` do [registro público](https://index.quantilica.com/registry.json). Se não souber qual repositório, use o [`Quantilica/.github`](https://github.com/Quantilica/.github/issues) com o modelo **Reportar Bug**, ou **Coletor quebrado** quando a fonte mudou de layout.
 4. **Inclua**: a versão do Python e do coletor (`quantilica registry export --json` traz o campo `version` de cada um e `quantilica --version` a da CLI), o comando ou o código que reproduz, a mensagem de erro **completa**, e, quando a fonte mudou, a URL que falhou e o status HTTP.
 5. **Vulnerabilidade ou dado sensível não vai em issue pública**: siga a [política de segurança](https://github.com/Quantilica/.github/blob/main/SECURITY.md).
 

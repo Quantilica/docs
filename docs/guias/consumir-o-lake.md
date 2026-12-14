@@ -1,6 +1,6 @@
 ---
 title: Ler o lake com DuckDB e Polars
-description: Como consultar o lake de Parquet particionado em Hive com DuckDB e Polars: layout, descritor, proveniência, partições, versão vigente, tipos e erros comuns.
+description: "Como consultar o lake de Parquet particionado em Hive com DuckDB e Polars: layout, descritor, proveniência, partições, versão vigente, tipos e erros comuns."
 ---
 
 # Ler o lake com DuckDB e Polars
@@ -318,7 +318,7 @@ shape: (2, 4)
 └──────┴─────┴───────┴────────┘
 ```
 
-Sem o `hive_schema`, o Polars infere o tipo das partições, e `mes=01` vira o inteiro `1`: o zero à esquerda se perde e `pl.col("mes") == "01"` não casa. O atalho do `quantilica-analytics` já lê o descritor e aplica os tipos declarados:
+Sem o `hive_schema`, o Polars infere o tipo das partições, e `mes=01` vira o inteiro `1`: o zero à esquerda se perde e `pl.col("mes") == "01"` falha com `cannot compare string with numeric type (i64)`. O atalho do `quantilica-analytics` já lê o descritor e aplica os tipos declarados:
 
 ```python
 from pathlib import Path
@@ -485,7 +485,7 @@ Binder Error: Hive partition mismatch between file "lake/exemplo/lojas/lojas.par
 ```
 
 ```text
-SchemaError: extra column in file outside of expected schema: valor, hint: specify this column in the schema,
+SchemaError: extra column in file outside of expected schema: uf, hint: specify this column in the schema,
 or pass extra_columns='ignore' in scan options. File containing extra column:
 'lake/exemplo/vendas/ano=2025/mes=01/vendas_2025-01.parquet'.
 ```
@@ -502,7 +502,7 @@ If you are trying to read files with different schemas, try setting union_by_nam
 
 Leia um dataset por vez. Se o esquema variar dentro do dataset, use `union_by_name = true` no DuckDB (a view do `duckdb_view_sql` e o `connect_lake` já usam) ou o `scan_dataset` no Polars.
 
-### A partição `mes` virou `1`, ou o filtro `mes = '01'` não acha nada {#erro-zero-a-esquerda}
+### A partição `mes` virou `1`, ou o filtro `mes = '01'` falha ou não acha nada {#erro-zero-a-esquerda}
 
 O tipo da partição foi inferido (inteiro) em vez de lido do descritor. Declare `hive_types` no DuckDB, `hive_schema` no Polars, ou use `duckdb_view_sql`, `connect_lake` e `scan_dataset`.
 
@@ -516,7 +516,7 @@ O `connect_lake` olhou para uma raiz sem dados: `QUANTILICA_LAKE_DIR` aponta par
 
 ### O lake está sendo atualizado {#erro-atualizacao}
 
-O `lake build` cria `<fonte>/_em-atualizacao.json` antes de escrever qualquer coisa da fonte e `<fonte>/_build.json`, com o tamanho de cada Parquet, quando a fonte termina sem falhas. Enquanto o marcador existir, não trate a fonte como publicada; depois de copiar um lake de outra máquina, compare o `_build.json` com o que chegou. O `.parquet` nunca aparece pela metade: a escrita é feita num `.parquet.tmp` e publicada por troca atômica.
+O `lake build` cria `<fonte>/_em-atualizacao.json` antes de escrever qualquer coisa da fonte e `<fonte>/_build.json`, com o tamanho de cada Parquet, quando a fonte termina sem falhas. O critério de "publicado" é o `_build.json` conferir com os Parquets presentes. O marcador só sai pela API (`lake_audit(clear_marker=True)`, depois de uma auditoria aprovada) ou quando um build não muda nada; o `quantilica lake audit` da CLI não o remove, então um marcador antigo não prova que o lake está incompleto. Depois de copiar um lake de outra máquina, compare o `_build.json` com o que chegou. O `.parquet` nunca aparece pela metade: a escrita é feita num `.parquet.tmp` e publicada por troca atômica.
 
 ### Falta de memória {#erro-memoria}
 

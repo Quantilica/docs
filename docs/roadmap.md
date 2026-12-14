@@ -16,7 +16,7 @@ analista e a instabilidade das fontes oficiais brasileiras. A direção de longo
 apoia em três pilares:
 
 - **Cobertura** — uma ferramenta resiliente por fonte pública relevante, todas sob os mesmos princípios.
-- **Ativos analíticos prontos** — sair de "arquivos brutos" para Parquet tipado, com proveniência e *time travel* embarcados.
+- **Ativos analíticos prontos** — sair de "arquivos brutos" para Parquet tipado, com proveniência embarcada (o rodapé prova de qual versão do bruto veio cada arquivo).
 - **Confiabilidade observável** — saúde das fontes monitorada e visível, para que quebras externas virem alertas, não surpresas.
 
 ---

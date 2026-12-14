@@ -1,6 +1,6 @@
 ---
 title: Política de dados, licenças e termos de uso
-description: Como a Quantilica trata dados públicos abertos: espelhamento fiel, LGPD, licença e redistribuição por fonte, uso responsável, citação e contato.
+description: "Como a Quantilica trata dados públicos abertos: espelhamento fiel, LGPD, licença e redistribuição por fonte, uso responsável, citação e contato."
 ---
 
 # Política de dados, licenças e termos de uso
@@ -34,7 +34,7 @@ Cada coletor declara os fatos da sua fonte num `FetcherInfo`, e esses fatos entr
 | Campo | Valores | O que significa |
 |---|---|---|
 | `licenca` | texto livre | A licença de uso dos dados **como a fonte a declara**, ou o registro de que a fonte não declara nenhuma. Exemplos que existem hoje: `Open Data Commons Open Database License (ODbL)`, `Creative Commons Atribuição (CC BY)`, `Creative Commons Atribuição-SemDerivações 3.0 (CC BY-ND 3.0)` e `Sem licença declarada; dados públicos pela Lei 12.527/2011 (LAI) e Decreto 8.777/2016` |
-| `redistribuicao` | `aberta`, `restrita` ou vazio | Aviso do projeto sobre redistribuir os dados. **Vazio quer dizer "ainda não avaliada", não "liberada".** `restrita` marca a fonte cujos termos podem limitar a redistribuição (veja a próxima seção) |
+| `redistribuicao` | `aberta`, `restrita` ou vazio | Aviso do projeto sobre redistribuir os dados. **Vazio quer dizer "ainda não avaliada": o projeto não a marca como restrita, mas também não a declarou liberada.** `restrita` marca a fonte cujos termos podem limitar a redistribuição (veja a próxima seção) |
 | `restricao_nota` | texto livre | Motivo curto da marca de redistribuição, quando existe |
 
 Três observações sobre a licença:
@@ -94,7 +94,7 @@ Os portais públicos são recursos compartilhados e muitos já são frágeis. O 
 
 ## Cite a fonte {#citar-a-fonte}
 
-Os dados são do órgão que os publica. Cite-o nas suas análises e publicações, com a página oficial e a data em que você baixou. Algumas licenças exigem atribuição (CC BY, ODbL), e outras fontes pedem a citação no próprio texto (o registro do IBGE diz "Cite o IBGE como fonte"). O manifesto de cada arquivo tem o que a citação precisa: `url`, `fetched_at` e `sha256`. Para ver o de um arquivo:
+Os dados são do órgão que os publica. Cite-o nas suas análises e publicações, com a página oficial e a data em que você baixou. Algumas licenças exigem atribuição (CC BY, ODbL), e outras fontes pedem a citação no próprio texto (o registro do `ibge-referencia` diz "Cite o IBGE como fonte"). O manifesto de cada arquivo tem o que a citação precisa: `url`, `fetched_at` e `sha256`. Para ver o de um arquivo:
 
 ```bash
 quantilica manifests show <arquivo-ou-.manifest.json>
@@ -114,7 +114,7 @@ Uma citação reproduzível junta o órgão, a página oficial, a data de coleta
 
 A Quantilica não decide o que as fontes publicam. O que se pode pedir depende do que você quer ver removido:
 
-- **Um dado publicado pelo órgão** (inclusive dado pessoal): o pedido é ao órgão, pelos canais dele. Quando a fonte retira ou corrige o dado, o próximo `sync` traz a versão nova. As versões anteriores do **seu** acervo continuam no seu disco, porque o projeto preserva versões por padrão ("nada se apaga"); essa é uma escolha de arquivamento, não uma obrigação sua. O acervo é seu e você pode apagar versões antigas, por exemplo para cumprir um pedido de um titular.
+- **Um dado publicado pelo órgão** (inclusive dado pessoal): o pedido é ao órgão, pelos canais dele. Quando a fonte corrige o dado, o próximo `sync` traz a versão nova. As versões anteriores do **seu** acervo continuam no seu disco, porque o projeto preserva versões por padrão ("nada se apaga"); essa é uma escolha de arquivamento, não uma obrigação sua. O acervo é seu e você pode apagar versões antigas, por exemplo para cumprir um pedido de um titular.
 - **Conteúdo que o projeto mantém** (texto, exemplo, esquema ou código nas páginas deste site e nos repositórios): abra uma issue no repositório afetado, ou no [`Quantilica/.github`](https://github.com/Quantilica/.github/issues) quando não souber qual é.
 - **Algo que não deve ser público** (dado pessoal exposto por engano, credencial, vulnerabilidade, divergência de integridade): **não** abra issue pública. Siga a [política de segurança](https://github.com/Quantilica/.github/blob/main/SECURITY.md), que traz o contato para relatos privados.
 
