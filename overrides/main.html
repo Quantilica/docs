@@ -48,31 +48,61 @@
 
 {% block scripts %}
   {{ super() }}
-  {#- MathJax só nas páginas com fórmulas (saída do pymdownx.arithmatex), não nas ~660 do site. -#}
-  {% if page and page.content and 'class="arithmatex"' in page.content %}
+  {#-
+    MathJax sob demanda. Com `navigation.instant` o Material só executa de novo os scripts de
+    dentro do container da página, então decidir pelo HTML inicial (no build) deixaria a
+    página de fórmulas, quando aberta por navegação instantânea, com o `\[...\]` cru. A
+    decisão fica no navegador: a cada página (`document$`), se há `.arithmatex` (saída do
+    pymdownx.arithmatex) o MathJax é carregado uma única vez e as fórmulas da página são
+    compostas. Sem fórmula na página, nenhuma requisição a terceiros.
+  -#}
   <script>
-    window.MathJax = {
-      tex: {
-        inlineMath: [["\\(", "\\)"]],
-        displayMath: [["\\[", "\\]"]],
-        processEscapes: true,
-        processEnvironments: true
-      },
-      options: { ignoreHtmlClass: ".*|", processHtmlClass: "arithmatex" }
-    };
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" integrity="sha384-AHAnt9ZhGeHIrydA1Kp1L7FN+2UosbF7RQg6C+9Is/a7kDpQ1684C2iH2VWil6r4" crossorigin="anonymous" async></script>
-  <script>
-    document$.subscribe(function () {
-      if (window.MathJax && MathJax.typesetPromise) {
+    (function () {
+      var URL_MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js";
+      var SRI_MATHJAX = "sha384-AHAnt9ZhGeHIrydA1Kp1L7FN+2UosbF7RQg6C+9Is/a7kDpQ1684C2iH2VWil6r4";
+      var injetado = false;
+
+      function comporPagina() {
+        // Páginas novas chegam com o TeX cru: zera o que o MathJax guardou da anterior.
         MathJax.startup.output.clearCache();
         MathJax.typesetClear();
         MathJax.texReset();
-        MathJax.typesetPromise();
+        return MathJax.typesetPromise();
       }
-    });
+
+      function carregaMathJax() {
+        if (window.MathJax && window.MathJax.typesetPromise) {
+          comporPagina();
+          return;
+        }
+        if (injetado) { return; }  // a carga em andamento compõe a página corrente ao terminar
+        injetado = true;
+        // A configuração vem antes do script: o MathJax a lê ao carregar.
+        window.MathJax = {
+          tex: {
+            inlineMath: [["\\(", "\\)"]],
+            displayMath: [["\\[", "\\]"]],
+            processEscapes: true,
+            processEnvironments: true
+          },
+          options: { ignoreHtmlClass: ".*|", processHtmlClass: "arithmatex" }
+        };
+        var script = document.createElement("script");
+        script.src = URL_MATHJAX;
+        script.integrity = SRI_MATHJAX;
+        script.crossOrigin = "anonymous";
+        script.async = true;
+        script.onerror = function () { injetado = false; };  // tenta de novo na próxima página
+        document.head.appendChild(script);
+      }
+
+      if (typeof document$ !== "undefined" && document$.subscribe) {
+        document$.subscribe(function () {
+          if (document.querySelector(".arithmatex")) { carregaMathJax(); }
+        });
+      }
+    })();
   </script>
-  {% endif %}
   <script>
     (function () {
       function syncQdsTheme() {

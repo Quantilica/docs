@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -40,6 +41,35 @@ def test_o_site_nao_carrega_fontes_nem_scripts_de_terceiros_em_todas_as_paginas(
     main = (ROOT / "overrides" / "main.html").read_text(encoding="utf-8")
     assert "fonts.bunny.net" not in main
     assert "fonts.googleapis.com" not in main
+
+
+def _main_html() -> str:
+    return (ROOT / "overrides" / "main.html").read_text(encoding="utf-8")
+
+
+def test_mathjax_e_decidido_no_navegador_e_nao_so_pelo_html_inicial():
+    # Com `navigation.instant` o Material só reexecuta os scripts de dentro do container:
+    # um `{% if 'arithmatex' in page.content %}` deixaria a página de fórmulas, aberta por
+    # navegação instantânea, com o `\[...\]` cru.
+    main = _main_html()
+    assert "document$.subscribe" in main
+    assert 'querySelector(".arithmatex")' in main
+    assert "page.content" not in main
+    assert "typesetPromise" in main
+
+
+def test_mathjax_vem_de_versao_fixa_com_sri_e_so_e_injetado_sob_demanda():
+    main = _main_html()
+    assert "mathjax@3.2.2/es5/tex-chtml.js" in main
+    assert re.search(r'SRI_MATHJAX = "sha384-[A-Za-z0-9+/]{64}"', main)
+    assert "script.integrity = SRI_MATHJAX" in main
+    assert 'script.crossOrigin = "anonymous"' in main
+    # Nenhum <script src> de terceiros no modelo: sem fórmula na página, sem requisição.
+    assert not re.search(r"<script[^>]+src=", main)
+    # A configuração (delimitadores do arithmatex) vem antes da injeção do script.
+    assert main.index("window.MathJax = {") < main.index("document.head.appendChild(script)")
+    assert r'inlineMath: [["\\(", "\\)"]]' in main
+    assert r'displayMath: [["\\[", "\\]"]]' in main
 
 
 def test_as_fontes_do_css_existem():
