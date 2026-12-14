@@ -19,12 +19,9 @@ Cada passo resume o que a norma pede e aponta para a página que a define. Em ca
 ## 1. Gerar o pacote
 
 ```bash
-uvx copier copy --vcs-ref main gh:Quantilica/fetcher-template exemplo-fetcher
+uvx copier copy gh:Quantilica/fetcher-template exemplo-fetcher
 cd exemplo-fetcher
 ```
-
-!!! warning "Use `--vcs-ref main`"
-    Sem a opção, o `copier` usa a última versão marcada do template (hoje, `v0.3.0`), que é anterior à pasta `docs/`, ao `tests/test_docs.py` e ao `DataRepository` herdado do core descritos aqui. Com `--vcs-ref main` você recebe a estrutura atual. Depois que o template ganhar uma versão nova, a opção deixa de ser necessária.
 
 O `copier` pergunta o que não tem padrão e confirma o resto:
 
@@ -46,7 +43,7 @@ O `copier` pergunta o que não tem padrão e confirma o resto:
 Para repetir sem perguntas, passe as respostas com `--data` e use `--defaults`:
 
 ```bash
-uvx copier copy --vcs-ref main --defaults \
+uvx copier copy --defaults \
   --data source_id=exemplo --data source_name="Instituto Exemplo" \
   --data orgao="Instituto Exemplo de Estatística (IEE)" \
   --data homepage="https://dados.exemplo.gov.br/" --data cadencia=yearly \
@@ -63,7 +60,7 @@ uv sync --group dev --extra analysis
 uv run pytest -q
 ```
 
-Antes do primeiro commit, rode `uv run ruff format .` e `uv run ruff check .`: o template ainda gera arquivos fora do formato (um teste sai sem a quebra de linha final, e a docstring de `__init__.py` estoura as 88 colunas quando o nome da fonte é longo), e o CI reprova.
+Antes do primeiro commit, rode `uv run ruff format .` e `uv run ruff check .`: o pacote gerado já nasce conforme, e o hábito evita que o CI reprove o que você acrescentar.
 
 ## 2. O que o template gera
 
@@ -350,15 +347,7 @@ dataset:
 
 O dicionário de **variáveis** é escrito à mão e cobre todas as colunas do esquema; a **ficha técnica** é gerada do cabeçalho. O `lake.estado` é um destes: `convertido`, `parcial` (com `lake.falta` descrevendo o que falta), `so-bruto` (coletado e não convertido) ou `catalogado` (conhecido e não coletado). Os campos e as seções estão em [Documentação dos dados](../normas/documentacao-dados.md).
 
-Antes de rodar `docs update` e `docs check`, acrescente o PyYAML (o `test_docs.py` gerado também o exige; o template ainda não o declara): ponha `quantilica-core[docs]` no grupo `dev` do `pyproject.toml` e rode `uv sync --group dev --extra analysis` de novo.
-
-```toml
-[dependency-groups]
-dev = [
-    # ...
-    "quantilica-core[docs]>=0.33.0",
-]
-```
+O grupo `dev` do pacote gerado já traz `quantilica-core[docs]` (o PyYAML que `docs update`, `docs check` e o `tests/test_docs.py` exigem).
 
 Dois comandos do `quantilica` ajudam (veja [`docs`](../referencia/cli.md#docs)): o esquema de referência sai de uma conversão real e a ficha técnica é reescrita a partir do cabeçalho.
 
@@ -423,7 +412,7 @@ O piso de uma dependência é a **menor versão com a qual a suíte passa**, nã
 uv run --isolated --no-sources --resolution lowest-direct --group dev --extra analysis pytest -q
 ```
 
-O piso do template é um ponto de partida. O template ainda gera `quantilica-analytics>=0.7.0`, mas o `lake.py` gerado já usa o `DatasetSpec`, que só existe a partir da 0.9.0 do `quantilica-analytics`: com o piso gerado a suíte falha já no pacote recém-criado. Suba o piso para `>=0.9.0` logo depois de gerar o pacote, **no mesmo commit** em que o código passou a usar o `DatasetSpec`. Repita o comando até a suíte passar, suba o piso da dependência responsável e acrescente o motivo ao `CHANGELOG.md` quando a dependência for interna. Quando o piso estiver correto, troque `informative` por `blocking` no `test.yml` ([Habilitar o job piso](../normas/pyproject.md#habilitar-o-job-piso-no-testyml)).
+O piso do template é um ponto de partida. O template gera `quantilica-analytics>=0.9.0`, a primeira versão com o `DatasetSpec` que o `lake.py` gerado usa. Se o seu código passar a usar algo mais novo do analytics (ou de outra dependência), suba o piso **no mesmo commit**. Repita o comando até a suíte passar, suba o piso da dependência responsável e acrescente o motivo ao `CHANGELOG.md` quando a dependência for interna. Quando o piso estiver correto, troque `informative` por `blocking` no `test.yml` ([Habilitar o job piso](../normas/pyproject.md#habilitar-o-job-piso-no-testyml)).
 
 Antes de cada tag, a mesma checagem sem as fontes locais, com as dependências resolvidas a partir do registro:
 
@@ -459,7 +448,7 @@ gh attestation verify exemplo_fetcher-0.1.0-py3-none-any.whl --repo Quantilica/e
 - [ ] `typer`, `rich` e `quantilica-cli` fora de `[project.dependencies]`; `polars` e `quantilica-analytics` só no extra `analysis`; o `quantilica.cli` só é importado em `plugin.py`.
 - [ ] Os entry points `quantilica.fetchers` e `quantilica.lake` estão no `pyproject.toml`; a regra `quantilica.renomeacoes` só existe se uma versão renomeia o bruto.
 - [ ] `datasets()` do conversor lista tudo o que ele grava no lake, e só isso.
-- [ ] `docs/README.md` e uma página por dataset, com o esquema de referência; `quantilica docs check .` sem erro e `tests/test_docs.py` em `strict=True`; `quantilica-core[docs]` no grupo `dev`.
+- [ ] `docs/README.md` e uma página por dataset, com o esquema de referência; `quantilica docs check .` sem erro e `tests/test_docs.py` em `strict=True`; `quantilica-core[docs]` no grupo `dev` (o template já o traz).
 - [ ] A página de dados, o `README.md` e o `CHANGELOG.md` sem termos internos, caminhos de máquina, tokens ou nomes de repositórios privados.
 - [ ] `uv run ruff check . && uv run ruff format --check . && uv run pytest -q` passam.
 - [ ] Pisos revisados: a suíte passa com `--resolution lowest-direct` e com `--isolated --no-sources`.
