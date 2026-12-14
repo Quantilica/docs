@@ -62,8 +62,13 @@
   {{ {"@context": "https://schema.org", "@type": "WebSite", "name": config.site_name, "url": ld_base ~ "/", "inLanguage": "pt-BR", "description": config.site_description, "publisher": {"@type": "Organization", "name": "Quantilica", "url": "https://github.com/Quantilica"}} | tojson }}
   </script>
   {% elif page.meta and page.meta.title %}
+  {#- `dateModified` só com a data do git: páginas importadas dos fetchers não têm, e a data do build seria falsa. -#}
+  {% set ld = {"@context": "https://schema.org", "@type": "TechArticle", "headline": page.meta.title, "description": page.meta.description | default(config.site_description, true), "inLanguage": "pt-BR", "url": page.canonical_url, "publisher": {"@type": "Organization", "name": "Quantilica", "url": "https://github.com/Quantilica"}} %}
+  {% if page.meta.git_revision_date_localized_raw_iso_date %}
+    {% set _ = ld.update({"dateModified": page.meta.git_revision_date_localized_raw_iso_date}) %}
+  {% endif %}
   <script type="application/ld+json">
-  {{ {"@context": "https://schema.org", "@type": "TechArticle", "headline": page.meta.title, "description": page.meta.description | default(config.site_description, true), "inLanguage": "pt-BR", "url": page.canonical_url, "dateModified": page.meta.git_revision_date_localized_raw_iso_date | default(none), "publisher": {"@type": "Organization", "name": "Quantilica", "url": "https://github.com/Quantilica"}} | tojson }}
+  {{ ld | tojson }}
   </script>
   {% endif %}
 {% endblock %}
