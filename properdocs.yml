@@ -206,7 +206,7 @@ hooks:
   - hooks/dados_fetchers.py
 
 validation:
-  omitted_files: info
+  omitted_files: warn
   absolute_links: warn
   unrecognized_links: warn
   anchors: warn

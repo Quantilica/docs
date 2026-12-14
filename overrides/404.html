@@ -1,0 +1,29 @@
+{#-
+  Página 404 do site. O GitHub Pages serve `/404.html` (gerado a partir deste modelo)
+  para qualquer endereço que não existe; por isso ela não é uma página Markdown
+  (uma `docs/404.md` viraria `/404/index.html`, que o Pages ignora, e entraria no sitemap).
+-#}
+{% extends "main.html" %}
+
+{% block htmltitle %}
+  <title>Página não encontrada — {{ config.site_name }}</title>
+{% endblock %}
+
+{% block extrahead %}
+  {{ super() }}
+  <meta name="robots" content="noindex">
+{% endblock %}
+
+{% block content %}
+  <h1>Página não encontrada</h1>
+
+  <p>O endereço que você abriu não existe ou mudou de lugar quando o site foi reorganizado.</p>
+
+  <ul>
+    <li>Procure pelo nome do coletor ou do assunto na <strong>busca</strong> do topo da página (tecla <kbd>/</kbd>).</li>
+    <li>Veja o <a href="{{ 'fontes/' | url }}">catálogo de fontes de dados</a>.</li>
+    <li>Comece pelo <a href="{{ 'quickstart/' | url }}">Quickstart</a> ou pelos <a href="{{ 'guias/' | url }}">guias</a>.</li>
+    <li>Consulte as <a href="{{ 'fundacoes/' | url }}">fundações</a> (núcleo, camada analítica, CLI) ou os <a href="{{ 'conceitos/' | url }}">conceitos</a> do ecossistema.</li>
+    <li>Se um link de um artigo ou de um README levou você até aqui, avise em <a href="https://github.com/Quantilica/docs/issues">github.com/Quantilica/docs</a>.</li>
+  </ul>
+{% endblock %}
