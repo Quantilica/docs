@@ -10,8 +10,8 @@ novo handshake TLS.
   async com ``gather``, ambos com gerenciador de contexto. Mostra mediana, mínimo e máximo: a API
   do IBGE tem rodadas de 0,5 s e de mais de 60 s, e essa variação domina a diferença entre os modos.
 
-    uv run python docs/benchmarks/measure_sidra_connections.py \
-        --out docs/benchmarks/data/sidra-connections.json
+    uv run python benchmarks/measure_sidra_connections.py \
+        --out benchmarks/data/sidra-connections.json
 """
 
 from __future__ import annotations

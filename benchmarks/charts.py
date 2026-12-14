@@ -5,7 +5,7 @@ Saída: docs/assets/generated/compression_comparison.svg
 
 Uso::
 
-    uv run --with matplotlib --with numpy python docs/benchmarks/charts.py
+    uv run --with matplotlib --with numpy python benchmarks/charts.py
 """
 
 from __future__ import annotations
@@ -90,7 +90,7 @@ def compression_chart(data: dict, out_dir: Path) -> Path:
     fig.text(
         0.01,
         0.005,
-        f"Polars {env['polars']}, medido em {env['date']}. Dados e script: docs/benchmarks/.",
+        f"Polars {env['polars']}, medido em {env['date']}. Dados e script: benchmarks/.",
         fontsize=7.5,
         color="#666666",
     )
@@ -149,8 +149,8 @@ def performance_chart(data: dict, out_dir: Path) -> Path:
     fig.text(
         0.01,
         0.005,
-        f"{env['cores']} núcleos, {env['memory']} de RAM, Polars {env['polars']}, "
-        f"{env['date']}; arquivos no cache de página. Dados e script: docs/benchmarks/.",
+        f"{env['cores']} núcleos, Polars {env['polars']}, "
+        f"{env['date']}; arquivos no cache de página. Dados e script: benchmarks/.",
         fontsize=7.5,
         color="#666666",
     )

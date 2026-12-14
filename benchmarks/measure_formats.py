@@ -7,10 +7,11 @@ pandas no mesmo CSV. Os leitores tipados são os do próprio ecossistema:
 `tesouro_direto_fetcher.reader.read_prices`, `pdet_fetcher.reader.read_caged` e
 `pdet_fetcher.reader.read_rais`.
 
-Rode a partir da raiz do workspace, onde os fetchers estão instalados::
+Rode a partir da raiz deste repositório, num ambiente onde os fetchers estão
+instalados::
 
-    uv run --with pandas --with pyarrow python docs/benchmarks/measure_formats.py \\
-        --data-dir <pasta> --out docs/benchmarks/results.json
+    uv run --with pandas --with pyarrow python benchmarks/measure_formats.py \\
+        --data-dir <pasta> --out benchmarks/data/results.json
 
 A pasta de dados tem o layout descrito em `README.md`. Os tempos são a mediana
 de execuções com o arquivo já no cache de página do sistema operacional; valem
@@ -96,28 +97,12 @@ def _median(fn: Callable[[], Any], runs: int) -> float:
 
 
 def _environment() -> dict[str, Any]:
-    cpu = "?"
-    try:
-        for line in Path("/proc/cpuinfo").read_text().splitlines():
-            if line.startswith("model name"):
-                cpu = line.split(":", 1)[1].strip()
-                break
-    except OSError:
-        pass
-    mem = "?"
-    try:
-        kb = int(Path("/proc/meminfo").read_text().split()[1])
-        mem = f"{kb / 2**20:.0f} GiB"
-    except (OSError, ValueError):
-        pass
     env: dict[str, Any] = {
         "date": dt.date.today().isoformat(),
-        "cpu": cpu,
         "cores": os.cpu_count(),
-        "memory": mem,
         "python": platform.python_version(),
         "polars": pl.__version__,
-        "os": platform.platform(),
+        "os": f"{platform.system()} {platform.machine()}",
     }
     try:
         import pandas as pd

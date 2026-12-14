@@ -34,7 +34,7 @@
    "csv_bytes": 1401390640,
    "lines": 5197237,
    "records": 5197236,
-   "note": "cópia local"
+   "note": "cópia local; contado em streaming"
   },
   {
    "file": "RAIS_VINC_PUB_NORDESTE.7z",
@@ -43,7 +43,7 @@
    "csv_bytes": 4191644822,
    "lines": 15465157,
    "records": 15465156,
-   "note": "cópia local"
+   "note": "cópia local; contado em streaming"
   },
   {
    "file": "RAIS_VINC_PUB_SUL.7z",
@@ -52,7 +52,7 @@
    "csv_bytes": 4203292541,
    "lines": 15637218,
    "records": 15637217,
-   "note": "cópia local"
+   "note": "cópia local; contado em streaming"
   }
  ],
  "records_counted": 87730676,

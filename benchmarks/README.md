@@ -15,7 +15,7 @@ Tudo o que o site afirma com número de tamanho ou de tempo vem daqui. Cada scri
 
 ## Como repetir
 
-Rode da raiz do workspace, onde os fetchers estão instalados (`uv sync --all-packages`).
+Rode da raiz deste repositório, num ambiente em que os coletores usados (`tesouro-direto-fetcher`, `pdet-fetcher`, `ibge-sidra-fetcher`) estejam instalados.
 
 ```bash
 # Dados de entrada, no layout que measure_formats.py espera em <dados>/
@@ -23,18 +23,18 @@ quantilica td sync taxas-dos-titulos-ofertados-pelo-tesouro-direto -o <dados>/td
 #   <dados>/caged/CAGEDMOV202608.txt     <- 7z x do arquivo baixado por: quantilica pdet sync caged-2020-mov
 #   <dados>/rais/RAIS_VINC_PUB_CENTRO_OESTE.COMT  <- 7z x do arquivo de 2024 (o script também aceita o do Norte)
 
-uv run --with pandas --with pyarrow python docs/benchmarks/measure_formats.py \
-    --data-dir <dados> --out docs/benchmarks/data/results.json
-uv run --with matplotlib --with numpy python docs/benchmarks/charts.py
+uv run --with pandas --with pyarrow python benchmarks/measure_formats.py \
+    --data-dir <dados> --out benchmarks/data/results.json
+uv run --with matplotlib --with numpy python benchmarks/charts.py
 
-uv run python docs/benchmarks/measure_downloads.py   --out docs/benchmarks/data/downloads.json
-uv run python docs/benchmarks/measure_sidra_connections.py --out docs/benchmarks/data/sidra-connections.json
+uv run python benchmarks/measure_downloads.py   --out benchmarks/data/downloads.json
+uv run python benchmarks/measure_sidra_connections.py --out benchmarks/data/sidra-connections.json
 ```
 
 Tamanho descompactado de um ZIP remoto, sem baixá-lo (lê só o fim do arquivo por `Range`):
 
 ```bash
-uv run python -I docs/benchmarks/measure_remote_zip.py urls.json saida.json 8
+uv run python -I benchmarks/measure_remote_zip.py urls.json saida.json 8
 # urls.json: [["https://.../Arquivo.zip", 123], ...]  (o segundo item é ignorado)
 ```
 

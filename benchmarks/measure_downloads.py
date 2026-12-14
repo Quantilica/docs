@@ -5,7 +5,7 @@ threads, cada thread com o seu `HttpClient`, como faz o `sync` do `FetcherApp`.
 Cada rodada usa uma pasta nova (nada é reaproveitado). Alterna os modos para
 diluir variações da rede.
 
-    uv run python docs/benchmarks/measure_downloads.py --out docs/benchmarks/downloads.json
+    uv run python benchmarks/measure_downloads.py --out benchmarks/data/downloads.json
 """
 
 from __future__ import annotations

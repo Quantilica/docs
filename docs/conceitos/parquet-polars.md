@@ -298,7 +298,7 @@ df = df.with_columns([
 
 ### CSV vs. Parquet: tempos medidos
 
-Mediana de execuções repetidas, com o arquivo no cache de página do sistema, em 8 núcleos e 31 GiB de RAM, Polars 1.41.2 ([dados e scripts](https://github.com/Quantilica/docs/tree/main/benchmarks)). O "leitor tipado" é o do próprio fetcher (`read_prices`, `read_caged`, `read_rais`), que entrega o DataFrame já com tipos; o Parquet guarda os tipos.
+Mediana de execuções repetidas, com o arquivo no cache de página do sistema, em 8 núcleos, Polars 1.41.2 ([dados e scripts](https://github.com/Quantilica/docs/tree/main/benchmarks)). O "leitor tipado" é o do próprio fetcher (`read_prices`, `read_caged`, `read_rais`), que entrega o DataFrame já com tipos; o Parquet guarda os tipos.
 
 | Dataset | `read_csv` (só texto) | Leitor tipado (CSV) | `read_parquet` | `scan_parquet().filter()` |
 |---|---|---|---|---|

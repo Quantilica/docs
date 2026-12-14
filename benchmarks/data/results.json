@@ -1,9 +1,7 @@
 {
  "environment": {
   "date": "2026-10-13",
-  "cpu": "CPU x86_64",
   "cores": 8,
-  "memory": "31 GiB",
   "python": "3.13.13",
   "polars": "1.41.2",
   "os": "Linux x86_64",
