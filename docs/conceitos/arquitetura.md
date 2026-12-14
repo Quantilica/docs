@@ -14,7 +14,7 @@ graph TD
     Sources["Fontes de Dados Governamentais<br/>(25 coletores por órgão e domínio)"]
 
     Sources -->|IBGE SIDRA| SF["ibge-sidra-fetcher"]
-    Sources -->|IBGE SIDRA + 14 fontes| SQL["quantilica-sql (15 fontes no PostgreSQL)"]
+    Sources -->|Séries e arquivos baixados| SQL["quantilica-sql (adaptadores opcionais para PostgreSQL)"]
     Sources -->|Tesouro Direto / RTN / PGFN| TES["tesouro-direto / rtn / pgfn"]
     Sources -->|BCB SGS e Microdados| BCB["bcb-sgs / bcb-microdados"]
     Sources -->|RAIS e CAGED| PD["pdet-fetcher"]
@@ -45,7 +45,7 @@ graph TD
 
     Processing --> Storage["Armazenamento Estruturado"]
     Storage --> PQ["Arquivos Parquet<br/>(lake analítico)"]
-    Storage --> PG["PostgreSQL<br/>(operacional, 15 fontes via quantilica-sql)"]
+    Storage --> PG["PostgreSQL<br/>(opcional, via quantilica-sql)"]
 
     PQ --> Analytics["Analytics & BI<br/>(dashboards, ML, relatórios)"]
     PG --> Analytics
@@ -74,7 +74,7 @@ A fundação é dividida em dois pilares para equilibrar leveza e poder:
 | **Catálogo de pipelines** | Repositório Git com `manifest.toml` + `fetch.toml`/`transform.sql` por pipeline | `quantilica-pipelines` (substituiu `sidra-pipelines` e `bcb-sgs-pipelines`) |
 | **CLI Host** | Hub unificado (PyPI) com instalação de fontes sob demanda (`quantilica install`) | `quantilica-cli` |
 
-> **Escopo deste site:** documentamos apenas contratos públicos (instalação, CLI, schemas, pipelines declarativos). Componentes operacionais internos — agendadores, rotinas de produção, infraestrutura — são intencionalmente indocumentados aqui.
+> **Escopo deste site:** documentamos apenas contratos públicos: instalação, CLI, schemas e pipelines declarativos.
 
 ## Camadas e responsabilidades
 
@@ -102,7 +102,7 @@ Transformação em ultra-velocidade.
 
 Persistência eficiente e confiável.
 
-| Critério | Parquet (Default Analítico) | PostgreSQL (Operacional) |
+| Critério | Parquet (Default Analítico) | PostgreSQL (opcional) |
 |---|---|---|
 | Uso Ideal | Censo INEP, RAIS, DATASUS, CNPJ | BCB SGS, IPCA Mensal |
 | Tamanho Típico | 50 GB a 500 GB em disco | 100M+ linhas indexadas |

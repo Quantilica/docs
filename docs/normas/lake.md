@@ -15,11 +15,11 @@ O ecossistema adota uma arquitetura em três camadas fundamentais para o process
 
 1. **Camada Bruta (`raw` — Imutável, "Nada se Apaga")**: Armazena os artefatos originais obtidos diretamente dos portais governamentais (arquivos compactados em formatos como `.zip` ou `.7z`, tabelas em `.csv`, `.txt`, `.dbf`, entre outros). Opera em regime estritamente *append-only*: cada versão publicada pela fonte é gravada com seu carimbo `@timestamp` (`{base}@{YYYYMMDD}.{ext}`) e acompanhada de um manifesto de proveniência (`.manifest.json`) contendo a URL de origem, o carimbo de data/hora do download e o hash SHA-256. Republicações ou retificações governamentais geram novos arquivos brutos lado a lado, sem jamais apagar ou sobrescrever versões históricas anteriores. A seleção da versão vigente para conversão ao Lake é feita deterministicamente por `select_current()` (`quantilica.core.lake`).
 2. **Camada de Lake (`lake`)**: Armazena os dados descompactados, normalizados e convertidos para arquivos colunares Parquet particionados segundo o layout Hive. É projetada para análise massiva em disco local ou armazenamento compartilhado.
-3. **Camada de Serviço (PostgreSQL)**: Armazena exclusivamente séries consolidadas, agregados servidos (calculados em DuckDB sobre o Lake e publicados no PostgreSQL só quando uma aplicação os serve) e tabelas de consulta direta necessárias para aplicações e interfaces web.
+3. **Camada de Serviço (PostgreSQL, opcional)**: para quem quiser servir dados a aplicações, guarda séries consolidadas, agregados e tabelas de consulta direta. O `quantilica-sql` oferece adaptadores opcionais que carregam as fontes num PostgreSQL de sua escolha.
 
 ### Princípio da separação de carga
 
-O banco de dados relacional (PostgreSQL) guarda apenas o que é servido para consultas operacionais e agregações curadas. Bases volumosas de microdados (como RAIS, CAGED, DATASUS, CVM, INEP e CNPJ da Receita Federal) não devem ser carregadas integralmente no PostgreSQL. Essas bases residem no Lake Hive em Parquet, preservando a eficiência computacional e a capacidade transacional do banco de dados.
+O banco de dados relacional (PostgreSQL), quando usado, guarda apenas séries e agregados compactos para consultas diretas. Bases volumosas de microdados (como RAIS, CAGED, DATASUS, CVM, INEP e CNPJ da Receita Federal) não devem ser carregadas integralmente no PostgreSQL. Essas bases residem no Lake Hive em Parquet, preservando a eficiência computacional e a capacidade transacional do banco de dados.
 
 ### Desacoplamento arquitetural
 
@@ -313,7 +313,7 @@ Caso o usuário invoque `convert` ou `pipeline` sem o extra instalado, a CLI int
 
 Coletores cuja fonte primária entrega exclusivamente **séries temporais ou agregados leves em formato JSON** via API REST — especificamente **`ibge-sidra-fetcher`** (API de Agregados do IBGE) e **`bcb-sgs-fetcher`** (Sistema Gerenciador de Séries Temporais do Banco Central) — são **isentos** de declarar o extra opcional `[analysis]`, o módulo `lake.py` e o entry point `quantilica.lake`.
 
-A justificativa arquitetural decorre do princípio da separação de carga ([§1](#1-visão-geral-e-princípios-fundamentais)): essas duas fontes produzem séries macroeconômicas e agregadas compactas que são ingeridas diretamente no banco de dados relacional (PostgreSQL) pelos adaptadores do `quantilica-sql`, não constituindo bases volumosas de microdados brutos que demandem estágio intermediário no Lake Hive em Parquet.
+A justificativa arquitetural decorre do princípio da separação de carga ([§1](#1-visão-geral-e-princípios-fundamentais)): essas duas fontes produzem séries macroeconômicas e agregadas compactas que podem ser carregadas diretamente num banco de dados relacional (PostgreSQL) pelos adaptadores opcionais do `quantilica-sql`, não constituindo bases volumosas de microdados brutos que demandem estágio intermediário no Lake Hive em Parquet.
 
 ---
 
