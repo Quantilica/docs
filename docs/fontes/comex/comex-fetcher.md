@@ -1,6 +1,6 @@
 ---
 title: comex-fetcher — Comércio exterior do Brasil via Siscomex
-description: Coleta resiliente do Siscomex (importação e exportação): idempotência temporal, streaming chunked, validação de conteúdo e NCM vigente do Portal Único.
+description: "Coleta resiliente do Siscomex (importação e exportação): idempotência temporal, streaming chunked, validação de conteúdo e NCM vigente do Portal Único."
 ---
 
 # Comércio Exterior (Comex)

@@ -1,6 +1,6 @@
 ---
 title: Publicação e Release
-description: Processo de release dos pacotes: Fluxo A (PyPI/OIDC) para os pacotes âncora e Fluxo B (GitHub Releases + índice) para os fetchers.
+description: "Processo de release dos pacotes: Fluxo A (PyPI/OIDC) para os pacotes âncora e Fluxo B (GitHub Releases + índice) para os fetchers."
 ---
 
 # Publicação e Release

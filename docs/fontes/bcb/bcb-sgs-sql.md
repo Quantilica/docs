@@ -1,6 +1,6 @@
 ---
 title: bcb-sgs-sql — Data warehouse PostgreSQL para séries do BCB SGS
-description: Camada SQL sobre o bcb-sgs-fetcher: carrega catálogo, temas e observações do SGS em PostgreSQL com histórico de revisões (soft-versioning).
+description: "Camada SQL sobre o bcb-sgs-fetcher: carrega catálogo, temas e observações do SGS em PostgreSQL com histórico de revisões (soft-versioning)."
 robots: noindex
 ---
 

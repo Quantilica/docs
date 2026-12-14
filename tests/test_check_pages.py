@@ -137,3 +137,15 @@ def test_roda_a_partir_de_qualquer_diretorio(check_pages):
     raiz = Path(check_pages.__file__).resolve().parents[1]
     assert check_pages.DOCS == raiz / "docs"
     assert check_pages.DOCS.is_absolute()
+
+
+def test_front_matter_yaml_invalido_e_erro(check_pages):
+    # `description:` sem aspas com ": " dentro quebra o YAML e o MkDocs perde título e descrição.
+    texto = f"---\ntitle: Página\ndescription: Camada SQL: carrega {DESC}\n---\n\n# Página\n"
+    erros = check_pages.confere_pagina("a.md", texto)
+    assert any("não é YAML válido" in e for e in erros)
+
+
+def test_front_matter_yaml_com_aspas_e_valido(check_pages):
+    texto = f'---\ntitle: Página\ndescription: "Camada SQL: carrega {DESC}"\n---\n\n# Página\n'
+    assert check_pages.confere_pagina("a.md", texto) == []

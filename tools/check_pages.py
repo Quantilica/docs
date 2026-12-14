@@ -1,7 +1,7 @@
 """Valida front-matter e o modelo das páginas de fonte.
 
 Regras:
-- toda página em docs/ (exceto assets/) tem `title` e `description`;
+- toda página em docs/ (exceto assets/) tem front-matter YAML válido, com `title` e `description`;
 - `description` entre 50 e 160 caracteres;
 - exatamente um H1 fora de blocos de código;
 - páginas de coletor (fontes/*/*-fetcher.md) têm as seções "Instalação" e "Saiba mais";
@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
+import yaml
 from _registro import carrega_hook
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +45,18 @@ def _split(text: str) -> tuple[dict[str, str], str]:
             k, _, v = line.partition(":")
             fm[k.strip()] = v.strip().strip("\"'")
     return fm, text[m.end() :]
+
+
+def _yaml_invalido(text: str) -> str | None:
+    """Mensagem de erro se o front-matter não é YAML válido (o MkDocs descarta o bloco todo)."""
+    m = re.match(r"---\n(.*?)\n---\n?", text, re.S)
+    if not m:
+        return None
+    try:
+        yaml.safe_load(m.group(1))
+    except yaml.YAMLError as exc:
+        return str(exc).splitlines()[0]
+    return None
 
 
 def _headings(body: str) -> list[tuple[int, str]]:
@@ -80,6 +93,10 @@ def confere_pagina(rel: str, texto: str, *, completa: bool = True) -> list[str]:
     """
     erros: list[str] = []
     fm, body = _split(texto)
+    if (invalido := _yaml_invalido(texto)) is not None:
+        erros.append(
+            f"{rel}: front-matter não é YAML válido ({invalido}); ponha o valor entre aspas"
+        )
     for key in ("title", "description"):
         if not fm.get(key):
             erros.append(f"{rel}: falta `{key}` no front-matter")
