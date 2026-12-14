@@ -122,4 +122,4 @@ df_mov_caged = read_caged(Path("data/cagedmov_202401.csv"), date=202401, dataset
 ## Saiba Mais
 
 - **[Arquitetura do Ecossistema](../../conceitos/arquitetura.md)** — Design do sistema
-- **[PDET Oficial](http://pdet.mte.gov.br/microdados-rais-e-caged)** — Fonte governamental
+- **[PDET Oficial](https://pdet.mte.gov.br/microdados-rais-e-caged)** — Fonte governamental

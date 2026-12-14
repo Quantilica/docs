@@ -1,6 +1,6 @@
 ---
 title: datasus-fetcher — Microdados do SUS via FTP, em paralelo
-description: Crawler multithread para os 113 datasets do DATASUS (SIM, SINASC, SIH, SIA, CNES, SINAN). Mais de 400 GB cobrindo 1979 até hoje, com retomada e versionamento.
+description: Crawler multithread para os 113 datasets do DATASUS (SIM, SINASC, SIH, SIA, CNES, SINAN). Mais de 320 GB cobrindo 1979 até hoje, com retomada e versionamento.
 ---
 
 # Saúde Pública (Saúde)
@@ -14,7 +14,7 @@ Dados de vigilância de saúde brasileira do DATASUS (Departamento de Dados de S
     - **`.dbc` não é `.dbf`.** É um formato proprietário compactado do DATASUS. Para abrir em Python, use `datasus_fetcher.decompress_dbc()` (extensão nativa em Rust) ou `datasus_fetcher.read_dbc()` (com o extra `analysis`), ou converta em massa para o lake com `quantilica datasus convert`.
     - **Nome de arquivo carrega significado.** `RDSP2001.dbc` = AIH Reduzido, SP, 2020, mês 01. O fetcher parseia isso para filtrar antes de baixar — não tente regex manual.
     - **FTP cai. Muito.** O servidor `ftp.datasus.gov.br` tem janelas de instabilidade quase diárias, especialmente em horário comercial. A CLI fará retries automáticos silenciosos.
-    - **Volume é colossal.** Baixar tudo soma centenas de gigabytes e mais de 150 mil arquivos distribuídos em 113 datasets. Sempre filtre por `--start`/`--end` e/ou `--regions` no primeiro recorte.
+    - **Volume é colossal.** Baixar tudo soma mais de 320 GB e cerca de 170 mil arquivos distribuídos em 113 datasets (índice do FTP no README do coletor). Sempre filtre por `--start`/`--end` e/ou `--regions` no primeiro recorte.
     - **Atualizações retroativas acontecem.** O DATASUS republica arquivos antigos quando há correção. Os arquivos antigos ficam com a data da fonte no próprio nome (`@AAAAMMDD`), e `quantilica datasus archive --archive-data-dir <dir>` move os que deixaram de ser os mais recentes para `<dir>`.
     - **Dicionário de dados está em PDFs.** Sem os manuais baixados via `--docs`, códigos numéricos como `RACACOR=4` são opacos e intraduzíveis.
 
@@ -31,7 +31,7 @@ uv add datasus-fetcher --index https://index.quantilica.com/simple/
 uv add 'datasus-fetcher[analysis]' --index https://index.quantilica.com/simple/
 ```
 
-**Requisitos:** Python 3.12+
+**Requisitos:** Python 3.12+. O pacote **não é Python puro**: a descompactação dos `.dbc` é uma extensão nativa em Rust (PyO3, compilada com Maturin). Ela vem pronta nos wheels do índice, sem compilar: Linux (x86_64 e aarch64), macOS (Intel e Apple Silicon) e Windows x64, para Python 3.12 ou superior (wheel `cp312-abi3`). Em outra combinação (Alpine/musl, Python com free-threading) o instalador usa o código-fonte e exige a toolchain Rust e o `maturin`.
 
 ## CLI Oficial (Ambiente Unificado)
 
@@ -131,7 +131,7 @@ data/
 
 ## Binário `datasus-fetcher`
 
-O pacote também instala o comando `datasus-fetcher`, equivalente a `quantilica datasus`. Ele não dispensa o host: depende do `quantilica-cli` e, sem ele, imprime `Instale via "quantilica install datasus"` e sai com código 1.
+O pacote também instala o comando `datasus-fetcher`, equivalente a `quantilica datasus`. Ele não dispensa o host: o `quantilica-cli` (que traz `typer`, `rich` e o `FetcherApp`) não é uma dependência declarada do pacote, e sem ele o comando imprime `Instale via "quantilica install datasus"` e sai com código 1.
 
 ```bash
 datasus-fetcher sync sim-do-cid10 -o /data --threads 4

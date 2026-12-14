@@ -29,4 +29,4 @@ Consumir dados de com√©rcio exterior programaticamente apresenta desafios espec√
 ## Recursos externos
 
 - [Base de dados bruta da SECEX (MDIC)](https://www.gov.br/produtividade-e-comercio-exterior/pt-br/assuntos/comercio-exterior/estatisticas/base-de-dados-bruta)
-- [Portal Comex Stat](http://comexstat.mdic.gov.br/pt/home)
+- [Portal Comex Stat](https://comexstat.mdic.gov.br/pt/home)

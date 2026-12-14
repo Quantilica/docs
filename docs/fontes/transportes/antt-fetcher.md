@@ -48,6 +48,8 @@ quantilica antt sync -o ./data/antt
 
 ## Conjuntos: R1 e listados
 
+O catálogo divide os conjuntos em dois *tiers* (níveis): **R1**, o primeiro lote, que é o que o coletor baixa hoje com `list` e `sync`, e **listado**, que consta do catálogo mas ainda não tem download. O `catalogo --tier r1|listed` filtra por nível.
+
 O CKAN da ANTT publicava 106 pacotes em 2026-11-03; o catálogo cobre os 106 mais o XLSX do gov.br.
 
 | Grupo | Pacotes | R1 (baixa) | Listado |
