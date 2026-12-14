@@ -33,7 +33,7 @@ docs/
 
 ## 3. Cabeçalho da página de dataset
 
-Cada página começa com um cabeçalho YAML de campos fixos. É o que a verificação lê e o que este site e o catálogo do portal agregam. Campo que não se aplica fica explícito (`null`), com o motivo no texto.
+Cada página começa com um cabeçalho YAML de campos fixos. É o que a verificação lê e o que este site e os catálogos do ecossistema agregam. Campo que não se aplica fica explícito (`null`), com o motivo no texto.
 
 | Campo | Obrigatório | Conteúdo |
 |---|---|---|
@@ -142,8 +142,21 @@ As regras novas começam como **avisos** e passam a **erros** (bloqueando o CI) 
 
 ## 7. Partes geradas
 
-O comando `quantilica docs <fonte> --update` reescreve a ficha técnica a partir do cabeçalho e atualiza o esquema de referência a partir de uma conversão real. Todo o resto, inclusive o dicionário de variáveis, é escrito à mão.
+Três comandos do `quantilica-cli` (extra `docs`) cuidam das partes geradas e da verificação:
+
+```bash
+# reescreve a ficha técnica das páginas a partir do cabeçalho
+quantilica docs update <raiz-do-repositório-do-fetcher>
+
+# grava os <dataset_id>.schema.json lendo o lake de uma conversão real
+quantilica docs schema <fonte> --lake <raiz-do-lake> --out <repositório>/docs/datasets
+
+# roda a mesma verificação do teste (assert_fetcher_docs) e lista os avisos
+quantilica docs check <raiz-do-repositório-do-fetcher>
+```
+
+Todo o resto, inclusive o dicionário de variáveis, é escrito à mão.
 
 ## 8. Publicação
 
-Este site importa a pasta `docs/` de cada fetcher no build, lendo o repositório na tag da última versão lançada, e publica as páginas sob a página da ferramenta (`fontes/<tema>/<fetcher>/dados/` para o README e `.../dados/datasets/<dataset_id>` para cada dataset). O build roda todo dia, então uma versão nova aparece aqui no máximo no dia seguinte. Todo fetcher do registro com página no site é tentado: o que tem `docs/README.md` na última versão aparece, e os outros ficam de fora até a próxima versão. O cabeçalho também alimenta o catálogo do portal. O repositório do fetcher é a fonte da verdade: correções se fazem lá, não aqui.
+Este site importa a pasta `docs/` de cada fetcher no build, lendo o repositório na tag da última versão lançada, e publica as páginas sob a página da ferramenta (`fontes/<tema>/<fetcher>/dados/` para o README e `.../dados/datasets/<dataset_id>` para cada dataset). O build roda todo dia, então uma versão nova aparece aqui no máximo no dia seguinte. Todo fetcher do registro com página no site é tentado: o que tem `docs/README.md` na última versão aparece, e os outros ficam de fora até a próxima versão. O cabeçalho também alimenta os catálogos de datasets do ecossistema. O repositório do fetcher é a fonte da verdade: correções se fazem lá, não aqui.

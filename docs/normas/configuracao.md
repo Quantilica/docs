@@ -1,176 +1,79 @@
 ---
-title: Configuração Global das Ferramentas
-description: Onde os pacotes SQL do ecossistema Quantilica armazenam configuração de banco de dados e armazenamento, e como gerenciá-la.
+title: Configuração por variáveis de ambiente
+description: Variáveis de ambiente do quantilica-sql (banco e armazenamento) e as QUANTILICA_* do core, do cli e do analytics (lake, HTTP, sincronização); e o que restou dos config.ini dos pacotes legados.
 ---
 
-# Configuração Global das Ferramentas
+# Configuração por variáveis de ambiente
 
-!!! warning "Página dos pacotes legados"
+As ferramentas do ecossistema não têm um arquivo de configuração global. O que se ajusta vem de **opções de linha de comando** e de **variáveis de ambiente**; quando os dois existem, a opção explícita vence a variável, e a variável vence o padrão do comando. Esta página lista as variáveis públicas, por pacote.
 
-    Esta página descreve os arquivos `config.ini` dos pacotes `bcb-sgs-sql` e `sidra-sql`, hoje arquivados. O [quantilica-sql](../fundacoes/quantilica-sql.md#configuração), que os substitui, não usa `config.ini`: a conexão vem de `DATABASE_URL` e o armazenamento de `QUANTILICA_STORAGE_ROOT`.
+!!! warning "Os `config.ini` dos pacotes legados"
 
-Os pacotes SQL legados do ecossistema Quantilica (`bcb-sgs-sql`, `sidra-sql`) precisam de
-configuração persistente para conectar ao banco de dados PostgreSQL e localizar
-os dados baixados pelos fetchers. Esta página explica onde essa configuração
-fica, como configurá-la e qual é a ordem de precedência.
+    Os pacotes `bcb-sgs-sql` e `sidra-sql`, hoje arquivados, guardavam a conexão com o banco num `config.ini` (em `~/.config/quantilica/<ferramenta>/` e na pasta de trabalho) e tinham um subcomando `config set|get|list`. O [quantilica-sql](../fundacoes/quantilica-sql.md#configuração), que os substitui, não usa `config.ini`: a configuração é a das variáveis abaixo.
 
 ---
 
-## Localização dos arquivos
+## `quantilica-sql`: banco e armazenamento
 
-Toda a configuração global fica agrupada sob `~/.config/quantilica/`:
-
-```
-~/.config/quantilica/
-  bcb-sgs-sql/
-    config.ini
-  sidra-sql/
-    config.ini
-```
-
-No Windows, `~/.config/quantilica/` resolve para `%APPDATA%\quantilica\`.
-
-Além do arquivo global, cada ferramenta também aceita um `config.ini` local —
-um arquivo na pasta de trabalho corrente. A configuração local sobrepõe a global
-para qualquer chave em comum.
-
-### Precedência
-
-```
-config.ini (local, pasta corrente)  ← maior prioridade
-    ↑
-~/.config/quantilica/<ferramenta>/config.ini  (global)
-    ↑
-(sem config → erro com instruções de setup)
-```
-
----
-
-## Formato do arquivo
-
-Os arquivos usam o formato INI padrão do Python:
-
-```ini
-[database]
-host     = localhost
-port     = 5432
-user     = postgres
-password = <senha>
-dbname   = dados
-schema   = bcb_sgs
-
-[storage]
-data_dir       = /data/bcb-sgs
-cache_ttl_hours = 24.0
-```
-
-A seção `[database]` e a chave `storage.data_dir` são obrigatórias. As demais
-chaves têm valores padrão.
-
----
-
-## Gerenciando via CLI
-
-Todas as ferramentas expõem um subcomando `config` com três operações:
-
-### `config set`
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://postgres@localhost:5432/dados` | URL de conexão do PostgreSQL. A forma `postgresql+psycopg://` é aceita e normalizada. |
+| `QUANTILICA_STORAGE_ROOT` | `./data` | Raiz dos dados brutos baixados pelos fetchers. |
+| `QUANTILICA_LAKE_DIR` | `lake`, ao lado do pai de `QUANTILICA_STORAGE_ROOT` | Raiz do lake de Parquet, para os comandos `quantilica sql lake`. |
+| `QUANTILICA_STAGING_DIR` | diretório temporário do sistema | Staging de arquivos grandes durante a carga (`--staging-dir` na linha de comando). |
+| `QUANTILICA_ANALYTICS_SCHEMA` | `analytics` | Schema de destino dos pipelines (`--target-schema` na linha de comando). |
+| `POSTGRES_TABLESPACE_DADOS`, `POSTGRES_TABLESPACE_RFB` | `pg_default` | Tablespaces das tabelas de dados e das tabelas da Receita Federal. `quantilica sql tablespaces` lista as da instância. |
 
 ```bash
-# Escreve no config local (pasta corrente)
-bcb-sgs-sql config set database.host localhost
-bcb-sgs-sql config set database.port 5432
-bcb-sgs-sql config set database.user postgres
-bcb-sgs-sql config set database.password <senha>
-bcb-sgs-sql config set database.dbname dados
-bcb-sgs-sql config set database.schema bcb_sgs
-bcb-sgs-sql config set storage.data_dir /data/bcb-sgs
-
-# Escreve no config global (~/.config/quantilica/bcb-sgs-sql/config.ini)
-bcb-sgs-sql config set --global database.host localhost
-```
-
-A flag `--global` é útil para configuração de máquina que serve a múltiplos
-projetos.
-
-### `config get`
-
-```bash
-bcb-sgs-sql config get database.host
-```
-
-### `config list`
-
-```bash
-# Visão mesclada (local sobrepõe global)
-bcb-sgs-sql config list
-
-# Apenas o arquivo global
-bcb-sgs-sql config list --global
-
-# Apenas o arquivo local
-bcb-sgs-sql config list --local
-```
-
-Os mesmos subcomandos existem para `sidra-sql`.
-
----
-
-## Setup inicial recomendado
-
-Para uma instalação nova, configure o global e esqueça:
-
-```bash
-bcb-sgs-sql config set --global database.host     localhost
-bcb-sgs-sql config set --global database.port     5432
-bcb-sgs-sql config set --global database.user     postgres
-bcb-sgs-sql config set --global database.password <senha>
-bcb-sgs-sql config set --global database.dbname   dados
-bcb-sgs-sql config set --global database.schema   bcb_sgs
-bcb-sgs-sql config set --global storage.data_dir  /data/bcb-sgs
-```
-
-Se você usa banco de dados diferentes por projeto, crie um `config.ini` local
-na raiz de cada projeto com apenas as chaves que diferem:
-
-```ini
-# ./config.ini — sobrepõe apenas o schema e o data_dir para este projeto
-[database]
-schema = bcb_sgs_dev
-
-[storage]
-data_dir = ./data
+export DATABASE_URL='postgresql://<usuario>:<senha>@localhost:5432/dados'
+export QUANTILICA_STORAGE_ROOT=/dados/bruto
+quantilica sql load sidra --source-path "$QUANTILICA_STORAGE_ROOT/ibge-sidra" --all
 ```
 
 ---
 
-## Migração de versões anteriores
+## `quantilica-core`, `quantilica-cli` e `quantilica-analytics`: `QUANTILICA_*`
 
-Versões anteriores ao suporte ao namespace `quantilica` guardavam a config em
-caminhos isolados por ferramenta:
+### Onde ficam os dados
 
-- `~/.config/bcb-sgs-sql/config.ini`
-- `~/.config/sidra-sql/config.ini`
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `QUANTILICA_LAKE_DIR` | `$QUANTILICA_DATA_DIR/lake` | Raiz do lake. É o destino padrão do `convert`, do `pipeline` e de `quantilica lake`. |
+| `QUANTILICA_DATA_DIR` | `$XDG_DATA_HOME/quantilica` ou `~/.local/share/quantilica` | Base dos dados do usuário; o lake fica em `lake/` dentro dela. Ordem completa em [Padronização de Lake Hive](lake.md#raiz-do-lake). |
+| `QUANTILICA_CONFIG_DIR` | `~/.config/quantilica` | Pasta do `state.toml`, o registro das fontes instaladas com `quantilica install`. |
+| `QUANTILICA_INDEX_URL` | `https://index.quantilica.com/simple/` | Índice de onde `quantilica install` baixa os fetchers. |
 
-Na primeira execução após a atualização, a ferramenta detecta o arquivo antigo
-e o copia automaticamente para o novo caminho, emitindo um aviso:
+Variável vazia vale como não definida.
 
-```
-UserWarning: Config migrated from ~/.config/bcb-sgs-sql/config.ini
-             to ~/.config/quantilica/bcb-sgs-sql/config.ini
-```
+### Download e rede
 
-O arquivo antigo **não é removido** automaticamente. Após confirmar que a
-migração ocorreu corretamente, você pode excluí-lo:
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `QUANTILICA_SYNC_WORKERS` | `4` | Downloads paralelos do `sync` (`--workers` na linha de comando vence a variável). |
+| `QUANTILICA_HTTP_ATTEMPTS` | `5` | Tentativas por requisição do cliente padrão dos fetchers. |
+| `QUANTILICA_HTTP_TIMEOUT` | `180` (segundos) | Tempo limite de cada requisição. |
+| `QUANTILICA_HTTP_RETRY_DELAY` | `2.0` (segundos) | Espera-base entre tentativas, com recuo exponencial. Os três `QUANTILICA_HTTP_*` também limitam, por teto, a sonda de frescor do `sync` e do `check`. |
+| `QUANTILICA_HTTP_MAX_RESUMES` | padrão do cliente | Teto de retomadas, com progresso, de um download interrompido. |
+| `QUANTILICA_CA_BUNDLE` | — | Caminho de um pacote de autoridades certificadoras próprio, para fontes com cadeia de certificados incompleta. |
+| `QUANTILICA_SSL_VERIFY` | verificação ligada | `0`, `false`, `no` ou `off` desliga a verificação TLS; um caminho vale como pacote de autoridades. Desligar é uma saída de emergência para um host com certificado quebrado, nunca um padrão. |
 
-```bash
-rm -rf ~/.config/bcb-sgs-sql
-rm -rf ~/.config/sidra-sql
-```
+### Lake: conversão, auditoria e recursos
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `QUANTILICA_LAKE_SCRATCH` | temporário do sistema | Diretório de trabalho: extração de ZIP e 7z e temporários do DuckDB e do Polars. Aponte para um SSD com espaço (`--scratch` no `lake build`). |
+| `QUANTILICA_DUCKDB_MEMORY` | padrão do DuckDB | Limite de memória do DuckDB, com unidade (`8GB`, `512MiB`, `80%`). Valor inválido é erro, não é ignorado. |
+| `QUANTILICA_DUCKDB_THREADS` | padrão do DuckDB | Threads do DuckDB (inteiro, 1 ou mais). |
+| `QUANTILICA_IF_CONVERTER_OLDER` | desligado | Valor verdadeiro: o `convert` reconverte só os arquivos gravados por uma revisão anterior do conversor (`--if-converter-older`). |
+| `QUANTILICA_LAKE_REHASH` | desligado | Valor verdadeiro (qualquer um que não seja vazio, `0`, `false`, `no` ou `off`): recalcula o SHA-256 do bruto em vez de confiar no manifesto ao lado. |
+| `QUANTILICA_TMP_MAX_AGE_HOURS` | `48` | Idade mínima, em horas, para limpar um `.tmp` órfão de uma escrita interrompida. Aceita 6 ou mais; zero ou negativo desliga a limpeza. |
 
 ---
 
-## Saiba mais
+## Veja também
 
-- [quantilica-sql](../fundacoes/quantilica-sql.md) — carregar fontes públicas (SIDRA, SGS e outras) no PostgreSQL; substitui os pacotes abaixo.
-- [bcb-sgs-sql](../fontes/bcb/bcb-sgs-sql.md) e [sidra-sql](../fontes/ibge/sidra-sql.md) — páginas históricas dos pacotes legados.
-- [Convenções de Armazenamento](../conceitos/storage.md) — onde os fetchers salvam os dados brutos.
+- [quantilica-sql](../fundacoes/quantilica-sql.md#configuração): a configuração do motor SQL em contexto.
+- [Padronização de Lake Hive](lake.md): a raiz do lake, o layout e a escrita atômica.
+- [Montar o lake numa máquina nova](../guias/lake-maquina-nova.md): `--workers`, `--memory` e `--scratch` na prática.
+- [Convenções de Armazenamento](../conceitos/storage.md): onde os fetchers salvam os dados brutos.
+- [bcb-sgs-sql](../fontes/bcb/bcb-sgs-sql.md) e [sidra-sql](../fontes/ibge/sidra-sql.md): páginas históricas dos pacotes legados.

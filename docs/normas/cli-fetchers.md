@@ -45,7 +45,7 @@ O `quantilica-cli` descobre plugins dinamicamente via entry points — nunca dec
 
 - **UX superior no hub**: quando carregado via `quantilica-cli`, o ambiente já tem Typer e Rich disponíveis. O `plugin.py` usa isso sem declarar dependência.
 - **Implementação única**: com o `FetcherApp`, a gramática de subcomandos (`sync`, `check`, `--from-plan`, ...) vive uma vez só em `plugin.py`; a `cli.py` apenas delega a ela, sem duplicar a lógica de CLI.
-- **Instalação mínima apenas como biblioteca**: um usuário que consome o fetcher como biblioteca (`import`) não precisa de Typer nem Rich. **Executar a CLI standalone sem o host não é objetivo:** a instalação canônica é `quantilica install <fonte>`, que já traz o host; sem ele, o wrapper imprime `instale via "quantilica install <fonte>"` e sai com código 1. Aqui, `<fonte>` é a chave do `SOURCES_REGISTRY` (ver [§3.6](cli-fetchers/plugin.md)) — não necessariamente o nome do pacote.
+- **Instalação mínima apenas como biblioteca**: um usuário que consome o fetcher como biblioteca (`import`) não precisa de Typer nem Rich. **Executar a CLI standalone sem o host não é objetivo:** a instalação canônica é `quantilica install <fonte>`, que já traz o host; sem ele, o wrapper imprime `instale via "quantilica install <fonte>"` e sai com código 1. Aqui, `<fonte>` é o id da fonte no registro público (ver a nota da [§3.7](cli-fetchers/plugin.md#37-registro-no-pyprojecttoml)) — não necessariamente o nome do pacote.
 
 ### 1.2 Vocabulário canônico de subcomandos
 
@@ -96,16 +96,15 @@ Regras de ouro:
   sem consultar o servidor) e serializa as entradas para que `check --json`
   alimente `sync --from-plan`. Ambos os comportamentos **são conformes para
   fins de obrigatoriedade** do `check` (§1.2). A checagem real para FTP via listagem
-  remota (tamanho/mtime do diretório FTP) segue pendência registrada no plano
-  `2026-10-08-conformidade-fetchers-auditoria-2026-10`. Fetchers FTP não devem
+  remota (tamanho/mtime do diretório FTP) segue em aberto. Fetchers FTP não devem
   simular um plano de freshness com dados que o protocolo não garante.
-- **Agrupe quando houver mais de um eixo semântico.** Veja [§3.5](cli-fetchers/plugin.md) — fetchers como
+- **Agrupe quando houver mais de um eixo semântico.** Veja [§3.6](cli-fetchers/plugin.md#36-subcommands-aninhados) — fetchers como
   o `bcb-sgs` separam operações por série (`series sync`, `series metadata`) das
   operações de catálogo (`catalogo sync`, `catalogo metadata-bulk`).
 
 ### 1.3 O Padrão FetcherApp (Recomendado)
 
-> **Novo (Agosto/2026):** Para reduzir o boilerplate, o `quantilica-cli` exporta a classe `quantilica.cli.sdk.FetcherApp`.
+> Para reduzir o boilerplate, o `quantilica-cli` exporta a classe `quantilica.cli.sdk.FetcherApp`.
 
 Fetchers padrão (que fazem download de datasets estruturados via HTTP estático) devem instanciar o `FetcherApp` em `plugin.py` e passar seus metadados, estrutura de catálogos (ex: `GROUPS`, `GROUP_ALIASES`) e uma factory de rotas (`path_builder`). Com isso, a `cli.py` atua apenas como wrapper de execução, removendo totalmente a necessidade de escrever `argparse`, subcomandos manuais, e formatações Rich descritas nas seções 2 a 5.
 
@@ -126,7 +125,14 @@ from pathlib import Path
 from typing import Any
 from quantilica.cli.sdk import FetcherApp
 
-fetcher = FetcherApp(name="pdet-fetcher", help="Microdados do PDET.")
+fetcher = FetcherApp(
+    name="pdet-fetcher",
+    help="Microdados do PDET.",
+    info=...,  # FetcherInfo da fonte (§3.2)
+    groups_dict=GROUPS,
+    aliases_dict=GROUP_ALIASES,
+    list_datasets=list_datasets,
+)
 
 def convert(input_dir: Path, lake_dir: Path, dataset: list[str] | None = None, force: bool = False) -> Any:
     from pdet_fetcher import lake
@@ -231,6 +237,7 @@ Use esta lista ao implementar ou revisar a CLI de um fetcher:
 
 - [ ] Docstring `"""Typer plugin for quantilica-cli integration."""`.
 - [ ] `app = typer.Typer(help="...")` no topo (ou `app = FetcherApp(...).app`).
+- [ ] `FetcherApp(..., info=FetcherInfo(...))` com `id`, `nome`, `orgao`, `licenca`, `cadencia`, `dominio` e `redistribuicao` ([§3.2](cli-fetchers/plugin.md#32-cabeçalho-obrigatório)); apelidos antigos ou curtos em `aliases`.
 - [ ] `console = get_console()` compartilhado por todos os comandos próprios (importado de `quantilica.cli.ui`) — **apenas se o plugin define comandos próprios**; plugins 100% `FetcherApp` (ex.: `comex`, `rtn`) herdam do SDK e não o definem ([§3.2](cli-fetchers/plugin.md)).
 - [ ] `_DEFAULT_OUTPUT = Path("/data/<fonte>")` — **apenas se o plugin define comandos próprios**; plugins 100% `FetcherApp` herdam o default do SDK ([§3.2](cli-fetchers/plugin.md)).
 - [ ] Cada comando chama `setup_rich_logging(verbose, console=console)` como primeira linha.
@@ -247,7 +254,7 @@ Use esta lista ao implementar ou revisar a CLI de um fetcher:
 - [ ] Avisos usam `[yellow]Aviso:[/yellow]`.
 - [ ] Entry point declarado em `[project.entry-points."quantilica.fetchers"]`.
 - [ ] Entry point de conversão declarado em `[project.entry-points."quantilica.lake"]` (quando houver suporte a conversão para lake Hive).
-- [ ] `typer` e `rich` **não** estão em `[project.dependencies]`.
+- [ ] `typer` e `rich` **não** estão em `[project.dependencies]` nem num extra (só, se os testes pedirem, no grupo `dev`).
 - [ ] **Fronteira**: `quantilica.cli.sdk`/`quantilica.cli.ui` são importados **somente aqui** — nenhum outro módulo do fetcher os importa ([§3.2](cli-fetchers/plugin.md)).
 - [ ] **Fronteira do Lake**: a conversão para Parquet Hive vive exclusivamente em `lake.py` sob o extra `[analysis]`, exposta via `fetcher.command_convert()` e `fetcher.command_pipeline()` ([Padronização de Lake Hive](lake.md)).
 

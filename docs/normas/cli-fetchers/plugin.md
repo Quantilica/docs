@@ -13,15 +13,17 @@ O `quantilica-cli` monta uma árvore de comandos a partir de todos os fetchers i
 
 ```
 quantilica
-├── bcb-sgs      ← bcb_sgs_fetcher.plugin:app
-├── comex        ← comex_fetcher.plugin:app
-├── datasus      ← datasus_fetcher.plugin:app
-├── inmet        ← inmet_fetcher.plugin:app
-├── pdet         ← pdet_fetcher.plugin:app
-├── rtn          ← rtn_fetcher.plugin:app
-├── sidra        ← ibge_sidra_fetcher.plugin:app
-└── td           ← tesouro_direto_fetcher.plugin:app
+├── bcb-sgs        ← bcb_sgs_fetcher.plugin:app
+├── comex          ← comex_fetcher.plugin:app
+├── datasus        ← datasus_fetcher.plugin:app
+├── ibge-sidra     ← ibge_sidra_fetcher.plugin:app
+├── inmet          ← inmet_fetcher.plugin:app
+├── pdet           ← pdet_fetcher.plugin:app
+├── rtn            ← rtn_fetcher.plugin:app
+└── tesouro-direto ← tesouro_direto_fetcher.plugin:app
 ```
+
+O nome visível de cada nó é o **id canônico** da fonte (o `id` do `FetcherInfo`, [§3.2](#32-cabeçalho-obrigatório)). O nome do entry point (`td`, no caso do Tesouro Direto) e os apelidos declarados no `FetcherInfo` (`tddata`, `sidra`, `ibge`...) viram subcomandos **ocultos** para o mesmo plugin: `quantilica td sync` e `quantilica tesouro-direto sync` são o mesmo comando, e só o segundo aparece em `quantilica --help`. Um apelido que colide com um comando existente, ou que dois plugins reivindicam, não é montado (aviso em stderr, sem derrubar a CLI).
 
 Cada nó da árvore é um `typer.Typer` exportado por `plugin.py` e descoberto via entry point.
 
@@ -38,11 +40,27 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from quantilica.cli.sdk import FetcherApp
+from quantilica.core.registry import FetcherInfo
+
+from .catalog import GROUP_ALIASES, GROUPS, list_datasets
 
 fetcher = FetcherApp(
     name="<pacote>-fetcher",
     help="<Descrição curta do fetcher.>",
-    ...
+    info=FetcherInfo(
+        id="<fonte>",
+        nome="<Nome legível da fonte>",
+        aliases=(),
+        orgao="<Órgão responsável>",
+        licenca="<Licença ou base legal de uso dos dados>",
+        homepage="https://<página oficial>",
+        cadencia="monthly",
+        dominio="<domínio>",
+        redistribuicao="aberta",
+    ),
+    groups_dict=GROUPS,
+    aliases_dict=GROUP_ALIASES,
+    list_datasets=list_datasets,
 )
 
 app = fetcher.app
@@ -50,6 +68,27 @@ app = fetcher.app
 # Apenas em plugins com comandos próprios (além do FetcherApp):
 _DEFAULT_OUTPUT = Path("/data/<fonte>")
 ```
+
+`name`, `help` e, em palavras-chave, `groups_dict` (grupos do catálogo e seus metadados), `aliases_dict` (apelido de grupo → grupos) e `list_datasets` (entradas de um grupo) são obrigatórios; `path_builder`, `default_output`, `source_id`, `client` e `freshness_policy` têm padrão. Sem `info`, o host deriva um `FetcherInfo` mínimo do `name` e trata o plugin como sem fatos declarados: todo fetcher conforme declara o `info`.
+
+### Campos do `FetcherInfo`
+
+O `FetcherInfo` (`quantilica.core.registry`) reúne os fatos da fonte. O `quantilica registry` e o catálogo público do ecossistema os leem do plugin instalado.
+
+| Campo | Obrigatório | Conteúdo |
+|---|---|---|
+| `id` | sim | Id canônico: o nome do repositório sem `-fetcher`, no formato `[a-z0-9]+(-[a-z0-9]+)*` (`tesouro-direto`). É o nome visível do subcomando. |
+| `nome` | sim | Nome legível da fonte. |
+| `aliases` | não | Tupla de nomes alternativos, antigos ou curtos (`td`, `bcb`); não repetem o `id` nem entre si, e aceitam `_` além de `-`. |
+| `orgao` | não | Órgão responsável pelos dados. |
+| `licenca` | não | Licença de uso dos dados, ou a base legal, quando a fonte não declara licença. |
+| `homepage` | não | Página oficial da fonte (`http://` ou `https://`). |
+| `cadencia` | não | Cadência esperada de atualização: `daily`, `weekdays`, `weekly`, `monthly`, `quarterly`, `yearly` ou `irregular`. |
+| `dominio` | não | Domínio temático (`macroeconomia`, `saude`, `transporte`...). |
+| `redistribuicao` | não | `"aberta"` ou `"restrita"`; `None` enquanto não avaliada. Fonte restrita roda para uso interno, mas não é exibida nem oferecida para download. |
+| `restricao_nota` | não | Motivo curto da marca de redistribuição (texto livre). |
+
+Valor inválido levanta `RegistryError` na importação do plugin.
 
 Regras:
 
@@ -142,7 +181,14 @@ from pathlib import Path
 from typing import Any
 from quantilica.cli.sdk import FetcherApp
 
-fetcher = FetcherApp(name="pdet-fetcher", help="Microdados do PDET.")
+fetcher = FetcherApp(
+    name="pdet-fetcher",
+    help="Microdados do PDET.",
+    info=...,  # FetcherInfo da fonte (§3.2)
+    groups_dict=GROUPS,
+    aliases_dict=GROUP_ALIASES,
+    list_datasets=list_datasets,
+)
 app = fetcher.app
 
 def convert(
@@ -250,7 +296,7 @@ distinto. Para fetchers simples (3-6 comandos), um único nível é suficiente.
 
 ## 3.7 Registro no `pyproject.toml`
 
-Os coletores registram dois grupos de entry points: um para a montagem de comandos na CLI e outro para os conversores do Lake Hive.
+Os coletores registram dois grupos de entry points: um para a montagem de comandos na CLI e outro para os conversores do Lake Hive. Um terceiro grupo, `quantilica.commands`, serve a pacotes que não são fetchers, e um quarto, `quantilica.renomeacoes`, só aparece quando uma versão renomeia o bruto já coletado ([§1.6](../cli-fetchers.md#16-mudar-o-esquema-de-nomes-do-bruto)).
 
 ### 3.7.1 Entry point da CLI: `quantilica.fetchers`
 
@@ -275,7 +321,7 @@ bcb-sgs = "bcb_sgs_fetcher.plugin:app"
 pdet = "pdet_fetcher.plugin:app"
 ```
 
-O `<nome-curto>` é o subcomando na raiz da CLI: `quantilica <nome-curto>`. Use kebab-case quando necessário (`bcb-sgs`), mas prefira nomes de uma palavra quando possível.
+O `<nome-curto>` é o nome do entry point e vira um subcomando na raiz da CLI: `quantilica <nome-curto>`. O subcomando **visível** é o `id` do `FetcherInfo`; quando o entry point tem outro nome (`td`), ele fica como apelido oculto. O mais simples é que os dois coincidam: use kebab-case quando necessário (`bcb-sgs`), mas prefira nomes de uma palavra quando possível.
 
 ### 3.7.2 Entry point de conversão para Lake: `quantilica.lake`
 
@@ -304,4 +350,16 @@ datasus = "datasus_fetcher.lake:converter"
 
 O `quantilica-cli` e o `quantilica-analytics` descobrem os conversores dinamicamente via `quantilica.core.lake.load_lake_converter("<nome-curto>")`, permitindo que pipelines e automações executem conversões padronizadas em qualquer fonte sem acoplamento direto de código.
 
-> **Nota sobre instalação sob demanda:** O `quantilica-cli` descobre os entry points registrados em `quantilica.fetchers` e `quantilica.lake` automaticamente assim que o pacote é instalado via `quantilica install <fonte>`. Aqui, `<fonte>` é a chave do `SOURCES_REGISTRY` local (`quantilica-cli/src/quantilica/cli/sources.py`) mesclada com o `sources.json` remoto do índice (o local tem precedência), que mapeia chave → distribuição — não necessariamente o nome do pacote (ex.: `td` → `tesouro-direto-fetcher`). Chaves remotas atuais: o id de cada fonte do registro público (`anac`, `anp`, `bcb-sgs`, `comex`, `cvm`, `datasus`, `ibge-sidra`, `inep`, `inmet`, `pdet`, `rfb-cnpj`, `rtn`, `tesouro-direto`, `tse`, entre outras), `sql` (`quantilica-sql`), `quantilica-analytics` e `quantilica-catalog` (o registro local tem também os apelidos `td` e `sidra`). O comando resolve via `registry.get(source, source)` — chave desconhecida é passada adiante como nome de distribuição.
+### 3.7.3 Entry point de comandos fora do contrato de fetcher: `quantilica.commands`
+
+Pacotes que acrescentam comandos à CLI sem serem fetchers de uma fonte de dados (o `quantilica-sql`, por exemplo) registram o `typer.Typer` no grupo `quantilica.commands`:
+
+```toml
+# quantilica-sql/pyproject.toml
+[project.entry-points."quantilica.commands"]
+sql = "quantilica_sql.cli:app"
+```
+
+O nome do entry point vira o subcomando (`quantilica sql ...`). O host monta os dois grupos na inicialização, `quantilica.commands` e `quantilica.fetchers`, e uma falha de carga é um aviso, não derruba a CLI. Os comandos embutidos (`install`, `docs`, `lake`, `manifests`...) têm precedência sobre os dois grupos; um fetcher não usa este grupo, porque precisa do `FetcherInfo` e do contrato de `sync`/`list`/`check`.
+
+> **Nota sobre instalação sob demanda:** O `quantilica-cli` descobre os entry points registrados em `quantilica.fetchers` e `quantilica.lake` automaticamente assim que o pacote é instalado via `quantilica install <fonte>`. Aqui, `<fonte>` é o id da fonte no registro público do índice ou um apelido do `FetcherInfo`, mais `sql` (`quantilica-sql`) e os nomes de distribuição (`quantilica-analytics`, `quantilica-catalog`); o nome não é necessariamente o do pacote (ex.: `td` → `tesouro-direto-fetcher`). A resolução é: fetcher já instalado, registro público, reserva offline do `quantilica-cli`; um nome que já é uma distribuição (termina em `-fetcher` ou começa com `quantilica-`) passa como veio, e qualquer outro vira `<nome>-fetcher`. `quantilica list-sources --remote` lista as fontes conhecidas.

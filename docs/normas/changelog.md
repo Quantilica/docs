@@ -19,14 +19,14 @@ Esta norma define o formato único adotado por todos eles. Complementa a norma d
 ## 1. Escopo — quem precisa de um `CHANGELOG.md`
 
 **Obrigatório** em todo pacote versionado por [SemVer](https://semver.org/lang/pt-BR/)
-e distribuído como biblioteca — os fetchers, os motores SQL (`*-sql`) e as fundações
+e distribuído como biblioteca — os fetchers, o motor SQL (`quantilica-sql`) e as fundações
 (`quantilica-core`, `quantilica-analytics`, `quantilica-cli`, `quantilica-catalog`).
 Ou seja: se o repositório tem `[project] version` no `pyproject.toml` e é (ou será)
 instalável, ele tem um `CHANGELOG.md`.
 
 **Isento:**
 
-- **Catálogos de ETL** (`sidra-pipelines`, `bcb-sgs-pipelines`) — não têm `version`
+- **Catálogos de ETL** (`quantilica-pipelines`) — não têm `version`
   nem API; suas mudanças são as dos arquivos `fetch.toml`/`transform.sql`,
   rastreadas pelo git.
 - **Repositórios de artefato de dados** (ex.: `datasus-metadata`) — versionam
@@ -64,7 +64,11 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
   de compatibilidade). Mantenha-o curto.
 
 Mudanças ainda não lançadas ficam sob `## [Não lançado]` no topo; ao publicar,
-renomeie o bloco para `## [x.y.z] - AAAA-MM-DD`.
+renomeie o bloco para `## [x.y.z] - AAAA-MM-DD`. A forma padrão é `[Não lançado]`
+(a do Keep a Changelog em pt-BR). A verificação de changelog dos repositórios
+aceita também `## [Unreleased]`, que ainda aparece em parte dos repositórios mais
+antigos; num repositório novo ou editado, use `[Não lançado]` e não misture as
+duas grafias no mesmo arquivo.
 
 ---
 
@@ -154,7 +158,7 @@ para o teste prático acima: ele só conhece os termos que já vazaram.
   - `Adicionado`, novos endpoints/tabelas ou `Descontinuado` → **`MINOR`** (`x.Y.0`).
   - `Removido` ou quebra de contrato de API em `Alterado` → **`MAJOR`** (`X.0.0`).
 - A **tag `vX.Y.Z`** é o release (dispara `publish.yml`); o `CHANGELOG.md` deve conter a entrada dessa versão **antes** de criar a tag.
-- **Isolamento de Commit:** O `CHANGELOG.md` e o `pyproject.toml` são commitados juntos em um commit exclusivo de release (`release: vX.Y.Z`), separado dos commits de implementação (`feat`, `fix`).
+- **Isolamento de Commit:** O `CHANGELOG.md` e o `pyproject.toml` são commitados juntos em um commit exclusivo de release (`release(<pacote>): vX.Y.Z`), separado dos commits de implementação (`feat`, `fix`).
 - Marcos maiores (novo pacote, publicação no PyPI, renomeação) também entram, de forma resumida e cross-pacote, no [changelog do site](../changelog.md). O detalhe fica sempre no `CHANGELOG.md` do repo.
 
 ---

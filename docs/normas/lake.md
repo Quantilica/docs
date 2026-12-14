@@ -35,7 +35,9 @@ A raiz do lago é resolvida pela função `lake_root()` de `quantilica.core.lake
 
 1. Variável de ambiente `QUANTILICA_LAKE_DIR`;
 2. Subdiretório `lake` apontado por `QUANTILICA_DATA_DIR` (`$QUANTILICA_DATA_DIR/lake`);
-3. Caminho padrão no diretório do usuário: `~/data/lake`.
+3. Caminho padrão no diretório de dados do usuário, pela convenção XDG: `$XDG_DATA_HOME/quantilica/lake` ou, sem essa variável, `~/.local/share/quantilica/lake`.
+
+Variável vazia vale como não definida.
 
 ### Estrutura de diretórios
 
@@ -141,7 +143,7 @@ O arquivo `_dataset.json` localiza-se na raiz de cada conjunto de dados (`$QUANT
 - `alias` (*string*): Nome da view em SQL e DuckDB, **derivado** do `dataset_id` trocando `-` por `_` (`rais-vinculos` gera `rais_vinculos`); a view fica no esquema da fonte (`<fonte>.<alias>`). Não se escolhe à mão.
 - `layout_version` (*inteiro*): Versão do contrato de layout, atualmente fixado em `1`.
 - `partition_keys` (*lista de strings*): Chaves ordenadas que formam a estrutura de diretórios Hive. A ordem da lista reflete a profundidade hierárquica dos diretórios (`k1/k2/...`).
-- `partition_types` (*objeto*): Mapeamento entre cada chave de partição e o respectivo tipo lógico declarado pertencente ao vocabulário canônico (`CANONICAL_PARTITION_TYPES`). Garante que valores como `mes=09` ou `uf=SP` não sejam interpretados erroneamente ou percam zeros à esquerda durante a leitura. Chaves omitidas assumem `"varchar"` por padrão.
+- `partition_types` (*objeto*): Mapeamento entre cada chave de partição e o respectivo tipo lógico declarado, tirado do vocabulário de tipos descrito abaixo. Garante que valores como `mes=09` ou `uf=SP` não sejam interpretados erroneamente ou percam zeros à esquerda durante a leitura. Chaves omitidas assumem `"varchar"` por padrão. As chaves de partição conhecidas já têm o tipo definido em `CANONICAL_PARTITION_TYPES` (`quantilica.core.lake`): `partition_types_for(chaves)` devolve esse tipo para cada chave e `"varchar"` para as demais.
 - `partition_source` (*string*): Origem das partições. Atualmente `"file"` (partições derivadas da identidade ou nome do arquivo de origem) ou `"rows"` (partições derivadas dos valores das linhas).
 - `contract_id` (*string | null*): Identificador do contrato de schema associado ao dataset.
 - `contract_version` (*inteiro | null*): Versão do contrato de schema.
@@ -149,11 +151,14 @@ O arquivo `_dataset.json` localiza-se na raiz de cada conjunto de dados (`$QUANT
 
 O descritor é manipulado e gravado atomicamente por meio da classe `DatasetDescriptor` de `quantilica.core.lake`.
 
-### Vocabulário canônico de tipos de partição (`CANONICAL_PARTITION_TYPES`)
+### Tipos das chaves de partição e vocabulário de tipos
 
-Os tipos declarados em `partition_types` dentro do `_dataset.json` restringem-se ao vocabulário canônico suportado simultaneamente por DuckDB, Polars e PyArrow:
+São duas coisas distintas, em dois pacotes:
 
-| Tipo canônico (`CANONICAL_PARTITION_TYPES`) | Aliases aceitos | Tipo DuckDB (`hive_types`) | Tipo Polars | Tipo PyArrow | Uso típico em partições |
+- **`CANONICAL_PARTITION_TYPES`** (`quantilica.core.lake`) é um dicionário **chave de partição → tipo** com as chaves que o ecossistema já usa: `ano` → `int`; `mes`, `trimestre`, `semestre`, `uf`, `regiao` e `periodo` → `varchar`. É o que `partition_types_for` consulta para preencher o `partition_types` do `_dataset.json` de um conversor novo; chave fora do dicionário cai em `varchar`.
+- **O vocabulário de tipos** que o `partition_types` aceita vive no `quantilica-analytics` (`_PARTITION_TYPES`, em `quantilica.analytics.lake`) e é o suportado simultaneamente por DuckDB, Polars e PyArrow. Um tipo fora dele faz o leitor e o `check_dataset` falharem com `LakeError`.
+
+| Tipo declarado | Aliases aceitos | Tipo DuckDB (`hive_types`) | Tipo Polars | Tipo PyArrow | Uso típico em partições |
 |---|---|---|---|---|---|
 | `varchar` | `string`, `str` | `VARCHAR` | `pl.String` | `pa.string()` | `uf`, `regiao`, `mes` (`"01"`..`"12"`), `trimestre` (`"T1"`..`"T4"`), `semestre` (`"S1"`/`"S2"`), `periodo`, códigos |
 | `int` | `integer`, `bigint`, `int64` | `BIGINT` | `pl.Int64` | `pa.int64()` | `ano` (`2024`), `eleicao` |
@@ -211,9 +216,9 @@ O DuckDB atua como motor primário de streaming para ingestão e conversão de a
 - **Leitura**: Deve ser realizada com particionamento Hive ativado e com os tipos das partições expressos conforme declarado no `_dataset.json`:
   ```sql
   SELECT * FROM read_parquet(
-      '~/data/lake/pdet/rais-vinculos/**/*.parquet',
+      'lake/pdet/rais-vinculos/**/*.parquet',
       hive_partitioning = true,
-      hive_types = {'ano': 'INTEGER', 'regiao': 'VARCHAR'}
+      hive_types = {'ano': 'BIGINT', 'regiao': 'VARCHAR'}
   );
   ```
 - **Views automatizadas**: O helper `duckdb_view_sql(dataset_dir)` gera o comando `CREATE OR REPLACE VIEW` tipado e formatado automaticamente para qualquer dataset do lago.
@@ -276,12 +281,21 @@ O `FetcherApp` (`quantilica.cli.sdk`) disponibiliza decorators padronizados para
 - `fetcher.command_convert(func)`: Registra o subcomando canônico `convert`. A função associada recebe `(input_dir, lake_dir, dataset=None, force=False)`.
 - `fetcher.command_pipeline(func)`: Registra o subcomando canônico `pipeline`. Executa a sincronização de dados brutos (`sync`) no passo 1/2 e dispara a conversão para o lake (`convert`) no passo 2/2.
 
-Exemplo de uso em `plugin.py`:
+Exemplo de uso em `plugin.py` (o esqueleto completo do `FetcherApp`, com `info`, está em [Plugin para o `quantilica-cli`](cli-fetchers/plugin.md#32-cabeçalho-obrigatório)):
 
 ```python
+from pathlib import Path
+
 from quantilica.cli.sdk import FetcherApp
 
-fetcher = FetcherApp(name="pdet-fetcher", help="Microdados do PDET.")
+fetcher = FetcherApp(
+    name="pdet-fetcher",
+    help="Microdados do PDET.",
+    info=...,  # FetcherInfo da fonte
+    groups_dict=GROUPS,
+    aliases_dict=GROUP_ALIASES,
+    list_datasets=list_datasets,
+)
 
 def convert(input_dir: Path, lake_dir: Path, dataset: list[str] | None = None, force: bool = False):
     from pdet_fetcher import lake
@@ -301,6 +315,7 @@ Os subcomandos `convert` e `pipeline` expõem opções homogêneas em todos os c
 | `--lake` | `-o`, `--output` | `lake_root()` | Diretório raiz do Lake Hive |
 | `--dataset` | — | `None` (todos) | Filtro de dataset(s) específico(s) a converter (repetível) |
 | `--force` | — | `False` | Força a reconversão ignorando hash SHA-256 existente |
+| `--if-converter-older` | — | `False` | Reconverte só os arquivos gravados por uma revisão anterior do conversor |
 | `--verbose` | — | `False` | Habilita saída detalhada de logging e diagnóstico |
 
 ### 7.4 Fronteira do módulo `lake.py` e extra opcional

@@ -40,7 +40,7 @@ Todo `dataset_id`, nome de coleção, nome de parte e `slug` segue a expressão 
 Regras de formação:
 
 - **Sem período no identificador:** anos, meses ou datas não entram no `dataset_id`, sem lista de exceções. Quebras de leiaute ou metodologia expressam-se pelo nome da metodologia (por exemplo, `novo-caged-mov`) ou por sufixo de versão (`-v1`, `-v2`).
-- **Sem repetição do identificador do fetcher:** o `dataset_id` não repete o nome da fonte. Por exemplo, no `tesouro-direto-fetcher` os identificadores são `investidores`, `operacoes`, `estoque`, `vendas`, `recompras`, `vencimentos`, `taxas` e `cupons`, sem o prefixo `tesouro-direto-`.
+- **Sem repetição do identificador do fetcher:** o `dataset_id` não repete o nome da fonte. Por exemplo, o alvo para o `tesouro-direto-fetcher` são os identificadores `investidores`, `operacoes`, `estoque`, `vendas`, `recompras`, `vencimentos`, `taxas` e `cupons`, sem o prefixo `tesouro-direto-` (alvo ainda não aplicado: a versão publicada usa nomes como `taxas-dos-titulos-ofertados-pelo-tesouro-direto`).
 - **Limite de tamanho:** até **40 caracteres** para datasets simples e nomes de coleção; até **64 caracteres** para identificadores de coleção no formato `<colecao>-<tabela>`.
 - **Nome de tabela vindo da fonte:** sublinhados (`_`) são trocados por hífens (`-`).
 - **Nome derivado de slug da fonte (por exemplo, portais CKAN):** removem-se preposições e artigos, o nome da fonte e anos. Se o resultado ainda ultrapassar 40 caracteres, adota-se uma abreviação explícita aprovada na revisão do fetcher.
@@ -66,7 +66,7 @@ lake:  $QUANTILICA_LAKE_DIR/<fonte>/entregas/ano=2025/entregas_2025.parquet
 doc:   docs/datasets/entregas.md
 ```
 
-Exemplo real (`comex-fetcher`): a pasta `exp/` produz o dataset `exp` (`exp/exp_2024@20250115.csv` → `comex/exp/`).
+Exemplo real (`comex-fetcher`): a pasta `exp/` produz o dataset `exp` (`exp/exp_2024@20250115.csv` → `comex/exp/ano=2024/exp_2024.parquet`).
 
 ### 4.2 Pasta temática (proibida)
 
@@ -84,7 +84,7 @@ Exemplo neutro:
 {output}/ferrovias/ferrovias_2025@20250401.csv
 ```
 
-Exemplo real (`tesouro-direto-fetcher`): os resgates publicados pela fonte formam três datasets, e cada um ocupa a sua pasta (`recompras/`, `vencimentos/`, `cupons/`); "resgates" existe só como apelido de grupo na CLI.
+Exemplo-alvo (`tesouro-direto-fetcher`, alvo ainda não aplicado): os resgates publicados pela fonte formam três datasets, e cada um ocupa a sua pasta (`recompras/`, `vencimentos/`, `cupons/`); "resgates" existiria só como apelido de grupo na CLI. Hoje os datasets publicados têm os nomes longos da fonte (`recompras-do-tesouro-direto`, `vencimentos-do-tesouro-direto`, `pagamento-de-cupom-de-juros-do-tesouro-direto`).
 
 ### 4.3 Coleção (um arquivo com várias tabelas)
 
@@ -103,7 +103,7 @@ doc:   docs/datasets/relatorio-resumo.md                  # dataset.colecao: rel
        docs/datasets/relatorio-detalhes.md                # dataset.colecao: relatorio
 ```
 
-Exemplo real (`infosiga-fetcher` e `rtn-fetcher`): em `infosiga`, a coleção `sinistros` gera `sinistros`, `sinistros-pessoas` e `sinistros-veiculos`; em `rtn`, a coleção `serie-historica` gera datasets como `serie-historica-tabela-1-1`.
+Exemplo-alvo (`infosiga-fetcher` e `rtn-fetcher`, ainda não aplicado): em `infosiga`, a coleção `sinistros` geraria `sinistros`, `sinistros-pessoas` e `sinistros-veiculos`; em `rtn`, a coleção `serie-historica` geraria datasets como `serie-historica-tabela-1-1`. Hoje os datasets publicados são `sinistros`, `pessoas` e `veiculos` (infosiga) e `tabela-1-1`, `tabela-1-2`... (rtn).
 
 ### 4.4 Parte (várias pastas para um dataset)
 
@@ -117,7 +117,7 @@ bruto: {output}/pagamentos-corrente/pagamentos-corrente_2025-03@20250401.csv
 lake:  $QUANTILICA_LAKE_DIR/<fonte>/pagamentos/
 ```
 
-Exemplo real (`transparencia-sp-fetcher`): as pastas `remuneracao-corrente`, `remuneracao-historico` e `remuneracao-rar` são declaradas no catálogo como partes do dataset `remuneracao`.
+Exemplo-alvo (`transparencia-sp-fetcher`, ainda não aplicado): as pastas `remuneracao-corrente`, `remuneracao-historico` e `remuneracao-rar` seriam declaradas no catálogo como partes do dataset `remuneracao`. Hoje as pastas do bruto são `corrente/`, `historico/` e `rar/`, e o lake já tem o dataset `remuneracao`.
 
 ### 4.5 Variante (sufixos gerados pelo conversor)
 
@@ -134,7 +134,7 @@ lake:  $QUANTILICA_LAKE_DIR/<fonte>/producao/
        $QUANTILICA_LAKE_DIR/<fonte>/producao-anual/
 ```
 
-Exemplo real (`anac-fetcher` e `anp-fetcher`): em `anac`, o cadastro vigente de drones e de aeronaves vira `drones-atual` e `rab-atual`, cada um declarado e com página e schema próprios; em `anp`, as variantes `-presal` e os anexos de lubrificantes (`movimentacao-derivados-lubrificante-anexo-a`, `-b`…) são declarados item a item.
+Exemplo-alvo (`anac-fetcher` e `anp-fetcher`, ainda não aplicado): em `anac`, o cadastro vigente de drones e de aeronaves viraria `drones-atual` e `rab-atual`, cada um declarado e com página e schema próprios; em `anp`, as variantes `-presal` e os anexos de lubrificantes (`movimentacao-derivados-lubrificante-anexo-a`, `-b`…) seriam declarados item a item. Hoje os datasets publicados se chamam `drones` e `rab` (anac) e não têm essas variantes (anp).
 
 ### 4.6 Declaração completa de `datasets()`
 

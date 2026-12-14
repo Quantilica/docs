@@ -10,9 +10,9 @@ Os pacotes públicos do ecossistema Quantilica seguem **dois fluxos de release d
 | Fluxo | Canal | Pacotes | Workflow |
 |---|---|---|---|
 | **A — PyPI (OIDC)** | PyPI oficial | `quantilica-core`, `quantilica-cli` | `publish.yml` com Trusted Publishing |
-| **B — GitHub Releases** | Índice estático próprio | `quantilica-analytics`, `quantilica-catalog`, todos os `*-fetcher` e `*-sql` (inclui `ibge-sidra-fetcher` e `quantilica-sql`) | `publish.yml` com GitHub Release + dispatch |
+| **B — GitHub Releases** | Índice estático próprio | `quantilica-analytics`, `quantilica-catalog`, `quantilica-sql` e todos os `*-fetcher` (inclui `ibge-sidra-fetcher`) | `publish.yml` com GitHub Release + dispatch |
 
-> Pacotes distribuídos via índice próprio não passam pelo PyPI. Instalam-se via `quantilica install <fonte>`, que consulta o índice hospedado em `quantilica-index` no GitHub Pages. Aqui, `<fonte>` é a chave do `SOURCES_REGISTRY` local (`quantilica-cli/src/quantilica/cli/sources.py`) mesclada com o `sources.json` remoto do índice; chaves remotas atuais: o id de cada fonte do registro público (`anac`, `anp`, `bcb-sgs`, `comex`, `cvm`, `datasus`, `ibge-sidra`, `inep`, `inmet`, `pdet`, `rfb-cnpj`, `rtn`, `tesouro-direto`, `tse`, entre outras), `sql` (`quantilica-sql`), `quantilica-analytics` e `quantilica-catalog` (o registro local tem também os apelidos `td` e `sidra`) — não necessariamente o nome do pacote (ex.: `td` → `tesouro-direto-fetcher`).
+> Pacotes distribuídos via índice próprio não passam pelo PyPI. Instalam-se via `quantilica install <fonte>`, que consulta o índice hospedado em `quantilica-index` no GitHub Pages. Aqui, `<fonte>` é o id da fonte no registro público do índice (`quantilica list-sources --remote` os lista: `anac`, `anp`, `bcb-sgs`, `comex`, `cvm`, `datasus`, `ibge-sidra`, `inep`, `inmet`, `pdet`, `rfb-cnpj`, `rtn`, `tesouro-direto`, `tse`, entre outras) ou um dos apelidos que o fetcher declara no `FetcherInfo` (`td`, `sidra`), `sql` (`quantilica-sql`) ou o nome da distribuição (`quantilica-analytics`, `quantilica-catalog`). A ordem da resolução é: fetcher já instalado, registro público, reserva offline do `quantilica-cli`; um nome que já é uma distribuição (termina em `-fetcher` ou começa com `quantilica-`) passa como veio, e qualquer outro vira `<nome>-fetcher`. O nome da fonte não é necessariamente o do pacote (ex.: `td` → `tesouro-direto-fetcher`).
 >
 > `sidra-fetcher 0.10.5` (hoje `ibge-sidra-fetcher`), `sidra-sql 2.0.1` e `bcb-sgs-sql 0.2.2` (2026-10-08) foram os primeiros releases no Fluxo B (os dois motores SQL foram depois arquivados e substituídos pelo `quantilica-sql`); versões anteriores permanecem congeladas no PyPI.
 
@@ -208,7 +208,7 @@ jobs:
 
 ### `publish.yml` — Fluxo B: build e atestação → GitHub Release → dispatch (índice estático)
 
-Para todos os `*-fetcher`, `*-sql`, `quantilica-analytics` e `quantilica-catalog`. Dispara em push de tag `v*`. São dois jobs, para que o token de escrita não esteja no job que compila:
+Para todos os `*-fetcher`, `quantilica-sql`, `quantilica-analytics` e `quantilica-catalog`. Dispara em push de tag `v*`. São dois jobs, para que o token de escrita não esteja no job que compila:
 
 | Job | Permissões | O que faz |
 |---|---|---|
@@ -268,8 +268,10 @@ Nunca misture código de funcionalidades (`feat`, `fix`, `refactor`) no mesmo co
 2. **Commit Exclusivo de Release:** Altere apenas os arquivos de metadados (`pyproject.toml` + `CHANGELOG.md` em pacotes; `pyproject.toml` + `uv.lock` em apps) e faça o commit dedicado:
    ```bash
    git add pyproject.toml CHANGELOG.md
-   git commit -m "release: vX.Y.Z"
+   git commit -m "release(<pacote>): vX.Y.Z"
    ```
+
+   O formato é único: `release(<pacote>): vX.Y.Z`, com o nome do pacote entre parênteses (por exemplo, `release(comex-fetcher): v2.8.2`).
 3. **Criação e Push de Tags:**
    ```bash
    git tag vX.Y.Z
@@ -323,7 +325,7 @@ Quando uma funcionalidade afetar múltiplos pacotes interdependentes (ex: uma al
 [ ] git tag vX.Y.Z && git push origin vX.Y.Z
 [ ] verificar: GitHub Release criado com .whl e .tar.gz anexados
 [ ] verificar: quantilica-index atualizado (~1 min após o dispatch)
-[ ] verificar: quantilica install <fonte> em venv limpa (<fonte> = chave do SOURCES_REGISTRY)
+[ ] verificar: quantilica install <fonte> em venv limpa (<fonte> = id da fonte no registro público)
 ```
 
 ---

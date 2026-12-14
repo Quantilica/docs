@@ -71,13 +71,18 @@ Use `[project.optional-dependencies]` somente para extras que o **usuário** pod
 
 ```toml
 [project.optional-dependencies]
-cli = ["typer>=0.12", "rich>=13"]
-analysis = ["quantilica-analytics>=0.2.0"]
+# Pisos ilustrativos: cada fetcher declara o piso que a sua suíte comprova (seção 5)
+analysis = [
+    "polars>=1.0.0",
+    "quantilica-analytics>=0.16.0",
+]
 ```
 
 Exemplos corretos:
 - **Fetchers** usam a tag `analysis` para dependências analíticas pesadas (como `quantilica-analytics`, `polars` ou `pandas`), já que fetchers são focados primariamente em extração leve. Subcomandos analíticos (como `convert` ou `pipeline`) devem tratar a ausência dessas dependências graciosamente.
 - **Declare `polars` explicitamente no extra `analysis`** sempre que um módulo do pacote importar `polars` diretamente (`import polars` / `from polars import ...` em `reader`, `contracts`, `wrangling` ou equivalentes). Não dependa da transitividade via `quantilica-analytics`: o pin transitivo pode mudar e o pacote quebra fora de um ambiente que reúne vários pacotes. Referência conforme: `cvm-fetcher` declara `"polars>=X.Y"` ao lado de `"quantilica-analytics>=X.Y"` no extra `analysis`.
+
+**Fetchers não declaram `typer` nem `rich`, nem em `[project.dependencies]` nem num extra** (um `cli = [...]`, por exemplo): os dois vêm do host `quantilica-cli`, que monta o `plugin.py`, e o fetcher também não depende do `quantilica-cli` em runtime. O que os testes do `plugin.py` precisam entra só no grupo `dev` (o `quantilica-cli` e, conforme o caso, `typer` e `rich`). Ver [Publicação e Release](publicacao.md#5-cadeia-de-dependências-e-cascata-upstream-downstream) e [Padronização de CLI](cli-fetchers.md).
 
 O teste canônico da importabilidade sem o extra e a mensagem de erro exigida para módulos analíticos estão em [Padronização de CLI](cli-fetchers/plugin.md#35-comandos-analíticos-e-dependências-opcionais).
 
@@ -103,13 +108,62 @@ select = ["E", "F", "I", "UP", "B"]
 - `line-length = 88`, `select = ["E", "F", "I", "UP", "B"]` — valores canônicos do ecossistema.
 - Um `ruff.toml` na raiz de um repositório-pai que reúna vários pacotes serve à conveniência de rodar o linter de uma vez durante o desenvolvimento; ele **não** substitui o `[tool.ruff]` de cada pacote, que é o que acompanha o pacote publicado.
 
-## 4. Configuração do pytest
+## 4. Pytest, cobertura, tipos e índices
+
+### pytest
 
 ```toml
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-p", "no:cacheprovider"]
 ```
+
+O template de fetcher acrescenta `pythonpath = ["src"]`.
+
+### Cobertura
+
+```toml
+[tool.coverage.run]
+source = ["meu_pacote"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
+```
+
+O workflow reutilizável de testes roda `pytest --cov` e reprova a execução abaixo do `fail_under` (ver [Publicação e Release](publicacao.md#2-workflows-de-ci)). `source` é o nome do módulo importável, não o da distribuição.
+
+### pyright
+
+```toml
+[tool.pyright]
+typeCheckingMode = "basic"
+include = ["src"]
+```
+
+### uv: versão mínima e índices
+
+```toml
+[tool.uv]
+required-version = ">=0.9"
+
+# Índices: o uv procura em ordem e para no primeiro que tem o pacote
+# (index-strategy padrão first-index). O PyPI vem antes, então o índice
+# da Quantilica só é consultado para o que não está no PyPI (quantilica-analytics).
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple/"
+
+[[tool.uv.index]]
+name = "quantilica"
+url = "https://index.quantilica.com/simple/"
+```
+
+- **`required-version`** impede que um `uv` antigo resolva o projeto de outro jeito.
+- **`[[tool.uv.index]]`: PyPI primeiro, índice próprio depois.** O índice próprio é um site estático que responde 503 de vez em quando a um pacote que não hospeda; com o PyPI antes, ele só é consultado para o que o PyPI não tem. Por isso o CI e o `uv sync` do repositório não precisam de `--index` na linha de comando.
+- **Sem `[tool.uv.sources]`.** Um `{ workspace = true }` ou uma fonte de índice no `pyproject.toml` do pacote quebra o `uv run` num ambiente que reúne vários pacotes e o CI de um repositório isolado (ver a regra 3 em [Publicação e Release](publicacao.md#2-workflows-de-ci)).
+- O modelo completo, com o grupo `dev`, está no `fetcher-template` (`pyproject.toml.jinja`); `copier update` leva as mudanças aos fetchers.
 
 ## 5. Pisos das dependências
 

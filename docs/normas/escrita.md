@@ -35,7 +35,7 @@ Linha de badges imediatamente após o título `# `, seguindo o padrão `flat-squ
 
 ## Voz narrativa (aberturas)
 
-Páginas de domínio (`*/index.md`) e receitas do Cookbook abrem com narrativa; o resto da página segue referência técnica. O padrão tem três movimentos, em 2–4 frases:
+Páginas de domínio (`*/index.md`) e receitas abrem com narrativa; o resto da página segue referência técnica. O padrão tem três movimentos, em 2–4 frases:
 
 1. **Cena** — segunda pessoa, artefato concreto, tempo ou lugar ("São 22h, seu script puxa o lote de internações…").
 2. **Atrito** — o comportamento do sistema governamental que bloqueia (FTP que congela, `502` sem aviso, CSV de 8 GB).
