@@ -35,14 +35,14 @@ O desenvolvimento da Quantilica está estruturado em ciclos incrementais que def
 *Objetivo: Transformar a Quantilica na camada de confiança entre os usuários e a instabilidade das fontes oficiais.*
 
 1.  **Sistema de Observabilidade Proativa (Health Checks)**:
-    *   Implementar cron jobs semanais que testam a conectividade e integridade dos endpoints governamentais. <!-- hygiene-ok -->
+    *   Implementar verificações agendadas semanais que testam a conectividade e integridade dos endpoints governamentais.
     *   Criar uma "Status Page" pública informando se uma fonte (ex: FTP do DATASUS) está instável.
     *   Alertas automáticos via GitHub Issues quando um fetcher falhar por mudança externa.
 2.  **Padronização Rigorosa de CI/CD** *(entregue para o padrão; cobertura segue como meta)*:
     *   ✅ Matrix de testes em Python 3.12 e 3.13 para todos os pacotes (workflow `test.yml` canônico: `uv sync` único com retry no índice, passos pós-sync com `uv run --no-sync`, `workflow_dispatch`).
     *   ✅ Bloqueio de PRs que não atendam às regras do `ruff` (`ruff check` + `ruff format --check` no CI).
     *   ✅ Publicação automatizada — Fluxo A via Trusted Publishing no PyPI (OIDC) e Fluxo B via GitHub Releases + índice próprio — ver [Publicação e Release](normas/publicacao.md).
-    *   ✅ Anti-deriva cross-repo: `integration.yml` em `quantilica-core` (cron diário) monta um ambiente conjunto com todos os pacotes e roda o suite conjunto. <!-- hygiene-ok -->
+    *   ✅ Anti-deriva cross-repo: `integration.yml` em `quantilica-core` (agendado diariamente) monta um ambiente conjunto com todos os pacotes e roda o suite conjunto.
     *   ⏳ Obrigatoriedade de 80%+ de cobertura de testes para novos PRs.
 3.  **Distribuição via Container (Docker Oficiais)**:
     *   Publicar imagens Docker no GitHub Container Registry (GHCR) para cada fetcher.
