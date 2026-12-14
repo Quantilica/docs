@@ -1,11 +1,11 @@
 ---
 title: Contribuir com a Quantilica
-description: Como reportar bugs, sugerir novas fontes, enviar PRs, ou propor receitas para o Cookbook. Padrões técnicos e editoriais do ecossistema.
+description: Como reportar bugs, sugerir novas fontes, enviar PRs, ou propor receitas. Padrões técnicos e editoriais do ecossistema.
 ---
 
 # Contribuir
 
-Quantilica é um ecossistema aberto. Bugs em fetcher, novas fontes de dados, receitas do Cookbook, correções de doc — tudo é bem-vindo.
+Quantilica é um ecossistema aberto. Bugs em fetcher, novas fontes de dados, receitas, correções de doc — tudo é bem-vindo.
 
 ## Os três caminhos mais comuns
 
@@ -26,9 +26,9 @@ Quer ver `pnad-covid-fetcher` ou `siscomex-servicos-fetcher`?
 2. Use o template **Feature Request / Nova Fonte**.
 3. Descreva: URL oficial, formato dos dados (CSV, API, FTP, Excel), periodicidade de atualização, e por que vale o esforço.
 
-### 3. Receita nova para o Cookbook
+### 3. Receita nova
 
-Receitas do Cookbook são o melhor jeito de contribuir sem mexer em código de coletor.
+As [receitas](guias/receitas/index.md) são o melhor jeito de contribuir sem mexer em código de coletor.
 
 1. Fork do repositório de docs.
 2. Crie um arquivo em `docs/guias/receitas/<slug>.md` seguindo a estrutura das receitas existentes (front-matter, "O que você vai produzir", "Setup", "A receita", "Pegadinhas", "Variações").
@@ -42,13 +42,14 @@ Todos os repositórios da Quantilica seguem o mesmo padrão. Consulte o [`ARCHIT
 
 | Item | Regra |
 |---|---|
-| Linguagem | Python 3.12+ |
+| Linguagem | Python 3.12+ (a CI testa 3.12, 3.13 e 3.14) |
 | Ambiente | `uv` para deps e venv |
-| Build | `hatchling` |
+| Build | `hatchling`; o `datasus-fetcher` usa `maturin`, por causa da extensão nativa em Rust |
 | Lint/format | `ruff` |
-| Testes | `pytest`, cobertura mínima 80% em código novo |
+| Tipos | `pyright` (informativo ou bloqueante, por repositório) |
+| Testes | `pytest`; meta de 80% de cobertura em código novo. O que a CI reprova é o `fail_under` de `[tool.coverage.report]` no `pyproject.toml` do repositório (80 na maioria dos coletores, medido no pacote inteiro; as bibliotecas de base não medem cobertura na CI) |
 | Fundação | Coletores devem usar [`quantilica-core`](fundacoes/quantilica-core.md) |
-| Nomenclatura | Novos coletores seguem `<fonte>-fetcher` |
+| Nomenclatura | Novos coletores seguem `<fonte>-fetcher`; comece pelo [fetcher-template](https://github.com/Quantilica/fetcher-template) |
 | Proveniência | Todo artefato baixado gera um `.manifest.json` |
 | Documentação | READMEs seguem o template em [Padrão de Documentação](normas/escrita.md) |
 

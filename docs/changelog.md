@@ -7,6 +7,32 @@ description: Marcos importantes do ecossistema Quantilica — novos pacotes, mud
 
 Marcos importantes do ecossistema como um todo. Cada pacote mantém seu próprio `CHANGELOG.md` no repositório do GitHub — este aqui é o resumo cross-pacote.
 
+## 2026-12 — Pisos das dependências, Python 3.14 na CI e versões atuais do núcleo
+
+- **Pisos por versão do Python:** `quantilica-core` 0.33.1 (2026-12-11), `quantilica-cli` 0.34.1 e `quantilica-analytics` 0.18.2 (2026-12-12) declaram o piso de `pyarrow` e `pyyaml` (e, no extra `geo`, de `pyproj` e `pyogrio`) por versão do Python. O piso antigo não tinha roda para o 3.13 ou o 3.14, e o instalador tentava compilar e falhava. No `quantilica-analytics`, `polars` sobe para `>=1.30.0` e `duckdb` para `>=2.0.0`, os pisos que a suíte realmente suporta. A suíte passa nos pisos em 3.12, 3.13 e 3.14.
+- **CI:** o workflow de testes compartilhado roda a matriz completa (3.12, 3.13 e 3.14) na tag, no agendamento e no `workflow_dispatch`, e ganha o job de piso (`lowest-direct`, em cada versão do Python da matriz). Ver [Publicação e Release](normas/publicacao.md).
+- **Versões em 2026-12-14:** `quantilica-core` 0.34.1, `quantilica-cli` 0.35.0 e `quantilica-analytics` 0.20.0. No core, a retomada de download passa a usar `If-Range` (nunca cola duas versões do arquivo), o tamanho que o catálogo declara (`expected_size`) detecta download truncado e `HostPolicy.max_redirects` vale no cliente síncrono; no analytics, `extract_wkb_and_bbox(..., make_valid=True)` e `sanitize_geometry` saneiam geometria inválida e `mun_6_to_7` devolve o código oficial dos 9 municípios que fogem do Módulo 10 (ver [quantilica-analytics](fundacoes/quantilica-analytics.md#geografia-geo)).
+
+## 2026-12 — Arquivo: `sidra-sql`, `sidra-pipelines`, `bcb-sgs-sql` e `bcb-sgs-pipelines`
+
+- **Arquivados:** os quatro repositórios passam a somente leitura. O [quantilica-sql](fundacoes/quantilica-sql.md) e o [quantilica-pipelines](fundacoes/quantilica-pipelines.md) os substituem. As versões já publicadas continuam instaláveis pelo índice, e as páginas seguem no site, num grupo **Arquivo** da navegação de Fontes de dados, como referência histórica.
+- **Consulta no tempo:** o SCD Type II desses pacotes não existe no motor novo; use `ibge_sidra.dados_em(data, tabela)` (ver a entrada de 2026-11 sobre o SIDRA).
+
+## 2026-12 — Norma de identificadores de dataset e renomeação do bruto
+
+- **Norma:** [Identificadores de dataset](normas/identificadores.md). O `group` do catálogo, a pasta do bruto, a pasta do lake e a página de dados de um dataset têm o mesmo nome (`dataset_id`, em kebab-case, sem período e sem repetir o id da fonte), com as divergências (coleção, parte e variante) sempre declaradas. A página de dados de cada dataset tem um de quatro estados: `convertido`, `parcial`, `so-bruto` e `catalogado`.
+- **`quantilica-core` 0.31.0 (2026-12-09):** `quantilica.core.identifiers` (a gramática e as verificações de ligação bruto-lake, em funções puras) e `quantilica.core.renames`, o protocolo de renomeação do bruto: o coletor que muda o esquema de nomes publica a regra no grupo de pontos de entrada `quantilica.renomeacoes`, na mesma versão que passa a gravar os nomes novos. Na 0.33.0, `ConventionalDataRepository` grava o bruto pela convenção de nomes.
+
+## 2026-12 — Cinco coletores novos: ANEEL, Câmara, IBGE referência, INPE e SICONFI
+
+- **Novos coletores (0.1.0, 2026-12-09):** [`aneel-fetcher`](fontes/energia/aneel-fetcher.md) (continuidade, tarifas, bandeiras e geração), [`camara-fetcher`](fontes/politica/camara-fetcher.md) (proposições, votações, deputados e cota parlamentar), [`ibge-referencia-fetcher`](fontes/ibge/ibge-referencia-fetcher.md) (municípios, distritos, estados, países, CNAE e malhas), [`inpe-fetcher`](fontes/clima/inpe-fetcher.md) (focos de queimadas) e [`siconfi-fetcher`](fontes/tesouro/siconfi-fetcher.md) (finanças de estados e municípios). O registro público passa a ter **30 coletores**.
+- **Páginas de dados por dataset:** cada um dos cinco nasce com `docs/README.md` e uma página por dataset em `docs/datasets/`, e o site as publica na seção da fonte.
+
+## 2026-11 — `quantilica lake` e `quantilica docs` na CLI
+
+- **`quantilica lake select|build|audit` (`quantilica-cli` 0.14.0, 2026-10-30):** monta e audita o lake de Parquet a partir de um bruto local. `select` cria a visão com a versão vigente de cada arquivo, `build` converte por fonte e dataset em processos separados e retoma uma execução interrompida, e `audit` confere rodapés, proveniência, cobertura e leitores. Ver [quantilica-cli](fundacoes/quantilica-cli.md#lake-select-build-e-audit).
+- **`quantilica docs check|schema|update` (`quantilica-cli` 0.16.0, 2026-11-08):** a verificação da [documentação dos dados](normas/documentacao-dados.md) dos coletores (norma de 2026-11-07), com o esquema de referência `<id>.schema.json` de cada dataset gerado do lake. O site passa a importar essa documentação do repositório de cada coletor, na tag da última versão.
+
 ## 2026-11 — `series_metadata` do BCB SGS criada pelo `quantilica-sql`
 
 - **Corrigido (`quantilica-sql` 0.4.1):** o `load bcb-sgs --all` carrega também os metadados do bruto do `bcb-sgs-fetcher` e cria `series_metadata`, a tabela que as SQL de `macro/*` e `setorial/*` do [quantilica-pipelines](fundacoes/quantilica-pipelines.md) juntam a `series_data`. Antes, em banco novo, `quantilica sql run macro/...` falhava com `relation "series_metadata" does not exist`. Ver [BCB SGS no quantilica-sql](fundacoes/quantilica-sql.md#bcb-sgs-bcb_sgs).
@@ -228,7 +254,7 @@ antigos precisam ser atualizados.
 - Portal reestruturado com narrativa de três atos no `index.md`.
 - Nova seção **Fundações** elevando `quantilica-core` e `quantilica-analytics` à navegação principal.
 - Página **Proveniência & Manifestos** explicando o desenho de reprodutibilidade.
-- Cookbook expandido para 6+ receitas cobrindo macro, finanças, saúde, clima, engenharia de dados e time travel.
+- Seção de receitas expandida para 6+ receitas cobrindo macro, finanças, saúde, clima, engenharia de dados e time travel.
 - Páginas por persona: analista macro, cientista de saúde, engenheiro de dados, pesquisador acadêmico.
 - Open Graph + Twitter Cards via `overrides/main.html` (sem dep extra).
 
