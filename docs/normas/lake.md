@@ -493,8 +493,8 @@ Data é `date32`. O contrato declara o **formato** da data na fonte; o conversor
 | `dmy` | `15/03/2026` | 2026-03-15 |
 | `aaaamm` | `202603`, `2026-03`, `2026/03`, `2026.03` | 2026-03-01 (primeiro dia do mês) |
 | `mmaaaa` | `03/2026`, `03-2026`, `03.2026` | 2026-03-01 (primeiro dia do mês; mês de 2 dígitos e ano de 4) |
-| `ymd_zero` | `2026-03-15`, `2026-03-15T00:00:00`, `2026-03-15 00:00:00.000` | 2026-03-15 (hora, minuto e segundo todos zero; outra hora é falha, nunca truncada) |
-| `dmy_zero` | `15/03/2026`, `15/03/2026 00:00:00` | 2026-03-15 (idem) |
+| `ymd_zero` | `2026-03-15`, `2026-03-15T00:00:00`, `2026-03-15 00:00:00.000`, `2019-01-31T00:00:00Z`, `2024-05-01T00:00:00-03:00` | 2026-03-15 (hora, minuto e segundo todos zero; outra hora é falha, nunca truncada; `Z` ou deslocamento `±HH[:MM]` só depois da hora, e a data é a parte local escrita, sem conversão de fuso) |
+| `dmy_zero` | `15/03/2026`, `15/03/2026 00:00:00`, `15/03/2026 00:00:00Z` | 2026-03-15 (idem) |
 | `sas_zero` | `15JAN2020`, `15JAN2020:00:00:00`, `15MAI2020`, `15MAY2020` | 2020-01-15 (mês de 3 letras em português ou inglês, qualquer caixa; hora, minuto e segundo todos zero; outra hora é falha, nunca truncada) |
 | `dmy_mmm2` | `01/mar/12`, `01-MAR-12` | 2012-03-01 (mês de 3 letras em português ou inglês; ano de 2 dígitos com pivô 50: 00–49 → 2000–2049, 50–99 → 1950–1999; ano de 4 dígitos é falha, use `dmy` ou `mmm-aaaa`) |
 | `mmm-aaaa` | `mar-2026`, `Mar/2026` | 2026-03-01 (meses em português ou inglês abreviados) |
