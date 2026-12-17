@@ -607,6 +607,8 @@ descricao = "Indica fundo exclusivo."
 | `unidade` | não | unidade de medida ou moeda |
 | `chave_cruzamento` | não | `true` se a coluna serve para cruzar com outros datasets |
 
+**Casamento do cabeçalho.** O cabeçalho da fonte casa, ignorando caixa, acento e pontuação, com `nome_na_fonte` ou com o nome da própria coluna. O nome da coluna é sinônimo **só dela**, e um `nome_na_fonte` declarado por outra coluna tem **prioridade** sobre ele: com `cnpj` e `cnpj_basico` (`nome_na_fonte = ["CNPJ"]`) no mesmo contrato, o cabeçalho `CNPJ` vai para `cnpj_basico`, e `cnpj` só recebe o seu `nome_na_fonte` (por exemplo `CNPJ_FUNDO`). É erro de definição duas colunas declararem o mesmo `nome_na_fonte`, ou terem nomes que só diferem em pontuação (`ano_mes` e `anomes`).
+
 Nomes de colunas do contrato são únicos e seguem a regra de nomes acima. O mesmo contrato alimenta a tabela `Variáveis` e o `schema.json` da [documentação dos dados](documentacao-dados.md).
 
 #### `schema_version` e `contract_version`
