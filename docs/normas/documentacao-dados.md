@@ -27,6 +27,7 @@ docs/
     <dataset_id>.schema.json # esquema de referência do lake (gerado)
 ```
 
+- O **contrato de colunas** do dataset (`<dataset_id>.columns.toml`, [lake.md](lake.md#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)) fica no pacote do fetcher, em `src/<pacote>/contratos/`, e não em `docs/`: é código de conversão, empacotado no wheel. Ele alimenta a tabela `Variáveis` e a verificação desta norma.
 - `<dataset_id>` é o mesmo id que o conversor grava no lake (`<fonte>/<dataset_id>`) e segue a gramática de [Identificadores de dataset](identificadores.md).
 - A página da fonte (`docs/README.md`) apresenta o órgão e o sistema, lista os datasets (uma linha cada), descreve como e quando a fonte publica, relaciona a fonte com outras (por exemplo COSIF, ESTBAN e SCR, no Banco Central) e registra as quebras que valem para todos os datasets.
 - O texto é público. Detalhes de operação interna (máquinas, caminhos locais, agendamentos) não entram.
@@ -78,7 +79,7 @@ As seções vêm nesta ordem, com estes títulos:
 
     Variável que só existe em algumas eras indica o período. Códigos longos podem apontar para uma tabela de códigos. O dicionário oficial da fonte entra como link, mas não substitui esta tabela.
 
-    **Norma-alvo [vigora a partir da Onda 1]:** a tabela `Variáveis` deixa de ser escrita do zero e passa a **derivar do contrato de colunas** do dataset ([Colunas: nomes, tipos, nulos e opções do Parquet](lake.md#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)): `Coluna no lake` é o `nome`, `Na fonte` vem de `nome_na_fonte`, `Tipo` é o `tipo` e `Descrição` e `Unidade / códigos` vêm de `descricao` e `unidade`. O autor complementa o texto (códigos, período), mas não muda nome nem tipo à mão. A coluna `Tipo` é **conferida contra o schema real** (`<dataset_id>.schema.json`, gerado do lake): tipo diferente do Parquet é problema na verificação. Enquanto a regra não vigora, a tabela segue escrita à mão e a coluna `Tipo` descreve o que o conversor grava.
+    Em dataset com **contrato de colunas**, a tabela é **gerada** do contrato por `quantilica docs variaveis` ([Colunas: nomes, tipos, nulos e opções do Parquet](lake.md#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)): `Coluna no lake` é o `nome`; `Na fonte` lista os `nome_na_fonte` separados por ` / `; `Tipo` é o tipo em português (`texto`, `inteiro`, `decimal`, `número`, `data`, `data e hora`, `lógico`); `Descrição` e `Unidade / códigos` vêm de `descricao` e `unidade`; `Período` vem do `<dataset_id>.schema.json`. Códigos e ressalvas entram em `descricao`/`unidade` do contrato, porque a regeneração sobrescreve a tabela; o texto livre antes e depois dela é preservado. Dataset sem contrato mantém o dicionário escrito à mão, e a coluna `Tipo` descreve o que o conversor grava.
 6. **No lake** — dataset, partições, chave e as transformações do conversor: tipos, renomeações, textos que viram nulo, correções de layout e o que fica de fora.
 7. **Cuidados de uso** — o que leva quem usa o dado a errar: escala (R$ mil), mês corrente parcial, dupla contagem, códigos que mudam de composição, diferenças com outras fontes. Cada item traz a evidência (data, versão do fetcher, comparação feita).
 8. **Exemplos** — pelo menos uma consulta reproduzível sobre o lake (polars ou DuckDB) que responde a uma pergunta real e respeita o cuidado principal.
@@ -138,14 +139,15 @@ Um teste em cada fetcher chama `assert_fetcher_docs` do `quantilica-core`, que a
 - falta uma seção da seção 4, ou ela está fora de ordem;
 - o dataset está em estado `convertido` ou `parcial` e as partições do cabeçalho divergem das do conversor;
 - o dataset está em estado `convertido` ou `parcial` e o dicionário de variáveis não cobre exatamente as colunas do esquema de referência (`<dataset_id>.schema.json`, gerado de uma conversão real);
-- o dataset está em estado `convertido` ou `parcial` e a coluna `Tipo` do dicionário diverge do tipo da coluna no esquema de referência **[vigora a partir da Onda 1]**;
+- o dataset está em estado `convertido` ou `parcial` e a coluna `Tipo` do dicionário diverge do tipo da coluna no esquema de referência;
 - o `dataset_id` ou o vínculo com o bruto viola [Identificadores de dataset](identificadores.md).
+- o dataset tem contrato de colunas empacotado (`src/<pacote>/contratos/<dataset_id>.columns.toml`) e: as colunas do contrato diferem das do `<dataset_id>.schema.json` (ignoradas `_origem`, `geom_*`, `bbox_*` e as partições); o `Tipo` do dicionário é incompatível com o tipo Arrow da coluna (`string` é `texto`; `int*`, `inteiro`; `float`/`double`, `número` ou `decimal`; `decimal128`, `decimal`; `date32`, `data`; `timestamp`, `data e hora`; `bool`, `lógico`); ou alguma coluna do contrato não tem `descricao`.
 
-As regras novas começam como **avisos** e passam a **erros** (bloqueando o CI) quando o modo estrito (`strict=True` em `assert_fetcher_docs`) estiver ativo. A verificação não julga a qualidade do texto; isso fica para a revisão.
+As regras novas começam como **avisos** e passam a **erros** (bloqueando o CI) quando o modo estrito (`strict=True` em `assert_fetcher_docs`) estiver ativo. As verificações do contrato de colunas não passam por `strict`: já são erros, e valem fetcher a fetcher, a partir do momento em que o fetcher empacota contratos; sem contrato, nada muda. A verificação não julga a qualidade do texto; isso fica para a revisão.
 
 ## 7. Partes geradas
 
-Três comandos do `quantilica-cli` (extra `docs`) cuidam das partes geradas e da verificação:
+Quatro comandos do `quantilica-cli` (extra `docs`) cuidam das partes geradas e da verificação:
 
 ```bash
 # reescreve a ficha técnica das páginas a partir do cabeçalho
@@ -154,11 +156,15 @@ quantilica docs update <raiz-do-repositório-do-fetcher>
 # grava os <dataset_id>.schema.json lendo o lake de uma conversão real
 quantilica docs schema <fonte> --lake <raiz-do-lake> --out <repositório>/docs/datasets
 
+# regenera a tabela Variáveis das páginas a partir do contrato de colunas
+# (com --check, só verifica; --dataset limita a um dataset)
+quantilica docs variaveis <raiz-do-repositório-do-fetcher> [--dataset <id>] [--check]
+
 # roda a mesma verificação do teste (assert_fetcher_docs) e lista os avisos
 quantilica docs check <raiz-do-repositório-do-fetcher>
 ```
 
-Todo o resto é escrito à mão. O dicionário de variáveis também, até a regra do contrato de colunas ([seção 4](#4-seções-da-página-de-dataset)) vigorar; a partir daí o `schema.json` e as colunas `Coluna no lake`, `Na fonte` e `Tipo` da tabela `Variáveis` saem do contrato **[vigora a partir da Onda 1]**.
+Todo o resto é escrito à mão. Nos datasets com contrato de colunas, a tabela `Variáveis` também sai do contrato (`quantilica docs variaveis`); o `<dataset_id>.schema.json` continua gerado do lake real por `quantilica docs schema`, e o contrato é conferido contra ele. Nos demais datasets o dicionário de variáveis segue escrito à mão.
 
 ## 8. Publicação
 
