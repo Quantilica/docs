@@ -506,6 +506,27 @@ Data que só informa o mês (`aaaamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro d
 
 Quando uma coluna mistura formatos entre as eras do arquivo, o contrato declara uma lista: `formato = ["dmy_zero", "sas_zero", "dmy_mmm2"]`. Os formatos são tentados em ordem e o primeiro que reconhece o valor vence; o valor só é falha de cast se nenhum casar. Os formatos devem ser mutuamente exclusivos; a ordem só decide quando dois casam com o mesmo texto (`202412` é `aaaamm` e `serial_excel`). Uma lista de um item equivale ao formato simples. A lista, na ordem, entra no `contract.sha256`.
 
+#### Limpeza de texto
+
+Coluna `string` pode declarar uma **limpeza** que o conversor aplica nos dois motores, no lugar de código ad hoc do fetcher. Só vale para `tipo = "string"` (em outro tipo é erro de definição) e entra no `contract.sha256`, porque muda o dado:
+
+| `limpeza` | Efeito | Exemplo |
+|---|---|---|
+| `aparar` | tira espaço, tabulação e quebra de linha das duas pontas, **antes** de procurar vazio e sentinelas (`" - "` casa a sentinela `-`; texto só de espaços vira nulo) | `NORDESTE       ` → `NORDESTE` |
+| `digitos` | tira tudo que não é dígito `0-9`; sem nenhum dígito é falha de cast | `33.000.167/0001-01` → `33000167000101` |
+
+Com `limpeza = "digitos"`, `tamanho = N` (1 a 64) completa com zeros à esquerda até `N` posições e trata o que passa de `N` dígitos como falha de cast. Serve a CNPJ (`tamanho = 14`), CPF (`11`) e CEP (`8`) que a fonte grava com máscara. A falha de comprimento (ou de "sem dígito") segue a [política de falha](#nulos-sentinelas-e-falha-de-cast): vira nulo, conta em `quantilica.cast_nulls` e derruba a conversão acima de `max_invalid_frac`. Cuidado: `digitos` descarta o que não é número (um CPF parcial `***.456.789-**` viraria `456789`); sem `tamanho` nada barra isso, por isso o `tamanho` é a forma recomendada para identificadores. Coluna que já chega tipada em número é lida como texto; um `float` continua sendo falha (`1.0` não é código).
+
+```toml
+[[coluna]]
+nome = "cnpj"
+nome_na_fonte = ["CNPJ_FUNDO"]
+tipo = "string"
+limpeza = "digitos"
+tamanho = 14
+descricao = "CNPJ do fundo, só dígitos."
+```
+
 #### Instantes e fuso
 
 Instante é `timestamp[us]` (microssegundos).
@@ -578,6 +599,8 @@ descricao = "Indica fundo exclusivo."
 | `tipo` | sim | `string`, `int32`, `int64`, `float64`, `decimal(p,s)`, `date`, `timestamp`, `timestamp_utc` ou `bool` |
 | `formato` | para `date`, `timestamp` e `timestamp_utc` | formato de leitura ([datas](#datas-e-formatos)) |
 | `sentinelas` | não | valores que viram nulo |
+| `limpeza` | não | `aparar` ou `digitos`, só para `string` ([limpeza de texto](#limpeza-de-texto)) |
+| `tamanho` | não | com `digitos`, comprimento do resultado (zeros à esquerda; mais dígitos é falha) |
 | `verdadeiro`, `falso` | para `bool` | domínios do booleano |
 | `max_invalid_frac` | não | padrão `0.001` |
 | `descricao` | sim | o que a coluna é |
