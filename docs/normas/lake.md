@@ -492,16 +492,21 @@ Data é `date32`. O contrato declara o **formato** da data na fonte; o conversor
 | `ymd_zero` | `2026-03-15`, `2026-03-15T00:00:00`, `2026-03-15 00:00:00.000` | 2026-03-15 (hora, minuto e segundo todos zero; outra hora é falha, nunca truncada) |
 | `dmy_zero` | `15/03/2026`, `15/03/2026 00:00:00` | 2026-03-15 (idem) |
 | `sas_zero` | `15JAN2020`, `15JAN2020:00:00:00`, `15MAI2020`, `15MAY2020` | 2020-01-15 (mês de 3 letras em português ou inglês, qualquer caixa; hora, minuto e segundo todos zero; outra hora é falha, nunca truncada) |
+| `dmy_mmm2` | `01/mar/12`, `01-MAR-12` | 2012-03-01 (mês de 3 letras em português ou inglês; ano de 2 dígitos com pivô 50: 00–49 → 2000–2049, 50–99 → 1950–1999; ano de 4 dígitos é falha, use `dmy` ou `mmm-aaaa`) |
 | `mmm-aaaa` | `mar-2026`, `Mar/2026` | 2026-03-01 (meses em português ou inglês abreviados) |
 | `serial_excel` | `46096` | data pelo calendário serial do Excel (origem 1899-12-30) |
 
 Data que só informa o mês (`aaaamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast. `ymd_zero` e `dmy_zero` servem para fontes que gravam a data como instante com hora zerada; uma hora diferente de zero é falha de cast. `sas_zero` serve para datas gravadas pelo SAS como `DATE9` ou como `DATETIME` com hora zerada; havendo hora real, a coluna é `timestamp` com formato `sas` ou `dmy_hms`.
 
+##### Mais de um formato na mesma coluna
+
+Quando uma coluna mistura formatos entre as eras do arquivo, o contrato declara uma lista: `formato = ["dmy_zero", "sas_zero", "dmy_mmm2"]`. Os formatos são tentados em ordem e o primeiro que reconhece o valor vence; o valor só é falha de cast se nenhum casar. Os formatos devem ser mutuamente exclusivos; a ordem só decide quando dois casam com o mesmo texto (`202412` é `aaaamm` e `serial_excel`). Uma lista de um item equivale ao formato simples. A lista, na ordem, entra no `contract.sha256`.
+
 #### Instantes e fuso
 
 Instante é `timestamp[us]` (microssegundos).
 
-Formatos de instante: `iso`, `dmy_hms` e `sas` (`15JAN2020:13:45:30`, segundos obrigatórios, sem fuso; vale para `timestamp` e `timestamp_utc`, este lendo sem fuso como UTC). Hora até 23, minuto e segundo até 59.
+Formatos de instante: `iso`, `dmy_hms` e `sas` (`15JAN2020:13:45:30`, segundos obrigatórios, sem fuso; vale para `timestamp` e `timestamp_utc`, este lendo sem fuso como UTC). Hora até 23, minuto e segundo até 59. Com **hora opcional** (a coluna é `timestamp` porque algumas linhas trazem hora real e as demais só a data, que vale meia-noite): `dmy_opt_hms` (`15/01/2020` ou `15/01/2020 13:45:30`), `ymd_opt_hms` (`2024-01-15` ou `2024-01-15 13:45:30`) e `sas_opt` (`15JAN2020` ou `15JAN2020:13:45:30`); fração de segundo até 6 dígitos.
 
 - Quando a fonte traz o fuso (offset ou `Z`), o valor é convertido para **UTC** e o contrato declara `timestamp_utc`.
 - Quando a fonte não traz fuso, o valor é gravado **sem fuso** (`timestamp`), e a descrição da coluna no contrato e na documentação do dataset diz que é o horário de Brasília (UTC-3) da fonte, sem conversão.
