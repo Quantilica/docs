@@ -422,6 +422,7 @@ O Parquet do lake é **tipado**: cada coluna tem um tipo fixo, igual em todos os
 |---|---|---|
 | `data_*` | dia de calendário (`data_nascimento`, `data_emissao`) | `date32` |
 | `data_hora_*` | instante (`data_hora_evento`) | `timestamp[us]` |
+| `hora_*` | hora do dia, sem data (`hora_inicio`) | `time64[us]` |
 | `valor_*` | quantia monetária (`valor_pago`) | `decimal(p,s)` |
 | `quantidade_*` | contagem (`quantidade_vinculos`) | `int32` ou `int64` |
 | `percentual_*` | proporção em pontos percentuais (`percentual_desconto`) | `float64` |
@@ -467,6 +468,7 @@ Dentro do dataset, `ano` e `mes` coincidem com as partições de mesmo nome quan
 | Quantias monetárias e valores exatos | `decimal(p,s)` | `p` e `s` declarados no contrato |
 | Datas | `date32` | Formatos declarados (abaixo) |
 | Instantes | `timestamp[us]` | Fuso conforme abaixo |
+| Hora do dia | `time64[us]` | Tipo `time`; formato `hms`, `hm` ou `hms_ou_hm` no contrato; nome `hora_*` |
 | Flags com domínio conhecido | `bool` | Domínio `S`/`N`, `Sim`/`Não`, `0`/`1` |
 | Flag cujo domínio tem letra de legenda ou sigilo (`x`, `*`, `-`) | `string` | Não se perde o símbolo da fonte |
 | Baixa cardinalidade | `string` | O dicionário do Parquet já cobre; sem tipo `dictionary` no Arrow |
@@ -508,11 +510,15 @@ Quando uma coluna mistura formatos entre as eras do arquivo, o contrato declara 
 
 Instante é `timestamp[us]` (microssegundos).
 
-Formatos de instante: `iso`, `dmy_hms` e `sas` (`15JAN2020:13:45:30`, segundos obrigatórios, sem fuso; vale para `timestamp` e `timestamp_utc`, este lendo sem fuso como UTC). Hora até 23, minuto e segundo até 59. Com **hora opcional** (a coluna é `timestamp` porque algumas linhas trazem hora real e as demais só a data, que vale meia-noite): `dmy_opt_hms` (`15/01/2020` ou `15/01/2020 13:45:30`), `ymd_opt_hms` (`2024-01-15` ou `2024-01-15 13:45:30`) e `sas_opt` (`15JAN2020` ou `15JAN2020:13:45:30`) e `dmy_mmm2_opt` (`01/mar/12`, `01-mar-12` ou `01/mar/12 13:45:30`; mês de 3 letras em português ou inglês, ano de 2 dígitos com pivô 50, segundos obrigatórios quando há hora, sem fuso); fração de segundo até 6 dígitos. Em colunas que misturam `dd/mm/aaaa`, `dd/mmm/aa` e SAS e têm algumas linhas com hora real, declare `timestamp` com a lista `formato = ["dmy_opt_hms", "dmy_mmm2_opt", "sas_opt"]`; como `date` essas linhas virariam falha.
+Formatos de instante: `iso`, `dmy_hms` e `sas` (`15JAN2020:13:45:30`, segundos obrigatórios, sem fuso; vale para `timestamp` e `timestamp_utc`, este lendo sem fuso como UTC). Hora até 23, minuto e segundo até 59. Com **hora opcional** (a coluna é `timestamp` porque algumas linhas trazem hora real e as demais só a data, que vale meia-noite): `dmy_opt_hms` (`15/01/2020` ou `15/01/2020 13:45:30`), `ymd_opt_hms` (`2024-01-15` ou `2024-01-15 13:45:30`) e `sas_opt` (`15JAN2020` ou `15JAN2020:13:45:30`) e `dmy_mmm2_opt` (`01/mar/12`, `01-mar-12` ou `01/mar/12 13:45:30`; mês de 3 letras em português ou inglês, ano de 2 dígitos com pivô 50, segundos obrigatórios quando há hora, sem fuso); fração de segundo até 6 dígitos. Em colunas que misturam `dd/mm/aaaa`, `dd/mmm/aa` e SAS e têm algumas linhas com hora real, declare `timestamp` com a lista `formato = ["dmy_opt_hms", "dmy_mmm2_opt", "sas_opt"]`; como `date` essas linhas virariam falha. Com a data separada por hífen: `dmy_hms_hifen` (`31-12-2024 23:59:59`) e `dmy_opt_hms_hifen` (`31-12-2024` ou `31-12-2024 23:59:59`, só a data vale meia-noite).
 
 - Quando a fonte traz o fuso (offset ou `Z`), o valor é convertido para **UTC** e o contrato declara `timestamp_utc`.
 - Quando a fonte não traz fuso, o valor é gravado **sem fuso** (`timestamp`), e a descrição da coluna no contrato e na documentação do dataset diz que é o horário de Brasília (UTC-3) da fonte, sem conversão.
 - Um mesmo dataset não mistura os dois casos numa coluna.
+
+#### Hora do dia
+
+O tipo `time` guarda a hora sem data (`time64[us]`, sem fuso) e exige `formato`: `hms` (`13:45:30`, `9:05:00.5`; fração até 6 dígitos), `hm` (`13:45`) ou `hms_ou_hm`. A hora vai até 23 (`24:00:00` é falha), minuto e segundo até 59. Coluna que mistura data e hora é `timestamp`; `hora_*` é só hora.
 
 #### Decimal ou float
 
@@ -520,7 +526,7 @@ Formatos de instante: `iso`, `dmy_hms` e `sas` (`15JAN2020:13:45:30`, segundos o
 - **`float64`** para medidas físicas, taxas e percentuais (`temperatura`, `percentual_inadimplencia`), e para a coluna `valor` quando o contrato declara que o valor é uma medida, não uma quantia.
 - Trocar uma coluna de `float64` para `decimal` altera somas nos consumidores; a troca é decisão do contrato revisada junto com os consumidores.
 
-Formatos numéricos aceitos em `float64` e `decimal(p,s)` (o separador é o declarado em `separador_decimal`): decimal sem parte inteira (`,64`, `-,5`, `.5`) vale e nunca é ambíguo; notação científica usa o separador da coluna (`2,99E-2`, `1.5e3`); em `decimal(p,s)` o valor só vale se couber exatamente em `s` casas, sem arredondar (`2,99E-2` falha em `decimal(18,2)` e vale em `decimal(18,4)`). Inteiros não aceitam notação científica nem fração não nula. Sem `separador_decimal`, `1,000` e `1.234` são ambíguos e contam como falha.
+Formatos numéricos aceitos em `float64` e `decimal(p,s)` (o separador é o declarado em `separador_decimal`): decimal sem parte inteira (`,64`, `-,5`, `.5`) vale e nunca é ambíguo; notação científica usa o separador da coluna (`2,99E-2`, `1.5e3`); em `decimal(p,s)` o valor só vale se couber exatamente em `s` casas, sem arredondar (`2,99E-2` falha em `decimal(18,2)` e vale em `decimal(18,4)`). Inteiros não aceitam notação científica nem fração não nula. Sem `separador_decimal`, `1,000` e `1.234` são ambíguos e contam como falha. `separador_decimal = "ambos"` (só `float64` e `decimal(p,s)`) declara que a coluna usa `.` ou `,` como separador decimal e nunca separador de milhar: `-12,5`, `12.5`, `,5` e `1,5E-3` valem; `1,000` vale 1,0 e `1.234` vale 1,234; `1.234,56`, `1,234.56`, `1,2,3` e `1.2.3` são falha. É escolha explícita do contrato, que assume que a fonte nunca usa milhar; inteiros não aceitam `ambos`.
 
 #### Nulos, sentinelas e falha de cast
 
