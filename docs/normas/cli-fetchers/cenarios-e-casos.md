@@ -343,7 +343,7 @@ Para que `scan_dataset()` (Polars), DuckDB e PyArrow consigam ler toda a série 
 
 1. **Contrato como superconjunto canônico**: o `DataContract` do dataset declara a união das colunas relevantes em seus nomes canônicos modernos (`snake_case` ASCII).
 2. **Mapa de aliases históricos por safra**: o conversor em `lake.py` aplica um dicionário de renomeação (`RENAME_MAP`) que traduz nomes legados de colunas (ex.: `VL_REMUN_MEDIA_NOM` → `remuneracao_media_nominal`) antes da validação do contrato.
-3. **Injeção de colunas ausentes como `NULL` tipado**: colunas do contrato que não existiam em safras antigas são adicionadas com `pl.lit(None, dtype=col_spec.dtype).alias(col_spec.name)` (ou `CAST(NULL AS <TIPO>)` no DuckDB), garantindo que todos os arquivos Parquet do dataset possuam exatamente o mesmo schema físico e a mesma ordem de colunas.
+3. **Injeção de colunas ausentes como `NULL` tipado**: colunas do contrato que não existiam em safras antigas são adicionadas com `pl.lit(None, dtype=campo.dtype).alias(campo.name)` (ou `CAST(NULL AS <TIPO>)` no DuckDB), garantindo que todos os arquivos Parquet do dataset possuam exatamente o mesmo schema físico e a mesma ordem de colunas.
 
 ```python
 import polars as pl
@@ -363,13 +363,15 @@ def align_historical_era(
 
     # 2. Injeta colunas ausentes na safra histórica com NULL tipado e seleciona na ordem do contrato
     exprs: list[pl.Expr] = []
-    for col_name, col_dtype in contract.dtypes.items():
-        if col_name in schema_names:
-            exprs.append(pl.col(col_name).cast(col_dtype, strict=False))
+    for campo in contract.fields:
+        if campo.name in schema_names:
+            exprs.append(pl.col(campo.name).cast(campo.dtype, strict=False))
         else:
-            exprs.append(pl.lit(None, dtype=col_dtype).alias(col_name))
+            exprs.append(pl.lit(None, dtype=campo.dtype).alias(campo.name))
     return lf.select(exprs)
 ```
+
+`contract.fields` é a lista de `Field` (`name`, `dtype`, `nullable`, `description`) do `DataContract`; `contract.to_polars_schema()` devolve o mesmo esquema pronto. O `strict=False` do exemplo transforma em nulo todo valor que não converte; no conversor do lake, a falha de cast tem limite (`max_invalid_frac`) e contagem em `quantilica.cast_nulls`, conforme [Colunas: nomes, tipos, nulos e opções do Parquet](../lake.md#94-colunas-nomes-tipos-nulos-e-opções-do-parquet) **[vigora a partir da Onda 1]**.
 
 ### 17.4 Códigos alfanuméricos e preservação de zeros à esquerda (`pl.String`)
 

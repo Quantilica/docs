@@ -104,6 +104,7 @@ Cada arquivo Parquet persistido no lake deve conter um conjunto padronizado de c
 | `quantilica.contract.id` | Identificador do contrato de schema (`DataContract`), se houver | `"rais-vinculos"` |
 | `quantilica.contract.version` | Versão do contrato de schema aplicado | `"1"` |
 | `quantilica.cast_nulls` | Dicionário serializado em JSON com contagem de valores convertidos para nulo via `TRY_CAST` | `{"remuneracao_media": 14}` |
+| `quantilica.schema_version` | Versão da norma de colunas com que o arquivo foi gravado ([§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)); chave opcional, ausente nos arquivos gravados antes dela **[vigora a partir da Onda 1]** | `"2"` |
 
 Esses metadados viabilizam auditorias determinísticas de proveniência, validação de frescor e verificação automática de integridade sem a necessidade de ler as linhas de dados.
 
@@ -132,7 +133,8 @@ O arquivo `_dataset.json` localiza-se na raiz de cada conjunto de dados (`$QUANT
   "partition_source": "file",
   "contract_id": "rais-vinculos",
   "contract_version": 1,
-  "converter": "pdet-fetcher"
+  "converter": "pdet-fetcher",
+  "schema_version": 2
 }
 ```
 
@@ -148,6 +150,7 @@ O arquivo `_dataset.json` localiza-se na raiz de cada conjunto de dados (`$QUANT
 - `contract_id` (*string | null*): Identificador do contrato de schema associado ao dataset.
 - `contract_version` (*inteiro | null*): Versão do contrato de schema.
 - `converter` (*string | null*): Nome do componente de software responsável pela conversão.
+- `schema_version` (*inteiro | omitido*): Versão da norma de colunas dos Parquets do dataset (`SCHEMA_VERSION` em `quantilica.core.lake`). `2` é o Parquet tipado, com nomes conformados ([§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)). O campo é opcional: só aparece no arquivo quando preenchido, e descritor sem ele (dataset gravado antes da norma) continua válido e vale como Parquet sem tipagem declarada. Leitores ignoram chaves que não conhecem. O campo dos descritores é gravado **[vigora a partir da Onda 1]**, dataset a dataset, na reconstrução da fonte.
 
 O descritor é manipulado e gravado atomicamente por meio da classe `DatasetDescriptor` de `quantilica.core.lake`.
 
@@ -360,6 +363,8 @@ A função `check_dataset` realiza as seguintes auditorias sequenciais:
 
 Qualquer discrepância encontrada é retornada como item em uma lista de erros. A lista vazia indica conformidade plena com o padrão.
 
+Conferência das colunas (nome fora do padrão, tipo proibido, tipo instável entre arquivos do mesmo dataset, divergência entre o contrato de colunas e o rodapé, `cast_nulls` acima do limite): descrita em [§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet) **[vigora a partir da Onda 1]**.
+
 ---
 
 ## 9. Modelagem de Dados, Evolução de Layout e Casos Especiais
@@ -372,9 +377,9 @@ Bases históricas de microdados brasileiros (como RAIS, CAGED, ENEM, Censo Escol
 
 Para manter a leitura unificada em todo o dataset via `scan_dataset()` e DuckDB:
 
-- **Contrato unificado (`DataContract`)**: define o superconjunto canônico de colunas na nomenclatura atual (`snake_case` ASCII).
-- **Mapeamento de aliases históricos**: o conversor em `lake.py` traduz nomes legados de safras antigas para os nomes canônicos do contrato antes da escrita.
-- **Preenchimento explícito com `NULL` tipado**: colunas ausentes em determinada era histórica devem ser projetadas como `NULL` explicitamente tipado (`pl.lit(None, dtype=...)` no Polars ou `CAST(NULL AS <TIPO>)` no DuckDB), assegurando que todos os arquivos Parquet do dataset compartilhem o mesmo schema PyArrow.
+- **Contrato unificado**: define o superconjunto canônico de colunas, com nome no lake e tipo fixo, na nomenclatura da [§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet). Contratos em Python (`DataContract`) e contratos em TOML (`<dataset_id>.columns.toml`) valem igualmente.
+- **Mapeamento de aliases históricos**: os sinônimos por era (`nome_na_fonte`, no contrato TOML, ou o `EraSchemaResolver`) traduzem nomes legados de safras antigas para os nomes canônicos antes da escrita.
+- **Preenchimento explícito com `NULL` tipado**: colunas ausentes em determinada era histórica devem ser projetadas como `NULL` com o tipo do contrato (`pl.lit(None, dtype=...)` no Polars ou `CAST(NULL AS <TIPO>)` no DuckDB), assegurando que todos os arquivos Parquet do dataset compartilhem o mesmo schema PyArrow. Coluna do contrato nunca é gravada com o tipo `null`.
 
 ### 9.2 Preservação de zeros à esquerda e códigos alfanuméricos (`pl.String`)
 
@@ -384,7 +389,7 @@ Todos os identificadores cadastrais, códigos geográficos, postais e classifica
 - **Códigos territoriais e postais**: `codigo_municipio_ibge`, `codigo_uf_ibge`, `cep` (8 dígitos, preservando o zero inicial de CEPs como `01001000`).
 - **Classificadores econômicos e ocupacionais**: `cnae`, `cbo`, `ncm`, `sh4`, `cfop`, `codigo_inep_escola`, `codigo_cnes`.
 
-Na ingestão de arquivos texto (`.csv`/`.txt`), a leitura bruta deve desativar a inferência numérica precoce (`all_varchar = true` no DuckDB ou `infer_schema_length = 0` no Polars) antes de aplicar os tipos declarados no `DataContract`.
+Na ingestão de arquivos texto (`.csv`/`.txt`), a leitura bruta deve desativar a inferência numérica precoce (`all_varchar = true` no DuckDB ou `infer_schema_length = 0` no Polars) e só depois aplicar os tipos declarados no contrato de colunas. O texto é o estágio de leitura, não o formato do Parquet gravado: o Parquet sai com os tipos do contrato ([§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)), e coluna sem tipo declarado não é aceita no dataset **[vigora a partir da Onda 1]**.
 
 ### 9.3 Dados geoespaciais vetoriais (`geom_wkb` e Bounding Box)
 
@@ -398,6 +403,192 @@ Conjuntos de dados contendo geometrias vetoriais (polígonos, linhas ou pontos p
    - `bbox_maxy`
 
 Essa estrutura permite filtragem espacial rápida por *predicate pushdown* sobre as estatísticas de `row group` do Parquet em qualquer motor analítico, sem exigir extensões geoespaciais para consultas tabulares ou filtros de caixa delimitadora.
+
+### 9.4 Colunas: nomes, tipos, nulos e opções do Parquet
+
+Esta seção é a norma das **colunas de dados** gravadas no Parquet do lake (as chaves de partição seguem a [seção 2](#2-convenção-de-diretórios-e-nomenclatura)). Ela vale para todo dataset novo e para cada fonte existente quando for reconstruída: o lake de uma fonte só passa a seguir a norma na reconstrução dela ([regra de migração](#regra-de-migração-das-colunas)). Trechos que dependem de código ainda não publicado levam a marca **[vigora a partir da Onda 1]**.
+
+O Parquet do lake é **tipado**: cada coluna tem um tipo fixo, igual em todos os arquivos do dataset, declarado num **contrato de colunas**. Não existe "coluna sem tipo fica em texto".
+
+#### Nomes
+
+- **Forma**: `snake_case` ASCII minúsculo, expressão regular `^[a-z][a-z0-9_]*$`, no máximo 63 caracteres, em português. Sem acento, espaço, hífen nem maiúscula.
+- **Descritivos**: o nome diz o que a coluna é, sem abreviação que não esteja no glossário abaixo (`valor_total_pago`, não `vl_tot_pg`). O nome original da fonte fica registrado no contrato (`nome_na_fonte`), não no Parquet.
+- **Prefixos semânticos**:
+
+| Prefixo | Uso | Tipo típico |
+|---|---|---|
+| `data_*` | dia de calendário (`data_nascimento`, `data_emissao`) | `date32` |
+| `data_hora_*` | instante (`data_hora_evento`) | `timestamp[us]` |
+| `valor_*` | quantia monetária (`valor_pago`) | `decimal(p,s)` |
+| `quantidade_*` | contagem (`quantidade_vinculos`) | `int32` ou `int64` |
+| `percentual_*` | proporção em pontos percentuais (`percentual_desconto`) | `float64` |
+| `codigo_*` | código de classificação ou identificador (`codigo_cnae`) | `string` |
+| `nome_*` | nome por extenso (`nome_municipio`) | `string` |
+| `descricao_*` | texto descritivo ou rótulo de um código | `string` |
+| `sigla_*` | sigla (`sigla_uf`) | `string` |
+
+- **Flags booleanas** têm nome de predicado: `ativo`, `possui_deficiencia`, `foi_cancelado`. Nunca `flag_x` nem `ind_x`.
+- **Nomes reservados** (têm significado fixo e não são usados para outra coisa): `_origem` (arquivo de origem de cada linha), `geom_wkb` e `bbox_minx`, `bbox_miny`, `bbox_maxx`, `bbox_maxy` ([§9.3](#93-dados-geoespaciais-vetoriais-geom_wkb-e-bounding-box)).
+- **Sem duplicação com a partição**: coluna que já é chave de partição não entra no Parquet ([seção 2](#regra-fundamental-de-não-redundância)).
+
+#### Glossário conformado
+
+Conceitos que aparecem em muitas fontes têm **um só nome e um só tipo** em todo o lake. O contrato de um dataset que traz o conceito usa exatamente este nome; um nome novo para o mesmo conceito é erro.
+
+| Nome | Tipo | Regra |
+|---|---|---|
+| `ano` | `int32` | ano de calendário com quatro dígitos |
+| `mes` | `int32` | 1 a 12 |
+| `competencia` | `date32` | primeiro dia do mês de referência (`2026-03-01`) |
+| `sigla_uf` | `string` | 2 letras maiúsculas |
+| `codigo_uf` | `string` | 2 dígitos do IBGE |
+| `codigo_municipio_ibge` | `string` | 7 dígitos, com zeros à esquerda |
+| `nome_municipio` | `string` | nome como a fonte publica |
+| `cnpj` | `string` | 14 posições, só dígitos e letras, sem máscara |
+| `cnpj_basico` | `string` | 8 posições |
+| `cpf` | `string` | sem máscara; mascarado ou parcial na fonte, espelha-se como veio |
+| `cep` | `string` | 8 dígitos, com zeros à esquerda |
+| `latitude`, `longitude` | `float64` | graus decimais, WGS 84 |
+| `valor` | `decimal(p,s)` ou `float64` | tipo declarado no contrato ([decimal ou float](#decimal-ou-float)) |
+
+Dentro do dataset, `ano` e `mes` coincidem com as partições de mesmo nome quando existirem; nesse caso a coluna não é gravada no Parquet (seção 2), e o glossário vale para o nome da partição.
+
+#### Regras de tipo por categoria
+
+| Categoria | Tipo no Parquet | Observação |
+|---|---|---|
+| Códigos e identificadores (CNPJ, CPF, CEP, CNAE, NCM, CBO, CFOP, códigos IBGE, CID) | `string` | Nunca inteiro: preserva zeros à esquerda e alfanuméricos ([§9.2](#92-preservação-de-zeros-à-esquerda-e-códigos-alfanuméricos-plstring)). Vale também para código que parece decimal (`95.02`) |
+| Texto | `string` | Sempre `string`, **nunca `large_string`**, e nunca tipo `dictionary` do Arrow |
+| Contagens | `int32`; `int64` se o intervalo declarado não cabe em `int32` | O intervalo é decisão do contrato, não de cada arquivo |
+| Medidas e percentuais | `float64` | |
+| Quantias monetárias e valores exatos | `decimal(p,s)` | `p` e `s` declarados no contrato |
+| Datas | `date32` | Formatos declarados (abaixo) |
+| Instantes | `timestamp[us]` | Fuso conforme abaixo |
+| Flags com domínio conhecido | `bool` | Domínio `S`/`N`, `Sim`/`Não`, `0`/`1` |
+| Flag cujo domínio tem letra de legenda ou sigilo (`x`, `*`, `-`) | `string` | Não se perde o símbolo da fonte |
+| Baixa cardinalidade | `string` | O dicionário do Parquet já cobre; sem tipo `dictionary` no Arrow |
+
+Nenhuma coluna é gravada com o tipo `null`: uma coluna vazia num arquivo leva o tipo do contrato.
+
+#### Códigos como `string`
+
+Códigos de classificação e identificadores são `string` mesmo quando só têm dígitos. Conversão para inteiro destrói zeros à esquerda (o CEP `01001000` viraria `1001000`) e quebra diante de códigos alfanuméricos (o CNPJ alfanumérico da Receita Federal). `cnpj` e `cpf` são `string` sem máscara e sem regra de dados pessoais: o conversor espelha o que a fonte publica ([espelhamento fiel](cli-fetchers/cenarios-e-casos.md#182-espelhamento-fiel-da-fonte-pública-sem-filtragem-no-coletor)).
+
+#### Booleanos
+
+`bool` só quando o domínio inteiro da coluna é conhecido e cabe em dois valores. O contrato lista os valores verdadeiros (`verdadeiro = ["S", "Sim"]`) e os falsos (`falso = ["N", "Não"]`); o casamento ignora caixa e acento. Valor fora das duas listas e das sentinelas conta como falha de cast ([política de falha](#nulos-sentinelas-e-falha-de-cast)). Coluna com domínio maior (`S`, `N`, `x`) fica `string`.
+
+#### Datas e formatos
+
+Data é `date32`. O contrato declara o **formato** da data na fonte; o conversor não adivinha:
+
+| Formato | Exemplo na fonte | Resultado |
+|---|---|---|
+| `ymd` | `2026-03-15`, `20260315` | 2026-03-15 |
+| `dmy` | `15/03/2026` | 2026-03-15 |
+| `aaaamm` | `202603` | 2026-03-01 (primeiro dia do mês) |
+| `mmm-aaaa` | `mar-2026`, `Mar/2026` | 2026-03-01 (meses em português ou inglês abreviados) |
+| `serial_excel` | `46096` | data pelo calendário serial do Excel (origem 1899-12-30) |
+
+Data que só informa o mês (`aaaamm`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast.
+
+#### Instantes e fuso
+
+Instante é `timestamp[us]` (microssegundos).
+
+- Quando a fonte traz o fuso (offset ou `Z`), o valor é convertido para **UTC** e o contrato declara `timestamp_utc`.
+- Quando a fonte não traz fuso, o valor é gravado **sem fuso** (`timestamp`), e a descrição da coluna no contrato e na documentação do dataset diz que é o horário de Brasília (UTC-3) da fonte, sem conversão.
+- Um mesmo dataset não mistura os dois casos numa coluna.
+
+#### Decimal ou float
+
+- **`decimal(p,s)`** para quantia monetária e para todo valor que precisa de soma exata (`valor_pago`, `saldo`). `p` (dígitos totais) e `s` (casas) saem do contrato e cobrem o maior valor observado com folga; o separador decimal da fonte (vírgula, ponto, milhar) é declarado no contrato.
+- **`float64`** para medidas físicas, taxas e percentuais (`temperatura`, `percentual_inadimplencia`), e para a coluna `valor` quando o contrato declara que o valor é uma medida, não uma quantia.
+- Trocar uma coluna de `float64` para `decimal` altera somas nos consumidores; a troca é decisão do contrato revisada junto com os consumidores.
+
+#### Nulos, sentinelas e falha de cast
+
+- **Nulo** é a ausência de valor; texto vazio vira nulo em toda coluna que não é `string`. Em `string`, o vazio é nulo também quando o contrato o lista em `sentinelas`.
+- **Sentinelas são declaradas por coluna** (`sentinelas = ["-", "NI", "99999999"]`) e viram nulo. Não existe sentinela global: `-9999` pode ser um valor legítimo em outra coluna ou fonte.
+- **Falha de cast** é um valor que não é sentinela nem nulo e não converte para o tipo da coluna. A fração tolerada por coluna é `max_invalid_frac` (padrão `0.001`, isto é, 0,1% das linhas do arquivo).
+    - Acima do limite, a conversão **falha** com erro que diz a coluna, o tipo, a fração e alguns valores de exemplo. Nada é gravado.
+    - Abaixo do limite, o valor vira nulo e a contagem entra no rodapé, em `quantilica.cast_nulls` (`{"data_nascimento": 3}`). Nada se perde em silêncio.
+- Coluna com `cast_nulls` acima do limite no rodapé é achado da auditoria ([seção 8](#8-verificação-e-conformidade-check_dataset)).
+
+#### Contrato de colunas
+
+Cada dataset do lake tem um **contrato de colunas**, a fonte única da verdade de nomes e tipos. Fica no repositório do fetcher, no pacote, como `<dataset_id>.columns.toml` (formato exportável para ODCS), e estende o `DataContract` de `quantilica.analytics.schema`: contratos em Python já existentes (campos em `DataContract.fields`, esquema em `to_polars_schema()`) continuam valendo sem mudança. O conversor lê o contrato e aplica a **mesma** conversão nos dois motores de escrita (DuckDB e Polars) **[vigora a partir da Onda 1]**.
+
+```toml
+[dataset]
+id = "fi-extrato"            # dataset_id, igual ao do lake
+contract_version = 2         # sobe a cada mudança de nome, tipo ou domínio
+
+[[coluna]]
+nome = "data_competencia"                    # nome no lake
+nome_na_fonte = ["DT_COMPTC", "dt_comptc"]   # sinônimos por era
+tipo = "date"
+formato = "ymd"
+sentinelas = ["-", ""]
+max_invalid_frac = 0.001
+descricao = "Data de competência do informe."
+
+[[coluna]]
+nome = "valor_patrimonio_liquido"
+nome_na_fonte = ["VL_PATRIM_LIQ"]
+tipo = "decimal(18,2)"
+descricao = "Patrimônio líquido do fundo no dia."
+unidade = "R$"
+
+[[coluna]]
+nome = "possui_cotista_exclusivo"
+nome_na_fonte = ["FUNDO_EXCLUSIVO"]
+tipo = "bool"
+verdadeiro = ["S"]
+falso = ["N"]
+descricao = "Indica fundo exclusivo."
+```
+
+| Chave | Obrigatória | Conteúdo |
+|---|---|---|
+| `nome` | sim | nome no lake, conforme esta seção |
+| `nome_na_fonte` | sim | lista de nomes na fonte, por era; o casamento ignora caixa, acento e espaços |
+| `tipo` | sim | `string`, `int32`, `int64`, `float64`, `decimal(p,s)`, `date`, `timestamp`, `timestamp_utc` ou `bool` |
+| `formato` | para `date`, `timestamp` e `timestamp_utc` | formato de leitura ([datas](#datas-e-formatos)) |
+| `sentinelas` | não | valores que viram nulo |
+| `verdadeiro`, `falso` | para `bool` | domínios do booleano |
+| `max_invalid_frac` | não | padrão `0.001` |
+| `descricao` | sim | o que a coluna é |
+| `unidade` | não | unidade de medida ou moeda |
+| `chave_cruzamento` | não | `true` se a coluna serve para cruzar com outros datasets |
+
+Nomes de colunas do contrato são únicos e seguem a regra de nomes acima. O mesmo contrato alimenta a tabela `Variáveis` e o `schema.json` da [documentação dos dados](documentacao-dados.md).
+
+#### `schema_version` e `contract_version`
+
+- **`schema_version`** é a versão desta norma de colunas. O valor `2` é o Parquet tipado e conformado. Vai no `_dataset.json` ([seção 4](#4-descritor-_datasetjson)) e no rodapé de cada arquivo (`quantilica.schema_version`). A chave é opcional: dataset gravado antes da norma não a traz, e a leitura continua válida.
+- **`contract_version`** é a versão do contrato de colunas daquele dataset, já gravada como `quantilica.contract.version` ([seção 3](#3-metadados-obrigatórios-do-parquet)). Sobe a cada alteração de nome, tipo ou domínio de uma coluna. Arquivos do mesmo dataset com `contract_version` diferentes indicam reconstrução incompleta.
+
+#### Opções do Parquet
+
+Uma única função de opções no motor de escrita define como todo Parquet do lake é gravado, nos dois motores **[vigora a partir da Onda 1]**:
+
+- **Compressão** `zstd`, com **nível explícito** (o nível é fixado por benchmark e registrado na função; não se usa o padrão implícito do motor).
+- **Estatísticas** de coluna ligadas (base do *predicate pushdown*).
+- **Dicionário** ligado, o que torna dispensável um tipo `dictionary` para colunas de baixa cardinalidade.
+- **Row group** explícito de **122.880 linhas**, salvo benchmark em contrário.
+- **`string`** (UTF-8), não `large_string`, para todo texto.
+
+#### Regra de migração das colunas
+
+Renomear ou retipar colunas muda o schema físico dos arquivos. Por isso:
+
+- A mudança exige a **reconstrução da fonte** a partir do bruto ([seção 10](#10-trocar-o-layout-do-conversor-ou-renomear-datasets)), nunca `--force` por cima do lake existente. Reconverter por cima mistura, por `union_by_name`, colunas de nome antigo e novo no mesmo dataset, cada uma com nulos onde a outra tem valor.
+- Cada fonte é reconstruída **junto com** a adaptação dos consumidores (publicações, marts, documentação, catálogo). Não há dois layouts em paralelo no mesmo lake.
+- A documentação do dataset registra, na seção "No lake", os nomes antigos e novos e a data da reconstrução.
+
+---
 
 ---
 
