@@ -491,14 +491,17 @@ Data é `date32`. O contrato declara o **formato** da data na fonte; o conversor
 | `mmaaaa` | `03/2026`, `03-2026`, `03.2026` | 2026-03-01 (primeiro dia do mês; mês de 2 dígitos e ano de 4) |
 | `ymd_zero` | `2026-03-15`, `2026-03-15T00:00:00`, `2026-03-15 00:00:00.000` | 2026-03-15 (hora, minuto e segundo todos zero; outra hora é falha, nunca truncada) |
 | `dmy_zero` | `15/03/2026`, `15/03/2026 00:00:00` | 2026-03-15 (idem) |
+| `sas_zero` | `15JAN2020`, `15JAN2020:00:00:00`, `15MAI2020`, `15MAY2020` | 2020-01-15 (mês de 3 letras em português ou inglês, qualquer caixa; hora, minuto e segundo todos zero; outra hora é falha, nunca truncada) |
 | `mmm-aaaa` | `mar-2026`, `Mar/2026` | 2026-03-01 (meses em português ou inglês abreviados) |
 | `serial_excel` | `46096` | data pelo calendário serial do Excel (origem 1899-12-30) |
 
-Data que só informa o mês (`aaaamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast. `ymd_zero` e `dmy_zero` servem para fontes que gravam a data como instante com hora zerada; uma hora diferente de zero é falha de cast.
+Data que só informa o mês (`aaaamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast. `ymd_zero` e `dmy_zero` servem para fontes que gravam a data como instante com hora zerada; uma hora diferente de zero é falha de cast. `sas_zero` serve para datas gravadas pelo SAS como `DATE9` ou como `DATETIME` com hora zerada; havendo hora real, a coluna é `timestamp` com formato `sas` ou `dmy_hms`.
 
 #### Instantes e fuso
 
 Instante é `timestamp[us]` (microssegundos).
+
+Formatos de instante: `iso`, `dmy_hms` e `sas` (`15JAN2020:13:45:30`, segundos obrigatórios, sem fuso; vale para `timestamp` e `timestamp_utc`, este lendo sem fuso como UTC). Hora até 23, minuto e segundo até 59.
 
 - Quando a fonte traz o fuso (offset ou `Z`), o valor é convertido para **UTC** e o contrato declara `timestamp_utc`.
 - Quando a fonte não traz fuso, o valor é gravado **sem fuso** (`timestamp`), e a descrição da coluna no contrato e na documentação do dataset diz que é o horário de Brasília (UTC-3) da fonte, sem conversão.
