@@ -402,6 +402,8 @@ Conjuntos de dados contendo geometrias vetoriais (polígonos, linhas ou pontos p
    - `bbox_maxx`
    - `bbox_maxy`
 
+Um dataset com geometria usa o contrato de colunas só para as colunas de atributo: `geom_wkb`, `geom_status`, `geom_wkb_original` e `bbox_*` passam direto (ver [§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet), nomes reservados).
+
 Essa estrutura permite filtragem espacial rápida por *predicate pushdown* sobre as estatísticas de `row group` do Parquet em qualquer motor analítico, sem exigir extensões geoespaciais para consultas tabulares ou filtros de caixa delimitadora.
 
 ### 9.4 Colunas: nomes, tipos, nulos e opções do Parquet
@@ -429,7 +431,7 @@ O Parquet do lake é **tipado**: cada coluna tem um tipo fixo, igual em todos os
 | `sigla_*` | sigla (`sigla_uf`) | `string` |
 
 - **Flags booleanas** têm nome de predicado: `ativo`, `possui_deficiencia`, `foi_cancelado`. Nunca `flag_x` nem `ind_x`.
-- **Nomes reservados** (têm significado fixo e não são usados para outra coisa): `_origem` (arquivo de origem de cada linha), `geom_wkb` e `bbox_minx`, `bbox_miny`, `bbox_maxx`, `bbox_maxy` ([§9.3](#93-dados-geoespaciais-vetoriais-geom_wkb-e-bounding-box)).
+- **Nomes reservados** (têm significado fixo e não são usados para outra coisa): `_origem` (arquivo de origem de cada linha), `geom_wkb`, `geom_status`, `geom_wkb_original` e `bbox_minx`, `bbox_miny`, `bbox_maxx`, `bbox_maxy` ([§9.3](#93-dados-geoespaciais-vetoriais-geom_wkb-e-bounding-box)). Colunas reservadas **não se declaram no contrato** (é erro de definição). Quando a fonte as traz, o conversor as grava intactas, com o tipo e o valor originais, depois das colunas do contrato e na ordem da fonte; elas não são extras (`colunas_extras = "erro"` não as recusa) e nunca viram texto (`manter_normalizada` não as converte). `geom_wkb` fica binário e `bbox_*` `float64` quando a fonte é um frame Polars; vindo de CSV o conversor lê texto e grava texto.
 - **Sem duplicação com a partição**: coluna que já é chave de partição não entra no Parquet ([seção 2](#regra-fundamental-de-não-redundância)).
 
 #### Glossário conformado
