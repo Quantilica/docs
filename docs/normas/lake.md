@@ -487,11 +487,12 @@ Data é `date32`. O contrato declara o **formato** da data na fonte; o conversor
 |---|---|---|
 | `ymd` | `2026-03-15`, `20260315` | 2026-03-15 |
 | `dmy` | `15/03/2026` | 2026-03-15 |
-| `aaaamm` | `202603` | 2026-03-01 (primeiro dia do mês) |
+| `aaaamm` | `202603`, `2026-03`, `2026/03`, `2026.03` | 2026-03-01 (primeiro dia do mês) |
+| `mmaaaa` | `03/2026`, `03-2026`, `03.2026` | 2026-03-01 (primeiro dia do mês; mês de 2 dígitos e ano de 4) |
 | `mmm-aaaa` | `mar-2026`, `Mar/2026` | 2026-03-01 (meses em português ou inglês abreviados) |
 | `serial_excel` | `46096` | data pelo calendário serial do Excel (origem 1899-12-30) |
 
-Data que só informa o mês (`aaaamm`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast.
+Data que só informa o mês (`aaaamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast.
 
 #### Instantes e fuso
 
