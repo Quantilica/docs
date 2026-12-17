@@ -489,10 +489,12 @@ Data é `date32`. O contrato declara o **formato** da data na fonte; o conversor
 | `dmy` | `15/03/2026` | 2026-03-15 |
 | `aaaamm` | `202603`, `2026-03`, `2026/03`, `2026.03` | 2026-03-01 (primeiro dia do mês) |
 | `mmaaaa` | `03/2026`, `03-2026`, `03.2026` | 2026-03-01 (primeiro dia do mês; mês de 2 dígitos e ano de 4) |
+| `ymd_zero` | `2026-03-15`, `2026-03-15T00:00:00`, `2026-03-15 00:00:00.000` | 2026-03-15 (hora, minuto e segundo todos zero; outra hora é falha, nunca truncada) |
+| `dmy_zero` | `15/03/2026`, `15/03/2026 00:00:00` | 2026-03-15 (idem) |
 | `mmm-aaaa` | `mar-2026`, `Mar/2026` | 2026-03-01 (meses em português ou inglês abreviados) |
 | `serial_excel` | `46096` | data pelo calendário serial do Excel (origem 1899-12-30) |
 
-Data que só informa o mês (`aaaamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast.
+Data que só informa o mês (`aaaamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast. `ymd_zero` e `dmy_zero` servem para fontes que gravam a data como instante com hora zerada; uma hora diferente de zero é falha de cast.
 
 #### Instantes e fuso
 
@@ -507,6 +509,8 @@ Instante é `timestamp[us]` (microssegundos).
 - **`decimal(p,s)`** para quantia monetária e para todo valor que precisa de soma exata (`valor_pago`, `saldo`). `p` (dígitos totais) e `s` (casas) saem do contrato e cobrem o maior valor observado com folga; o separador decimal da fonte (vírgula, ponto, milhar) é declarado no contrato.
 - **`float64`** para medidas físicas, taxas e percentuais (`temperatura`, `percentual_inadimplencia`), e para a coluna `valor` quando o contrato declara que o valor é uma medida, não uma quantia.
 - Trocar uma coluna de `float64` para `decimal` altera somas nos consumidores; a troca é decisão do contrato revisada junto com os consumidores.
+
+Formatos numéricos aceitos em `float64` e `decimal(p,s)` (o separador é o declarado em `separador_decimal`): decimal sem parte inteira (`,64`, `-,5`, `.5`) vale e nunca é ambíguo; notação científica usa o separador da coluna (`2,99E-2`, `1.5e3`); em `decimal(p,s)` o valor só vale se couber exatamente em `s` casas, sem arredondar (`2,99E-2` falha em `decimal(18,2)` e vale em `decimal(18,4)`). Inteiros não aceitam notação científica nem fração não nula. Sem `separador_decimal`, `1,000` e `1.234` são ambíguos e contam como falha.
 
 #### Nulos, sentinelas e falha de cast
 
