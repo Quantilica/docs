@@ -513,18 +513,28 @@ Coluna `string` pode declarar uma **limpeza** que o conversor aplica nos dois mo
 | `limpeza` | Efeito | Exemplo |
 |---|---|---|
 | `aparar` | tira espaço, tabulação e quebra de linha das duas pontas, **antes** de procurar vazio e sentinelas (`" - "` casa a sentinela `-`; texto só de espaços vira nulo) | `NORDESTE       ` → `NORDESTE` |
-| `digitos` | tira tudo que não é dígito `0-9`; sem nenhum dígito é falha de cast | `33.000.167/0001-01` → `33000167000101` |
+| `digitos` | tira tudo que não é dígito `0-9`; **qualquer letra no valor é falha de cast** (nunca é descartada em silêncio) e sem nenhum dígito também | `33.000.167/0001-01` → `33000167000101`; `12.ABC.345/01DE-35` → falha |
+| `alfanumerico` | tira a máscara (tudo que não é `0-9A-Za-z`) e converte as letras para maiúsculas; letra fora de `A-Z` (`É`) é falha de cast; sem nenhum caractere é falha | `12.abc.345/01de-35` → `12ABC34501DE35` |
 
-Com `limpeza = "digitos"`, `tamanho = N` (1 a 64) completa com zeros à esquerda até `N` posições e trata o que passa de `N` dígitos como falha de cast. Serve a CNPJ (`tamanho = 14`), CPF (`11`) e CEP (`8`) que a fonte grava com máscara. A falha de comprimento (ou de "sem dígito") segue a [política de falha](#nulos-sentinelas-e-falha-de-cast): vira nulo, conta em `quantilica.cast_nulls` e derruba a conversão acima de `max_invalid_frac`. Cuidado: `digitos` descarta o que não é número (um CPF parcial `***.456.789-**` viraria `456789`); sem `tamanho` nada barra isso, por isso o `tamanho` é a forma recomendada para identificadores. Coluna que já chega tipada em número é lida como texto; um `float` continua sendo falha (`1.0` não é código).
+`digitos` serve a CPF e CEP; `alfanumerico`, ao CNPJ, que a Receita Federal já emite com letras (`[0-9A-Z]{12}[0-9]{2}`). Um `float` que chega tipado continua sendo falha (`1.0` não é código).
+
+Com `limpeza = "digitos"` ou `"alfanumerico"`, três chaves opcionais controlam o comprimento:
+
+- `tamanho = N` (1 a 64): um valor **só de dígitos** é completado com zeros à esquerda até `N` posições; um valor com letra precisa ter exatamente `N` caracteres; mais que `N` é falha de cast. Serve a CNPJ (`14`), CPF (`11`) e CEP (`8`) que a fonte grava com máscara.
+- `minimo = M` (1 a `tamanho`; só com `tamanho`): um valor com **menos de `M` caracteres é falha de cast em vez de ser completado**. Sem ele, `28020` (5 dígitos) viraria o CEP `00028020`, que não é um CEP da fonte. Use `minimo = tamanho - 1` no CEP (só repõe o zero inicial perdido: 7 dígitos) e `minimo = 11` no CNPJ (11 a 13 dígitos é zero à esquerda perdido; menos que isso é suspeito).
+- Uma falha de comprimento ou de conteúdo segue a [política de falha](#nulos-sentinelas-e-falha-de-cast): vira nulo, conta em `quantilica.cast_nulls` e derruba a conversão acima de `max_invalid_frac` (aumente-o na coluna, e só nela, quando a fonte tem erros de digitação conhecidos e documentados).
+
+Cuidado: `digitos` e `alfanumerico` descartam a máscara (um CPF parcial `***.456.789-**` viraria `456789`); sem `tamanho` nada barra isso, por isso o `tamanho` é a forma recomendada para identificadores. `limpeza`, `tamanho` e `minimo` entram no `contract.sha256`.
 
 ```toml
 [[coluna]]
 nome = "cnpj"
 nome_na_fonte = ["CNPJ_FUNDO"]
 tipo = "string"
-limpeza = "digitos"
+limpeza = "alfanumerico"
 tamanho = 14
-descricao = "CNPJ do fundo, só dígitos."
+minimo = 11
+descricao = "CNPJ do fundo, sem máscara."
 ```
 
 #### Instantes e fuso
