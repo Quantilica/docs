@@ -371,7 +371,7 @@ def align_historical_era(
     return lf.select(exprs)
 ```
 
-`contract.fields` é a lista de `Field` (`name`, `dtype`, `nullable`, `description`) do `DataContract`; `contract.to_polars_schema()` devolve o mesmo esquema pronto. O `strict=False` do exemplo transforma em nulo todo valor que não converte; no conversor do lake, a falha de cast tem limite (`max_invalid_frac`) e contagem em `quantilica.cast_nulls`, conforme [Colunas: nomes, tipos, nulos e opções do Parquet](../lake.md#94-colunas-nomes-tipos-nulos-e-opções-do-parquet) **[vigora a partir da Onda 1]**.
+`contract.fields` é a lista de `Field` (`name`, `dtype`, `nullable`, `description`) do `DataContract`; `contract.to_polars_schema()` devolve o mesmo esquema pronto. O `strict=False` do exemplo transforma em nulo todo valor que não converte; no conversor do lake, a falha de cast tem limite (`max_invalid_frac`) e contagem em `quantilica.cast_nulls`, conforme [Colunas: nomes, tipos, nulos e opções do Parquet](../lake.md#94-colunas-nomes-tipos-nulos-e-opções-do-parquet).
 
 ### 17.4 Códigos alfanuméricos e preservação de zeros à esquerda (`pl.String`)
 

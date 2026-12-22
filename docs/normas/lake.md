@@ -104,7 +104,7 @@ Cada arquivo Parquet persistido no lake deve conter um conjunto padronizado de c
 | `quantilica.contract.id` | Identificador do contrato de schema (`DataContract`), se houver | `"rais-vinculos"` |
 | `quantilica.contract.version` | Versão do contrato de schema aplicado | `"1"` |
 | `quantilica.cast_nulls` | Dicionário serializado em JSON com contagem de valores convertidos para nulo via `TRY_CAST` | `{"remuneracao_media": 14}` |
-| `quantilica.schema_version` | Versão da norma de colunas com que o arquivo foi gravado ([§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)); chave opcional, ausente nos arquivos gravados antes dela **[vigora a partir da Onda 1]** | `"2"` |
+| `quantilica.schema_version` | Versão da norma de colunas com que o arquivo foi gravado ([§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)); chave opcional, ausente nos arquivos gravados antes dela | `"2"` |
 
 Esses metadados viabilizam auditorias determinísticas de proveniência, validação de frescor e verificação automática de integridade sem a necessidade de ler as linhas de dados.
 
@@ -150,7 +150,7 @@ O arquivo `_dataset.json` localiza-se na raiz de cada conjunto de dados (`$QUANT
 - `contract_id` (*string | null*): Identificador do contrato de schema associado ao dataset.
 - `contract_version` (*inteiro | null*): Versão do contrato de schema.
 - `converter` (*string | null*): Nome do componente de software responsável pela conversão.
-- `schema_version` (*inteiro | omitido*): Versão da norma de colunas dos Parquets do dataset (`SCHEMA_VERSION` em `quantilica.core.lake`). `2` é o Parquet tipado, com nomes conformados ([§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)). O campo é opcional: só aparece no arquivo quando preenchido, e descritor sem ele (dataset gravado antes da norma) continua válido e vale como Parquet sem tipagem declarada. Leitores ignoram chaves que não conhecem. O campo dos descritores é gravado **[vigora a partir da Onda 1]**, dataset a dataset, na reconstrução da fonte.
+- `schema_version` (*inteiro | omitido*): Versão da norma de colunas dos Parquets do dataset (`SCHEMA_VERSION` em `quantilica.core.lake`). `2` é o Parquet tipado, com nomes conformados ([§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)). O campo é opcional: só aparece no arquivo quando preenchido, e descritor sem ele (dataset gravado antes da norma) continua válido e vale como Parquet sem tipagem declarada. Leitores ignoram chaves que não conhecem. O campo dos descritores é gravado dataset a dataset, na reconstrução da fonte.
 
 O descritor é manipulado e gravado atomicamente por meio da classe `DatasetDescriptor` de `quantilica.core.lake`.
 
@@ -363,7 +363,7 @@ A função `check_dataset` realiza as seguintes auditorias sequenciais:
 
 Qualquer discrepância encontrada é retornada como item em uma lista de erros. A lista vazia indica conformidade plena com o padrão.
 
-Conferência das colunas (nome fora do padrão, tipo proibido, tipo instável entre arquivos do mesmo dataset, divergência entre o contrato de colunas e o rodapé, `cast_nulls` acima do limite): descrita em [§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet) **[vigora a partir da Onda 1]**.
+Conferência das colunas (nome fora do padrão, tipo proibido, tipo instável entre arquivos do mesmo dataset, divergência entre o contrato de colunas e o rodapé, `cast_nulls` acima do limite): descrita em [§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet).
 
 ---
 
@@ -389,7 +389,7 @@ Todos os identificadores cadastrais, códigos geográficos, postais e classifica
 - **Códigos territoriais e postais**: `codigo_municipio_ibge`, `codigo_uf_ibge`, `cep` (8 dígitos, preservando o zero inicial de CEPs como `01001000`).
 - **Classificadores econômicos e ocupacionais**: `cnae`, `cbo`, `ncm`, `sh4`, `cfop`, `codigo_inep_escola`, `codigo_cnes`.
 
-Na ingestão de arquivos texto (`.csv`/`.txt`), a leitura bruta deve desativar a inferência numérica precoce (`all_varchar = true` no DuckDB ou `infer_schema_length = 0` no Polars) e só depois aplicar os tipos declarados no contrato de colunas. O texto é o estágio de leitura, não o formato do Parquet gravado: o Parquet sai com os tipos do contrato ([§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)), e coluna sem tipo declarado não é aceita no dataset **[vigora a partir da Onda 1]**.
+Na ingestão de arquivos texto (`.csv`/`.txt`), a leitura bruta deve desativar a inferência numérica precoce (`all_varchar = true` no DuckDB ou `infer_schema_length = 0` no Polars) e só depois aplicar os tipos declarados no contrato de colunas. O texto é o estágio de leitura, não o formato do Parquet gravado: o Parquet sai com os tipos do contrato ([§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet)), e coluna sem tipo declarado não é aceita no dataset.
 
 ### 9.3 Dados geoespaciais vetoriais (`geom_wkb` e Bounding Box)
 
@@ -408,7 +408,7 @@ Essa estrutura permite filtragem espacial rápida por *predicate pushdown* sobre
 
 ### 9.4 Colunas: nomes, tipos, nulos e opções do Parquet
 
-Esta seção é a norma das **colunas de dados** gravadas no Parquet do lake (as chaves de partição seguem a [seção 2](#2-convenção-de-diretórios-e-nomenclatura)). Ela vale para todo dataset novo e para cada fonte existente quando for reconstruída: o lake de uma fonte só passa a seguir a norma na reconstrução dela ([regra de migração](#regra-de-migração-das-colunas)). Trechos que dependem de código ainda não publicado levam a marca **[vigora a partir da Onda 1]**.
+Esta seção é a norma das **colunas de dados** gravadas no Parquet do lake (as chaves de partição seguem a [seção 2](#2-convenção-de-diretórios-e-nomenclatura)). Ela vale para todo dataset novo e para cada fonte existente quando for reconstruída: o lake de uma fonte só passa a seguir a norma na reconstrução dela ([regra de migração](#regra-de-migração-das-colunas)).
 
 O Parquet do lake é **tipado**: cada coluna tem um tipo fixo, igual em todos os arquivos do dataset, declarado num **contrato de colunas**. Não existe "coluna sem tipo fica em texto".
 
@@ -570,7 +570,7 @@ Formatos numéricos aceitos em `float64` e `decimal(p,s)` (o separador é o decl
 
 #### Contrato de colunas
 
-Cada dataset do lake tem um **contrato de colunas**, a fonte única da verdade de nomes e tipos. Fica no repositório do fetcher, no pacote, como `<dataset_id>.columns.toml` (formato exportável para ODCS), e estende o `DataContract` de `quantilica.analytics.schema`: contratos em Python já existentes (campos em `DataContract.fields`, esquema em `to_polars_schema()`) continuam valendo sem mudança. O conversor lê o contrato e aplica a **mesma** conversão nos dois motores de escrita (DuckDB e Polars) **[vigora a partir da Onda 1]**.
+Cada dataset do lake tem um **contrato de colunas**, a fonte única da verdade de nomes e tipos. Fica no repositório do fetcher, no pacote, como `<dataset_id>.columns.toml` (formato exportável para ODCS), e estende o `DataContract` de `quantilica.analytics.schema`: contratos em Python já existentes (campos em `DataContract.fields`, esquema em `to_polars_schema()`) continuam valendo sem mudança. O conversor lê o contrato e aplica a **mesma** conversão nos dois motores de escrita (DuckDB e Polars).
 
 ```toml
 [dataset]
@@ -630,7 +630,7 @@ Nomes de colunas do contrato são únicos e seguem a regra de nomes acima. O mes
 
 #### Opções do Parquet
 
-Uma única função de opções no motor de escrita define como todo Parquet do lake é gravado, nos dois motores **[vigora a partir da Onda 1]**:
+Uma única função de opções no motor de escrita define como todo Parquet do lake é gravado, nos dois motores:
 
 - **Compressão** `zstd`, com **nível explícito** (o nível é fixado por benchmark e registrado na função; não se usa o padrão implícito do motor).
 - **Estatísticas** de coluna ligadas (base do *predicate pushdown*).
