@@ -63,9 +63,9 @@ As malhas de setor censitário, a base cartográfica (arquivos geoespaciais do I
 
 Só `malhas` é particionado, por `uf`; os demais datasets não têm partição. Convenções que valem para todos:
 
-- **Códigos são texto.** A API envia os códigos como número; o lake os grava como texto (`municipio_id` `1100015`), para preservar o formato.
-- **Nomes de coluna em `snake_case`.** `UF-sigla` na fonte vira `uf_sigla` no lake; nenhuma chave da fonte é descartada.
-- **Colunas acrescentadas**, e só estas: `municipio_id_6` em `municipios` e, em `malhas`, a geometria em texto, o WKB e o envelope.
+- **Parquet tipado por contrato.** Cada dataset segue um contrato de colunas (`contratos/<dataset_id>.columns.toml`), com nomes descritivos em `snake_case`, códigos preservados como texto e tipos nativos (inteiros, decimais, datas e coordenadas `float64`) nos datasets que os possuem.
+- **Códigos são texto.** A API envia os códigos como número; o lake os grava como texto (por exemplo `codigo_municipio_ibge` `1100015`), para preservar o formato.
+- **Colunas acrescentadas**, e só estas: `codigo_municipio_ibge_6` em `municipios` e, em `malhas`, a geometria em texto, o WKB e o envelope.
 
 ## Política de frescor
 

@@ -59,7 +59,7 @@ Os arquivos da série histórica usam os `id` numéricos publicados na página (
 
 O dataset `remuneracao` é particionado por `ano` e `mes`. O período vem do nome do arquivo; só o arquivo corrente (sem mês de referência no conteúdo) usa o mês do carimbo `@AAAAMMDD`. Sem nenhum dos dois, o arquivo não é convertido e o erro é contado (não há mais default `2024-01`).
 
-Cada membro (ZIP, RAR ou CSV solto) é uma origem própria (`composite_file_key`, chave `arquivo__membro`), com leitura em streaming e decodificação estrita (`latin-1` no RAR; `utf-8-sig` e depois `cp1252` no resto). As colunas monetárias das eras antigas (`TOTMES_FINAL`, `TOTBRUTO`, `TOTLIQ` e outras) também são numéricas.
+Cada membro (ZIP, RAR ou CSV solto) é uma origem própria (`composite_file_key`, chave `arquivo__membro`), com leitura em streaming e decodificação estrita (`latin-1` no RAR; `utf-8-sig` e depois `cp1252` no resto). O dataset `remuneracao` é tipado pelo contrato de colunas (`contratos/remuneracao.columns.toml`), com nomes descritivos em `snake_case`, valores monetários em `decimal(18,2)` e datas em `date` (incluindo as colunas monetárias das eras antigas, como `TOTMES_FINAL`, `TOTBRUTO` e `TOTLIQ`).
 
 ## Política de frescor
 

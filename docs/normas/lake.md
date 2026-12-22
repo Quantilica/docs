@@ -621,6 +621,8 @@ descricao = "Indica fundo exclusivo."
 
 Nomes de colunas do contrato são únicos e seguem a regra de nomes acima. O mesmo contrato alimenta a tabela `Variáveis` e o `schema.json` da [documentação dos dados](documentacao-dados.md).
 
+**Colunas ausentes na era do arquivo.** Uma coluna declarada no contrato que não existe no cabeçalho de um arquivo bruto (por exemplo, um campo introduzido apenas em anos posteriores) **não** é gravada como coluna inteira de nulos naquele Parquet: ela é omitida do arquivo e registrada no rodapé em `quantilica.missing_columns`. Assim os rodapés permanecem enxutos em contratos largos, a evolução de esquema por período no perfil diferencia coluna inexistente de coluna toda nula, e leitores que unem arquivos por nome (`union_by_name` no DuckDB, `scan_dataset` no Polars) recompõem a união com o tipo do contrato.
+
 #### `schema_version` e `contract_version`
 
 - **`schema_version`** é a versão desta norma de colunas. O valor `2` é o Parquet tipado e conformado. Vai no `_dataset.json` ([seção 4](#4-descritor-_datasetjson)) e no rodapé de cada arquivo (`quantilica.schema_version`). A chave é opcional: dataset gravado antes da norma não a traz, e a leitura continua válida.

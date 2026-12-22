@@ -64,6 +64,8 @@ Três datasets, todos particionados por `modalidade`:
 
 `rateio` e `ganhadores_municipio` gravam cada arquivo de origem como membro do arquivo agrupado `<modalidade>.parquet`: snapshots de `sync` (`detalhe/<modalidade>@AAAAMMDD.json`) substituem o concurso anterior, enquanto arquivos individuais por concurso (via `quantilica loterias backfill`, `<modalidade>_<concurso>@AAAAMMDD.json`) se acumulam sem perder os demais. JSON ilegível ou sem número de concurso vira erro contado.
 
+Os três datasets são tipados por contrato de colunas (`contratos/<dataset_id>.columns.toml`), com nomes descritivos em `snake_case`, valores monetários em `decimal(18,2)`, contagens em inteiro e datas em `date`.
+
 ## Política de frescor
 
 **F3 (`REMOTE_ONLY`)**: a API de resultados não expõe validadores, então o pacote valida o conteúdo em stream e deduplica por `sha256` local. O `check` indica "download" sempre, o que é verdade nessas fontes.
