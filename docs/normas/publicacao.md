@@ -53,7 +53,7 @@ O chamador decide o que roda pelo evento:
 
 | Evento | Matriz de Python | zizmor |
 |---|---|---|
-| `push` em `main` e `pull_request` | só a menor e a maior versão suportada (`python-versions-quick`) | só se `.github/workflows/**` mudou |
+| `push` em `main` e `pull_request` | só a menor e a maior versão suportada, 3.12 e 3.14 (`python-versions-quick`) | só se `.github/workflows/**` mudou |
 | `push` de tag `v*`, agendamento semanal e `workflow_dispatch` | a lista completa (`python-versions`) | sempre |
 
 Regras do chamador:
@@ -68,7 +68,7 @@ O que é próprio do repositório fica em `with:`:
 | Entrada | Para quê | Padrão |
 |---|---|---|
 | `python-versions` | matriz completa (tag, agendamento, dispatch), array JSON; o padrão inclui o 3.14 | `["3.12","3.13","3.14"]` |
-| `python-versions-quick` | matriz do push/PR (a menor e a maior versão estáveis); vazia usa a completa. Quem muda `python-versions` para um conjunto sem essas duas versões passa também esta | `["3.12","3.13"]` |
+| `python-versions-quick` | matriz do push/PR: a menor e a maior versão suportada; o 3.13 fica só na completa. Não declare a linha no chamador. Quem muda `python-versions` para um conjunto sem essas duas versões passa também esta; vazia usa a completa | `["3.12","3.14"]` |
 | `extras` | extras do `uv sync` (ex.: `analysis`, que os fetchers exigem para importar `polars`) | nenhum |
 | `groups` | grupos de dependência | `dev` |
 | `apt-packages` e `apt-packages-fallback` | pacote de sistema que os testes exigem (7-Zip, libarchive) | nenhum |
@@ -76,7 +76,7 @@ O que é próprio do repositório fica em `with:`:
 | `ruff-paths` | caminhos do ruff | `src/ tests/` |
 | `coverage` e `pytest-args` | `--cov` (limiar em `[tool.coverage.report] fail_under` do `pyproject`) e argumentos extras | `true` e vazio |
 | `pyright` e `pyright-with` | `off`, `informative` (não reprova) ou `blocking`; instalar o pyright na hora | `informative` e `false` |
-| `piso` | testa o piso das dependências diretas (`uv sync --resolution lowest-direct --no-sources`, em cada versão do Python da matriz do evento: a completa na tag, no agendamento e no dispatch, a reduzida no push e no PR): `off`, `informative` (não reprova) ou `blocking`. Ver [Pisos das dependências](pyproject.md#5-pisos-das-dependências) | `off` |
+| `piso` | testa o piso das dependências diretas (`uv sync --resolution lowest-direct --no-sources`, em cada versão do Python da matriz do evento: a completa na tag, no agendamento e no dispatch, a reduzida no push e no PR): `blocking` (reprova), `informative` (não reprova; exceção temporária, anotada com o motivo) ou `off`. Ver [Pisos das dependências](pyproject.md#5-pisos-das-dependências) | `blocking` |
 | `windows-python` | roda também no Windows com esta versão | vazio |
 | `timeout-minutes` | limite de cada job de teste | `10` |
 
@@ -107,7 +107,6 @@ jobs:
     uses: Quantilica/.github/.github/workflows/python-tests.yml@<SHA de 40 caracteres>
     with:
       python-versions: '["3.12","3.13","3.14"]'
-      python-versions-quick: '["3.12","3.14"]'
       extras: "analysis"
 ```
 

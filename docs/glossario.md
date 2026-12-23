@@ -189,7 +189,7 @@ Os dois caminhos de release: o **Fluxo A** publica no PyPI (Trusted Publishing) 
 
 ### Piso de dependência {#piso}
 
-A versão mínima que o `pyproject.toml` declara para uma dependência (`polars>=1.20`). É uma promessa: o pacote tem de funcionar com ela, e a CI pode rodar a suíte com as dependências diretas nas versões mínimas (entrada `piso` do workflow, desligada por padrão). Veja [Pisos das dependências](normas/pyproject.md#5-pisos-das-dependências).
+A versão mínima que o `pyproject.toml` declara para uma dependência (`polars>=1.20`). É uma promessa: o pacote tem de funcionar com ela, e a CI pode rodar a suíte com as dependências diretas nas versões mínimas (entrada `piso` do workflow, bloqueante por padrão). Veja [Pisos das dependências](normas/pyproject.md#5-pisos-das-dependências).
 
 ### Redistribuição {#redistribuicao}
 

@@ -52,7 +52,7 @@ O desenvolvimento da Quantilica está estruturado em ciclos incrementais que def
     *   ✅ Página pública de status em [quantilica.com/status](https://quantilica.com/status), com as execuções recentes e o frescor da coleta, e o [Status das fontes](status.md) deste site.
     *   ⬜ Verificações agendadas dos endpoints governamentais e alertas automáticos via GitHub Issues quando um fetcher falhar por mudança externa. Hoje só cinco fontes declaram a sonda do `quantilica health`.
 2.  **Padronização Rigorosa de CI/CD** *(entregue para o padrão; a cobertura segue como meta)*:
-    *   ✅ Matriz de testes em Python 3.12, 3.13 e 3.14 (workflow `test.yml` canônico, que chama o `python-tests.yml` compartilhado): a matriz completa roda na tag, no agendamento e no `workflow_dispatch`, e a reduzida (3.12 e 3.13) no push e no PR.
+    *   ✅ Matriz de testes em Python 3.12, 3.13 e 3.14 (workflow `test.yml` canônico, que chama o `python-tests.yml` compartilhado): a matriz completa roda na tag, no agendamento e no `workflow_dispatch`, e a reduzida (3.12 e 3.14) no push e no PR.
     *   ✅ Piso das dependências: o job `piso` roda a suíte com as dependências diretas nas menores versões que o `pyproject.toml` permite (`--resolution lowest-direct`), em cada versão do Python da matriz.
     *   ✅ Bloqueio de PRs que não atendam às regras do `ruff` (`ruff check` + `ruff format --check` no CI) e verificação de tipos com `pyright` (informativo ou bloqueante, por repositório).
     *   ✅ Auditoria dos workflows com `zizmor`.

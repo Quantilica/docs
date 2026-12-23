@@ -412,7 +412,7 @@ O piso de uma dependência é a **menor versão com a qual a suíte passa**, nã
 uv run --isolated --no-sources --resolution lowest-direct --group dev --extra analysis pytest -q
 ```
 
-O piso do template é um ponto de partida. O template gera `quantilica-analytics>=0.9.0`, a primeira versão com o `DatasetSpec` que o `lake.py` gerado usa. Se o seu código passar a usar algo mais novo do analytics (ou de outra dependência), suba o piso **no mesmo commit**. Repita o comando até a suíte passar, suba o piso da dependência responsável e acrescente o motivo ao `CHANGELOG.md` quando a dependência for interna. Quando o piso estiver correto, troque `informative` por `blocking` no `test.yml` ([Habilitar o job piso](../normas/pyproject.md#habilitar-o-job-piso-no-testyml)).
+O piso do template é um ponto de partida. O template gera `quantilica-analytics>=0.9.0`, a primeira versão com o `DatasetSpec` que o `lake.py` gerado usa. Se o seu código passar a usar algo mais novo do analytics (ou de outra dependência), suba o piso **no mesmo commit**. Repita o comando até a suíte passar, suba o piso da dependência responsável e acrescente o motivo ao `CHANGELOG.md` quando a dependência for interna. Quando o piso estiver correto, troque `informative` por `blocking` no `test.yml` ([Ajustar o job piso](../normas/pyproject.md#ajustar-o-job-piso-no-testyml)).
 
 Antes de cada tag, a mesma checagem sem as fontes locais, com as dependências resolvidas a partir do registro:
 
@@ -427,7 +427,7 @@ Os coletores seguem o **Fluxo B** da norma de [Publicação e Release](../normas
 Os passos 2 a 6 dependem de quem mantém a organização (repositório, segredos, tag e índice); preparar o pacote e abrir o PR do registro é com você.
 
 1. **O repositório.** `Quantilica/exemplo-fetcher`, público, com o nome da distribuição. A criação do repositório na organização, os segredos do GitHub (o `INDEX_DISPATCH_TOKEN`, que avisa o índice de uma release nova, e a lista de termos do `public-hygiene`) e a primeira release dependem de quem mantém a organização. Abra a issue de nova fonte ([Contribuir](../contribuir.md#2-sugerir-uma-nova-fonte-de-dados)) e ofereça o pacote pronto.
-2. **O CI verde.** `test.yml` (matriz reduzida, Python 3.12 e 3.13, no push e no PR; completa, com o 3.14, na tag e no agendamento semanal) e `public-hygiene.yml`.
+2. **O CI verde.** `test.yml` (matriz reduzida, Python 3.12 e 3.14, no push e no PR; completa, com o 3.13 também, na tag e no agendamento semanal) e `public-hygiene.yml`.
 3. **A versão.** A entrada do `CHANGELOG.md` existe antes da tag; a versão do `pyproject.toml` bate com ela. O commit de release altera só esses dois arquivos, separado dos commits de funcionalidade (veja o [isolamento do commit de release](../normas/publicacao.md#43-regra-de-isolamento-absoluto-do-commit-de-release-zero-feature-release)).
 4. **A tag.** `git tag v0.1.0 && git push origin v0.1.0`. O `publish.yml` compila o wheel e o sdist, extrai o `METADATA`, atesta a procedência (SLSA) e cria a release no GitHub; depois avisa o índice. A release leva o wheel, o `.metadata` e o sdist.
 5. **O registro e o índice.** Para o coletor entrar no índice e no registro público, o id ganha uma seção no `registro.toml` do repositório [`quantilica-index`](https://github.com/Quantilica/quantilica-index), por PR (`docs_pasta` indica a seção da fonte neste site). A página `fontes/<pasta>/exemplo-fetcher.md` deste site é conferida contra o registro nos dois sentidos, e a documentação dos dados do coletor é importada no build, a partir da última tag.
