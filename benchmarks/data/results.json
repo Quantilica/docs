@@ -45,7 +45,7 @@
   {
    "name": "caged-2026-08",
    "label": "Novo CAGED\nmovimentações, ago/2026",
-   "source": "pdet-fetcher, grupo caged-2020-mov, CAGEDMOV202608",
+   "source": "pdet-fetcher, grupo novo-caged-mov, CAGEDMOV202608",
    "separator": ";",
    "encoding": "utf8",
    "csv_file": "CAGEDMOV202608.txt",

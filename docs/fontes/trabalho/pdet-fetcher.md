@@ -11,7 +11,7 @@ Cobre a **RAIS** (censo anual de emprego) e o **CAGED** (fluxos mensais de empre
 
 !!! warning "Pegadinhas da fonte oficial"
 
-    - **CAGED mudou em 2020.** Schema, encoding (`latin-1` para `utf-8`) e nomes de colunas variam drasticamente entre o legado (`caged`) e o atual (`caged-2020`).
+    - **CAGED mudou em 2020.** Schema, encoding (`latin-1` para `utf-8`) e nomes de colunas variam drasticamente entre o legado (`caged`) e o atual (`novo-caged`).
     - **CSVs são irregulares ("ragged").** Linhas com número variável de colunas, delimitador `;` falho, encoding `latin-1` mesclado com lixo invisível. O `read_csv` nativo do Pandas falhará silenciosamente ou quebrará. O fetcher possui tratativas robustas para varrer as impurezas.
     - **Formato `.7z` é nativo.** Os arquivos vêm em 7-Zip. Você *precisa* do binário `7z` instalado no sistema (`apt-get install p7zip-full` ou `brew install p7zip`), caso contrário as funções de conversão quebrarão com erro de subprocesso.
     - **Volumes Inviáveis em RAM.** Um único ano da RAIS tem dezenas de milhões de vínculos, e o arquivo compactado de 2023 no FTP já passa de 3 GB. **Nunca carregue tudo em memória** usando `pd.read_csv()`. Sempre converta para Parquet e use LazyFrames.
@@ -54,9 +54,9 @@ Os argumentos do subcomando `sync` (assim como `pipeline` e `check`) são os tr�
 
 - **`rais`** — Censo anual, baixando **`rais-vinculos`** (vínculos empregatícios formais) e **`rais-estabelecimentos`** (características do CNPJ empregador).
 - **`caged`** — CAGED legado (até 2019), baixando **`caged`** (fluxos mensais) e **`caged-ajustes`** (declarações fora do prazo).
-- **`caged-2020`** — Novo CAGED (2020+), baixando **`caged-2020-mov`** (movimentações), **`caged-2020-for`** (fora do prazo) e **`caged-2020-exc`** (exclusões).
+- **`novo-caged`** — Novo CAGED (2020+), baixando **`novo-caged-mov`** (movimentações), **`novo-caged-for`** (fora do prazo) e **`novo-caged-exc`** (exclusões).
 
-Já `columns` e `convert --dataset` aceitam nomes de datasets individuais (em `columns`, `caged-2020` agrupa os três datasets do Novo CAGED).
+Já `columns` e `convert --dataset` aceitam nomes de datasets individuais (em `columns`, `novo-caged` agrupa os três datasets do Novo CAGED).
 
 ---
 
@@ -116,7 +116,7 @@ from pdet_fetcher.reader import read_rais, read_caged
 
 # Isso aplicará o mapeamento de colunas do ano, a detecção do separador e a conversão de 0/1 para Boolean.
 df_vinculos = read_rais(Path("data/rais_2023_vinculos.csv"), year=2023, dataset="vinculos")
-df_mov_caged = read_caged(Path("data/cagedmov_202401.csv"), date=202401, dataset="caged-2020-mov")
+df_mov_caged = read_caged(Path("data/cagedmov_202401.csv"), date=202401, dataset="novo-caged-mov")
 ```
 
 ## Saiba Mais

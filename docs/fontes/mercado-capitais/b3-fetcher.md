@@ -16,7 +16,7 @@ O `b3-fetcher` baixa três famílias de dados da B3 (Brasil, Bolsa, Balcão): a 
 | **Fonte** | B3: série histórica de cotações (`bvmf.bmfbovespa.com.br/InstDados/SerHist`), API de arquivos (`arquivos.b3.com.br/api`) e composição de índices (`sistemaswebb3-listados.b3.com.br`) |
 | **Cobertura** | COTAHIST de 1986 até o ano corrente, sem ajuste de proventos; derivativos, em janela curta de dias úteis (padrão 5); carteiras de índices, apenas a composição vigente |
 | **Formato** | um ZIP por ano (`COTAHIST_A<ano>.zip`) com um TXT de largura fixa; CSV diário de derivativos; JSON de carteira |
-| **Grupo** | `cotacaohistorica` (por ano), `derivativos_agro` (por dia útil) e `indices_carteiras` (por índice) |
+| **Grupo** | `cotacaohistorica` (por ano), `derivativos-agro` (por dia útil) e `indices-carteiras` (por índice) |
 | **Escopo do pacote** | download, leitura, conversão para o lake e manifest. A carga em banco não faz parte do fetcher |
 
 !!! warning "Pegadinhas da fonte"
@@ -25,7 +25,7 @@ O `b3-fetcher` baixa três famílias de dados da B3 (Brasil, Bolsa, Balcão): a 
     - **Vírgula implícita.** Preços e volumes não trazem separador decimal. `(11)V99` em 13 posições significa 2 casas decimais. O `reader` aplica isso lendo o layout, e entrega `Decimal` exato, nunca `float`.
     - **Preços sem ajuste.** Desdobramentos, grupamentos e proventos não são aplicados. Uma série longa de um papel tem saltos que não são movimento de mercado.
     - **Extensão do membro do ZIP muda.** Os arquivos recentes trazem um `.TXT`; os antigos, um único membro sem extensão. O `reader` trata os dois.
-    - **Arquivos diários não têm URL estável.** `derivativos_agro` é pedido por `requestname?fileName=...&date=...`, que devolve um token para o download; o `400` significa "sem arquivo" (fim de semana, feriado, data futura ou nome desconhecido): ocorrências isoladas são ignoradas sem erro, mas 5 dias úteis seguidos sem arquivo (`MAX_BUSINESS_DAYS_WITHOUT_FILE`) geram erro no `sync`. `indices_carteiras` é lido do `GetPortfolioDay`, que só serve a carteira vigente — a data do arquivo vem do cabeçalho da resposta, não do pedido.
+    - **Arquivos diários não têm URL estável.** `derivativos-agro` é pedido por `requestname?fileName=...&date=...`, que devolve um token para o download; o `400` significa "sem arquivo" (fim de semana, feriado, data futura ou nome desconhecido): ocorrências isoladas são ignoradas sem erro, mas 5 dias úteis seguidos sem arquivo (`MAX_BUSINESS_DAYS_WITHOUT_FILE`) geram erro no `sync`. `indices-carteiras` é lido do `GetPortfolioDay`, que só serve a carteira vigente — a data do arquivo vem do cabeçalho da resposta, não do pedido.
     - **IBRx 100 se chama `IBXX` na API.** Pedir `IBRX100` devolve `200` com corpo vazio; o pacote traduz a sigla do Lake para o código aceito pela B3.
 
 ## Instalação
@@ -64,10 +64,10 @@ Os outros dois grupos pedem protocolo próprio e entram do mesmo jeito:
 
 ```bash
 # Posições em aberto de derivativos agropecuários (últimos dias úteis)
-quantilica b3 sync derivativos_agro -o ./data/b3
+quantilica b3 sync derivativos-agro -o ./data/b3
 
 # Carteira vigente dos índices IBOV, IBRX100, SMLL, IDIV, IFIX e IFIL
-quantilica b3 sync indices_carteiras -o ./data/b3
+quantilica b3 sync indices-carteiras -o ./data/b3
 ```
 
 !!! note "Volume"
@@ -78,7 +78,7 @@ quantilica b3 sync indices_carteiras -o ./data/b3
 
 | Comando | O que faz |
 |---|---|
-| `quantilica b3 list` | Lista todas as partições do catálogo, uma tabela por grupo: anos de 1986 ao ano corrente (`cotacaohistorica`), dias úteis da janela (`derivativos_agro`) e um registro por índice (`indices_carteiras`), cada um com sua URL |
+| `quantilica b3 list` | Lista todas as partições do catálogo, uma tabela por grupo: anos de 1986 ao ano corrente (`cotacaohistorica`), dias úteis da janela (`derivativos-agro`) e um registro por índice (`indices-carteiras`), cada um com sua URL |
 | `quantilica b3 check` | Compara o disco com o remoto e diz o que está desatualizado, sem baixar. `--json` imprime o plano e `--out` o grava. Datas sem arquivo aparecem como `skip-unavailable`, não como erro |
 | `quantilica b3 sync` | Baixa os grupos pedidos (padrão: todos). `--output`/`-o` define o diretório, `--workers` os downloads paralelos (padrão 4), `--dry-run` só lista e `--force` ignora a checagem de frescor |
 | `quantilica b3 convert` | Converte o acervo bruto para o lake Hive em Parquet. `-i/--input` é a origem (padrão `/data/b3`), `--lake` a raiz do lake (padrão `QUANTILICA_LAKE_DIR`), `--dataset` filtra datasets e `--force` reconverte mesmo com o `sha256` coincidindo |
@@ -86,7 +86,7 @@ quantilica b3 sync indices_carteiras -o ./data/b3
 
 O fluxo recomendado é `check --out plano.json` seguido de `sync --from-plan plano.json`: baixa só o que mudou.
 
-A janela de `derivativos_agro` é de 5 dias úteis (hoje inclusive), configurável com `B3_LOOKBACK_DAYS`. Feriados não são conhecidos pelo pacote: a B3 responde `400` e a data é pulada.
+A janela de `derivativos-agro` é de 5 dias úteis (hoje inclusive), configurável com `B3_LOOKBACK_DAYS`. Feriados não são conhecidos pelo pacote: a B3 responde `400` e a data é pulada.
 
 ### Onde os arquivos ficam
 
@@ -96,12 +96,12 @@ data/b3/
 │   └── 2025/
 │       ├── cotacaohistorica_2025@<data>.zip
 │       └── cotacaohistorica_2025@<data>.zip.manifest.json
-├── derivativos_agro/
+├── derivativos-agro/
 │   └── 2026/
-│       └── derivativos_agro-2026-11-03.csv
-└── indices_carteiras/
+│       └── derivativos-agro_2026-11-03@20261103.csv
+└── indices-carteiras/
     └── 2026/
-        └── indices_carteiras-IBOV-2026-11-03.json
+        └── indices-carteiras_2026-11-03_ibov@20261103.json
 ```
 
 A data no nome do COTAHIST vem do `Last-Modified` do servidor. Uma nova versão remota do mesmo ano vira um arquivo novo, sem sobrescrever o anterior. Nos grupos diários a data é a do dado (dia útil pedido ou data da carteira), e o arquivo é final: não há `Last-Modified` nem `HEAD` nesses endpoints.
@@ -158,7 +158,7 @@ write_parquet(df, Path("data/b3/parquet/1986.parquet"), source_path=zip_path)
 
 Com `source_path`, o manifest do ZIP original é copiado para os metadados do Parquet, preservando a proveniência. A escrita é atômica e usa compressão zstd.
 
-## Derivativos agropecuários (`derivativos_agro`)
+## Derivativos agropecuários (`derivativos-agro`)
 
 Posições em aberto de derivativos do segmento `AGRIBUSINESS`, um arquivo por dia útil da janela (`DerivativesOpenPosition`, CSV com `;` e UTF-8).
 
@@ -167,7 +167,7 @@ Posições em aberto de derivativos do segmento `AGRIBUSINESS`, um arquivo por d
 - **Leitura estrita.** Tudo entra como texto primeiro (ticker e ISIN nunca viram número); `data_referencia` vira `Date`, as colunas de quantidade viram `Int64` e `preco_termo` chega como vírgula decimal e vira `Decimal`, todos com conversão estrita (erro em vez de nulo silencioso). As colunas são renomeadas para português: `data_referencia`, `ticker`, `codigo_isin`, `ativo_objeto`, `contratos_em_aberto`, `variacao_contratos_em_aberto`, `total_posicoes` e assim por diante.
 - **Cabeçalho pode vir com uma linha antes.** Quando o arquivo começa com `Status do Arquivo: Final`, essa linha é pulada; cabeçalho inesperado é erro contado.
 
-## Carteiras de índices (`indices_carteiras`)
+## Carteiras de índices (`indices-carteiras`)
 
 Composição e pesos teóricos vigentes de **IBOV, IBRX100, SMLL, IDIV, IFIX e IFIL**, lidos do `GetPortfolioDay` (parâmetro JSON compacto em base64).
 
@@ -180,10 +180,10 @@ Composição e pesos teóricos vigentes de **IBOV, IBRX100, SMLL, IDIV, IFIX e I
 | Dataset | Partição | Origem |
 |---|---|---|
 | `cotacaohistorica` | `ano` | ZIP anual, registros `01` do COTAHIST |
-| `derivativos_agro` | `ano`, `mes`, `dia`, `contrato` | CSV diário, só `AGRIBUSINESS`, um Parquet por ativo-objeto |
-| `indices_carteiras` | `indice`, `ano`, `mes`, `dia` | JSON da carteira vigente, pesos em decimal |
+| `derivativos-agro` | `ano`, `mes`, `dia`, `contrato` | CSV diário, só `AGRIBUSINESS`, um Parquet por ativo-objeto |
+| `indices-carteiras` | `indice`, `ano`, `mes`, `dia` | JSON da carteira vigente, pesos em decimal |
 
-Aliases de conversão: `cotahist`, `derivativos-agro` e `indices-carteiras`. Um arquivo cujo dataset, data ou índice não se infere do nome é **erro contado** do `convert` — nada cai em `cotacaohistorica`, em `01/01` ou na data de hoje por omissão. Sidecars `*.manifest.json` são ignorados.
+Alias de conversão: `cotahist` (para `cotacaohistorica`). Um arquivo cujo dataset, data ou índice não se infere do nome é **erro contado** do `convert` — nada cai em `cotacaohistorica`, em `01/01` ou na data de hoje por omissão. Sidecars `*.manifest.json` são ignorados.
 
 ## Particularidades
 

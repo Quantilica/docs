@@ -39,7 +39,7 @@ Quando o servidor não retorna timestamp, o arquivo é salvo sem `@` — sem inv
 | `comex-fetcher` | `exp_2023@20240315.csv` |
 | `datasus-fetcher` | `sih-rd_202001-sp@20250218.dbc` |
 | `inmet-fetcher` | `bdmep-2023@20240101.zip` |
-| `pdet-fetcher` | `caged-2020-mov_202401@20240315.7z` |
+| `pdet-fetcher` | `novo-caged-mov_202401@20240315.7z` |
 | `rtn-fetcher` | `serie-historica_2024-03@20240315T101500.xlsx` |
 | `tesouro-direto-fetcher` | `taxas@20240315T101530.csv` |
 

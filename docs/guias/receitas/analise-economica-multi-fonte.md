@@ -38,13 +38,13 @@ Para `pdet-fetcher`, é necessário ter o binário `7z` no `PATH` (descompressã
 quantilica tesouro-direto sync taxas-dos-titulos-ofertados-pelo-tesouro-direto -o data/tesouro
 
 # Novo CAGED (2020 em diante): cerca de 3,5 GB de movimentações, um arquivo por mês
-quantilica pdet sync caged-2020 -o data/pdet
-quantilica pdet convert -i data/pdet --lake lake --dataset caged-2020-mov
+quantilica pdet sync novo-caged -o data/pdet
+quantilica pdet convert -i data/pdet --lake lake --dataset novo-caged-mov
 ```
 
-Para um teste com poucos meses, gere o plano com `quantilica pdet check caged-2020 -o data/pdet --out plano.json`, deixe no JSON só os itens que quiser e baixe com `quantilica pdet sync --from-plan plano.json -o data/pdet`. O painel final cobre os meses que as três fontes têm em comum.
+Para um teste com poucos meses, gere o plano com `quantilica pdet check novo-caged -o data/pdet --out plano.json`, deixe no JSON só os itens que quiser e baixe com `quantilica pdet sync --from-plan plano.json -o data/pdet`. O painel final cobre os meses que as três fontes têm em comum.
 
-O Novo CAGED chega ao lake em `lake/pdet/caged-2020-mov/ano=<ano>/mes=<mês>/caged-2020-mov_<AAAAMM>.parquet`, com as colunas como texto.
+O Novo CAGED chega ao lake em `lake/pdet/novo-caged-mov/ano=<ano>/mes=<mês>/novo-caged-mov_<AAAAMM>.parquet`, com as colunas como texto.
 
 ### 2. Buscar o IPCA via SIDRA
 
@@ -111,7 +111,7 @@ yields_monthly = (
 ```python
 from quantilica.analytics.lake import scan_dataset
 
-caged = scan_dataset(Path("lake/pdet/caged-2020-mov"))
+caged = scan_dataset(Path("lake/pdet/novo-caged-mov"))
 
 salario_admissao = (
     caged.filter(pl.col("saldomovimentacao") == "1")  # +1 = admissão

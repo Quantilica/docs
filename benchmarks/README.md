@@ -20,7 +20,7 @@ Rode da raiz deste repositório, num ambiente em que os coletores usados (`tesou
 ```bash
 # Dados de entrada, no layout que measure_formats.py espera em <dados>/
 quantilica td sync taxas-dos-titulos-ofertados-pelo-tesouro-direto -o <dados>/td
-#   <dados>/caged/CAGEDMOV202608.txt     <- 7z x do arquivo baixado por: quantilica pdet sync caged-2020-mov
+#   <dados>/caged/CAGEDMOV202608.txt     <- 7z x do arquivo baixado por: quantilica pdet sync novo-caged
 #   <dados>/rais/RAIS_VINC_PUB_CENTRO_OESTE.COMT  <- 7z x do arquivo de 2024 (o script também aceita o do Norte)
 
 uv run --with pandas --with pyarrow python benchmarks/measure_formats.py \

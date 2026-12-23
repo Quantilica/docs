@@ -60,11 +60,11 @@ def _caged(data_dir: Path) -> dict[str, Any]:
     return {
         "name": "caged-2026-08",
         "label": "Novo CAGED\nmovimentações, ago/2026",
-        "source": "pdet-fetcher, grupo caged-2020-mov, CAGEDMOV202608",
+        "source": "pdet-fetcher, grupo novo-caged-mov, CAGEDMOV202608",
         "csv": path,
         "separator": ";",
         "encoding": "utf8",
-        "typed": lambda: read_caged(path, 202608, "caged-2020-mov"),
+        "typed": lambda: read_caged(path, 202608, "novo-caged-mov"),
         "filter": ("id_uf", "35"),
     }
 
