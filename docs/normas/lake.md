@@ -616,12 +616,37 @@ descricao = "Indica fundo exclusivo."
 | `descricao` | sim | o que a coluna é |
 | `unidade` | não | unidade de medida ou moeda |
 | `chave_cruzamento` | não | `true` se a coluna serve para cruzar com outros datasets |
+| `anos` | não | `[primeiro, ultimo]`: a entrada vira uma [série anual](#serie-anual), uma coluna por ano; exige o marcador `{ano}` em `nome` e em cada `nome_na_fonte` |
 
 **Casamento do cabeçalho.** O cabeçalho da fonte casa, ignorando caixa, acento e pontuação, com `nome_na_fonte` ou com o nome da própria coluna. O nome da coluna é sinônimo **só dela**, e um `nome_na_fonte` declarado por outra coluna tem **prioridade** sobre ele: com `cnpj` e `cnpj_basico` (`nome_na_fonte = ["CNPJ"]`) no mesmo contrato, o cabeçalho `CNPJ` vai para `cnpj_basico`, e `cnpj` só recebe o seu `nome_na_fonte` (por exemplo `CNPJ_FUNDO`). É erro de definição duas colunas declararem o mesmo `nome_na_fonte`, ou terem nomes que só diferem em pontuação (`ano_mes` e `anomes`).
 
 Nomes de colunas do contrato são únicos e seguem a regra de nomes acima. O mesmo contrato alimenta a tabela `Variáveis` e o `schema.json` da [documentação dos dados](documentacao-dados.md).
 
 **Colunas ausentes na era do arquivo.** Uma coluna declarada no contrato que não existe no cabeçalho de um arquivo bruto (por exemplo, um campo introduzido apenas em anos posteriores) **não** é gravada como coluna inteira de nulos naquele Parquet: ela é omitida do arquivo e registrada no rodapé em `quantilica.missing_columns`. Assim os rodapés permanecem enxutos em contratos largos, a evolução de esquema por período no perfil diferencia coluna inexistente de coluna toda nula, e leitores que unem arquivos por nome (`union_by_name` no DuckDB, `scan_dataset` no Polars) recompõem a união com o tipo do contrato.
+
+<a id="serie-anual"></a>
+**Série anual.** Quando a fonte publica uma coluna por ano (`ANO 2025`, `ANO 2026`...), o contrato declara a série inteira em uma entrada, em vez de uma entrada por ano:
+
+```toml
+[[coluna]]
+nome = "valor_ano_{ano}"
+nome_na_fonte = ["ANO {ano}"]
+anos = [2000, 2099]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Valor da linha em {ano}, na unidade da coluna unidade."
+```
+
+- O marcador `{ano}` aparece exatamente uma vez em `nome` e em cada `nome_na_fonte`, e pode aparecer em `descricao`. As demais chaves valem para todas as colunas da série.
+- Uma coluna da fonte pertence à série quando o cabeçalho, com o casamento de sempre (sem caixa, acento, espaço nem pontuação), é o modelo com quatro dígitos no lugar do marcador. `ANO 20266` não casa e segue a regra de `colunas_extras`.
+- `anos[0]` é o primeiro ano esperado e `anos[1]` é um teto de guarda (recomendado `2099`). Um ano que casa o modelo mas está fora de `anos` é **erro em qualquer política de `colunas_extras`**.
+- Cada ano presente vira uma coluna, igual à que seria declarada à mão, **na posição da entrada no contrato e em ordem crescente de ano**.
+- Em `quantilica.missing_columns` entram os anos de `anos[0]` até o maior ano que o arquivo trouxe e que não vieram. Um arquivo sem nenhuma coluna da série não lista ano algum.
+- O `quantilica.contract.sha256` é o da definição (o modelo e `anos`): não muda quando a fonte publica um ano novo, então a chegada do ano não reconverte os arquivos antigos.
+- Duas séries do mesmo contrato não podem ter o mesmo modelo, e nenhuma coluna comum pode ter nome que a série também produziria.
+- Só ano de quatro dígitos. Não há série mensal nem trimestral.
+
+O coletor que lê `contract.fields` por conta própria recebe o modelo, não as colunas: resolva o contrato contra o cabeçalho (`contract.resolve(colunas)`) antes. Um contrato com `anos` exige `quantilica-analytics` e `quantilica-core` com suporte à série; em versão anterior a leitura falha com `chaves desconhecidas ['anos']`.
 
 #### `schema_version` e `contract_version`
 
