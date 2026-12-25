@@ -64,6 +64,7 @@ A tabela cobre os domínios principais; a lista completa dos coletores, com a p�
 | Petróleo, gás e biocombustíveis | `anp-fetcher` |
 | Energia elétrica (operação, tarifas, geração) | `ons-fetcher`, `aneel-fetcher` |
 | Transporte rodoviário e ferroviário, sinistros de trânsito | `antt-fetcher`, `infosiga-fetcher` |
+| Acessos de banda larga, telefonia e TV por assinatura por município | `anatel-fetcher` |
 | Educação (ENEM, SAEB, pós-graduação) | `inep-fetcher`, `capes-fetcher` |
 | Empresas e quadros societários (CNPJ) | `rfb-cnpj-fetcher` |
 | Companhias abertas, fundos e ofertas | `cvm-fetcher` |

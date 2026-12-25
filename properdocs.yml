@@ -311,6 +311,10 @@ extra:
       titulo: Transportes (ANTT e Infosiga)
       curto: Transportes
       fonte: ANTT e Infosiga-SP (Detran-SP)
+    - pasta: telecomunicacoes
+      titulo: Telecomunicações (Anatel)
+      curto: Telecomunicações
+      fonte: Anatel
     - pasta: governo
       titulo: Governo e Transparência (SP e PNCP)
       curto: Governo e Transparência

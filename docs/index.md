@@ -133,6 +133,7 @@ Os principais coletores (um por órgão ou fonte pública; a lista completa, com
 | Análise de CNPJs e quadros societários | [Empresas](fontes/empresas/index.md) |
 | Carga, geração e tarifas de energia elétrica | [Energia Elétrica](fontes/energia/index.md) |
 | Transporte rodoviário e ferroviário, sinistros de trânsito | [Transportes](fontes/transportes/index.md) |
+| Acessos de banda larga, telefonia e TV por assinatura por município | [Telecomunicações](fontes/telecomunicacoes/index.md) |
 | Remuneração de servidores públicos de SP | [Governo e Transparência](fontes/governo/index.md) |
 | Séries macroeconômicas, regionais e sociais do Ipea | [Ipeadata](fontes/ipea/index.md) |
 | Resultados históricos das loterias | [Loterias](fontes/loterias/index.md) |
