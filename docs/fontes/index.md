@@ -28,7 +28,7 @@ Antes de rodar um download grande, confira o [estado atual das fontes](../status
 | [Política](politica/index.md) | [camara-fetcher](politica/camara-fetcher.md), [tse-fetcher](politica/tse-fetcher.md) | TSE e Câmara dos Deputados |
 | [Energia Elétrica](energia/index.md) | [aneel-fetcher](energia/aneel-fetcher.md), [ons-fetcher](energia/ons-fetcher.md) | ONS e ANEEL |
 | [Transportes](transportes/index.md) | [antt-fetcher](transportes/antt-fetcher.md), [infosiga-fetcher](transportes/infosiga-fetcher.md) | ANTT e Infosiga-SP (Detran-SP) |
-| [Governo e Transparência](governo/index.md) | [transparencia-sp-fetcher](governo/transparencia-sp-fetcher.md) | Portal da Transparência de SP |
+| [Governo e Transparência](governo/index.md) | [transparencia-sp-fetcher](governo/transparencia-sp-fetcher.md), [pncp-fetcher](governo/pncp-fetcher.md) | Portal da Transparência de SP e PNCP |
 | [Loterias](loterias/index.md) | [loterias-fetcher](loterias/loterias-fetcher.md) | Caixa Econômica Federal |
 | [Ipeadata](ipea/index.md) | [ipeadata-fetcher](ipea/ipeadata-fetcher.md) | Ipea |
 

@@ -312,9 +312,10 @@ extra:
       curto: Transportes
       fonte: ANTT e Infosiga-SP (Detran-SP)
     - pasta: governo
-      titulo: Governo e Transparência (SP)
+      titulo: Governo e Transparência (SP e PNCP)
       curto: Governo e Transparência
-      fonte: Portal da Transparência de SP
+      fonte: Portal da Transparência de SP e PNCP
+      ordem: [transparencia-sp, pncp]
     - pasta: loterias
       titulo: Loterias (Caixa)
       curto: Loterias
