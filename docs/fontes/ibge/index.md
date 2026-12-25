@@ -1,6 +1,6 @@
 ---
-title: IBGE — macroeconomia via SIDRA
-description: Estatísticas oficiais do IBGE via SIDRA — ibge-sidra-fetcher para exploração, sidra-sql e sidra-pipelines para produção.
+title: IBGE — macroeconomia via SIDRA e microdados
+description: Estatísticas oficiais do IBGE — SIDRA (ibge-sidra-fetcher, sidra-sql, sidra-pipelines), tabelas de referência e os microdados da PNAD Contínua trimestral.
 ---
 
 # IBGE — Macroeconomia
@@ -59,6 +59,7 @@ graph LR
 
 - **[ibge-sidra-fetcher](ibge-sidra-fetcher.md)** — SDK sync/async para extração robusta, com smart caching via `Last-Modified`, classe `Parametro` para abstração de URL, e tipagem forte de metadados.
 - **[ibge-referencia-fetcher](ibge-referencia-fetcher.md)** — tabelas de referência da API do IBGE para juntar bases: municípios (código de 7 e de 6 dígitos, regiões imediata e intermediária), distritos, estados, países, subclasses da CNAE e malhas municipais por UF.
+- **[ibge-microdados-fetcher](ibge-microdados-fetcher.md)** — microdados da PNAD Contínua trimestral (uma linha por pessoa, de 2012-T1 em diante, com os 200 pesos replicados) e os deflatores do rendimento, coletados do FTP do IBGE e convertidos para Parquet; o catálogo foi desenhado por grupos para receber o Censo 2022 e as demais pesquisas pelo mesmo coletor.
 - **[sidra-sql](sidra-sql.md)** (pacote arquivado, substituído pelo [quantilica-sql](../../fundacoes/quantilica-sql.md)) — motor ETL com plugins TOML (`fetch.toml` + `transform.toml` + `transform.sql`), bulk load `COPY`, schema relacional 5-tabelas, SCD Type II.
 - **[sidra-pipelines](sidra-pipelines.md)** (pacote arquivado, substituído pelo [quantilica-pipelines](../../fundacoes/quantilica-pipelines.md)) — catálogo pré-construído de pipelines production-ready (PIB, IPCA, população, agricultura). Deploy one-command via `sidra-sql run std <pipeline>`.
 
@@ -68,6 +69,7 @@ Os [Princípios de Design](../../conceitos/principios.md) do ecossistema — Res
 
 - Para análise rápida em notebook: vá para **[ibge-sidra-fetcher](ibge-sidra-fetcher.md)**.
 - Para data warehouse PostgreSQL: vá para **[quantilica-sql](../../fundacoes/quantilica-sql.md)** + **[quantilica-pipelines](../../fundacoes/quantilica-pipelines.md)**. A documentação dos pacotes arquivados está em [sidra-sql](sidra-sql.md) e [sidra-pipelines](sidra-pipelines.md) (grupo Arquivo).
+- Para microdados de domicílios e pessoas (PNAD Contínua): vá para **[ibge-microdados-fetcher](ibge-microdados-fetcher.md)**.
 - Para combinar IBGE com outras fontes: veja a receita **[Análise Econômica Multi-Fonte](../../guias/receitas/analise-economica-multi-fonte.md)**.
 
 ## Recursos externos

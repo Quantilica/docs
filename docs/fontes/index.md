@@ -13,7 +13,7 @@ Antes de rodar um download grande, confira o [estado atual das fontes](../status
 
 | Domínio | Coletores | Fonte oficial |
 |---|---|---|
-| [IBGE (Macroeconomia)](ibge/index.md) | [ibge-sidra-fetcher](ibge/ibge-sidra-fetcher.md), [ibge-referencia-fetcher](ibge/ibge-referencia-fetcher.md) | IBGE SIDRA, Agregados e referências |
+| [IBGE (Macroeconomia)](ibge/index.md) | [ibge-sidra-fetcher](ibge/ibge-sidra-fetcher.md), [ibge-referencia-fetcher](ibge/ibge-referencia-fetcher.md), [ibge-microdados-fetcher](ibge/ibge-microdados-fetcher.md) | IBGE SIDRA, Agregados, referências e microdados |
 | [Tesouro (Finanças)](tesouro/index.md) | [tesouro-direto-fetcher](tesouro/tesouro-direto-fetcher.md), [rtn-fetcher](tesouro/rtn-fetcher.md), [pgfn-fetcher](tesouro/pgfn-fetcher.md), [siconfi-fetcher](tesouro/siconfi-fetcher.md) | Tesouro Nacional, PGFN e SICONFI |
 | [Banco Central](bcb/index.md) | [bcb-sgs-fetcher](bcb/bcb-sgs-fetcher.md), [bcb-microdados-fetcher](bcb/bcb-microdados-fetcher.md) | BCB SGS e microdados |
 | [Mercado de Trabalho](trabalho/index.md) | [pdet-fetcher](trabalho/pdet-fetcher.md) | MTE/PDET (CAGED, RAIS) |

@@ -249,8 +249,8 @@ extra:
     - pasta: ibge
       titulo: IBGE (Macroeconomia)
       curto: IBGE (Macroeconomia)
-      fonte: IBGE SIDRA, Agregados e referências
-      ordem: [ibge-sidra, ibge-referencia]
+      fonte: IBGE SIDRA, Agregados, referências e microdados
+      ordem: [ibge-sidra, ibge-referencia, ibge-microdados]
     - pasta: tesouro
       titulo: Tesouro (Finanças)
       curto: Tesouro (Finanças)
