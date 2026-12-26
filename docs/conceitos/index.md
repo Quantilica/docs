@@ -59,6 +59,7 @@ A tabela cobre os domínios principais; a lista completa dos coletores, com a p�
 | Emprego e mercado de trabalho (CAGED, RAIS) | `pdet-fetcher` |
 | Fluxos de comércio (import/export) | `comex-fetcher` |
 | Vigilância de saúde pública | `datasus-fetcher`, `sigtap-fetcher` |
+| Saúde suplementar (operadoras, beneficiários, ressarcimento ao SUS, demandas dos consumidores) | `ans-fetcher` |
 | Clima, meio ambiente e focos de queimadas | `inmet-fetcher`, `inpe-fetcher` |
 | Aviação civil | `anac-fetcher` |
 | Petróleo, gás e biocombustíveis | `anp-fetcher` |

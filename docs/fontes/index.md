@@ -18,7 +18,7 @@ Antes de rodar um download grande, confira o [estado atual das fontes](../status
 | [Banco Central](bcb/index.md) | [bcb-sgs-fetcher](bcb/bcb-sgs-fetcher.md), [bcb-microdados-fetcher](bcb/bcb-microdados-fetcher.md) | BCB SGS e microdados |
 | [Mercado de Trabalho](trabalho/index.md) | [pdet-fetcher](trabalho/pdet-fetcher.md) | MTE/PDET (CAGED, RAIS) |
 | [Comércio Exterior](comex/index.md) | [comex-fetcher](comex/comex-fetcher.md) | MDIC/Comex Stat |
-| [Saúde Pública](saude/index.md) | [datasus-fetcher](saude/datasus-fetcher.md), [sigtap-fetcher](saude/sigtap-fetcher.md) | DATASUS |
+| [Saúde Pública](saude/index.md) | [ans-fetcher](saude/ans-fetcher.md), [datasus-fetcher](saude/datasus-fetcher.md), [sigtap-fetcher](saude/sigtap-fetcher.md) | DATASUS e ANS |
 | [Clima](clima/index.md) | [inmet-fetcher](clima/inmet-fetcher.md), [inpe-fetcher](clima/inpe-fetcher.md) | INMET BDMEP e INPE Queimadas |
 | [Aviação Civil](aviacao/index.md) | [anac-fetcher](aviacao/anac-fetcher.md) | ANAC |
 | [Petróleo, Gás e Biocombustíveis](petroleo/index.md) | [anp-fetcher](petroleo/anp-fetcher.md) | ANP |

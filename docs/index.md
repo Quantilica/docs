@@ -123,6 +123,7 @@ Os principais coletores (um por órgão ou fonte pública; a lista completa, com
 | Salários e fluxos de emprego (CAGED/RAIS) | [Trabalho](fontes/trabalho/index.md) |
 | Fluxos de comércio exterior | [Comércio Exterior](fontes/comex/index.md) |
 | Microdados de saúde pública | [Saúde Pública](fontes/saude/index.md) |
+| Planos de saúde: operadoras, beneficiários, contabilidade e demandas dos consumidores | [Saúde Pública](fontes/saude/index.md) |
 | Séries climáticas históricas e focos de queimadas | [Clima](fontes/clima/index.md) |
 | Cruzar múltiplos domínios | [Receitas](guias/receitas/index.md) |
 | Aviação civil e aeródromos | [Aviação Civil](fontes/aviacao/index.md) |
