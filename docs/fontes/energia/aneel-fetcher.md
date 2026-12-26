@@ -5,7 +5,7 @@ description: Coleta continuidade, interrupções, tarifas, bandeiras tarifárias
 
 # `aneel-fetcher`
 
-O `aneel-fetcher` coleta os dados abertos da Agência Nacional de Energia Elétrica (ANEEL), a agência que regula o setor elétrico brasileiro, e converte os conjuntos principais para o lake Hive em Parquet, sem descartar nem alterar colunas. Os dados cobrem a qualidade do fornecimento (continuidade e interrupções), as tarifas das distribuidoras, as bandeiras tarifárias e o cadastro de empreendimentos de geração.
+O `aneel-fetcher` coleta os dados abertos da Agência Nacional de Energia Elétrica (ANEEL), a agência que regula o setor elétrico brasileiro, e converte os conjuntos principais para o lake Hive em Parquet tipado, com nomes de colunas descritivos em português. Os dados cobrem a qualidade do fornecimento (continuidade e interrupções), as tarifas das distribuidoras, as bandeiras tarifárias e o cadastro de empreendimentos de geração.
 
 | | |
 |---|---|
@@ -63,11 +63,11 @@ No bruto, cada dataset ocupa uma pasta de mesmo nome e o arquivo começa pelo no
 
 ## Escolha do formato
 
-O mesmo dado costuma sair em CSV, ZIP e Parquet. O pacote baixa um só, na ordem **ZIP, CSV, Parquet**. O Parquet da ANEEL converte identificadores para inteiro (`NumCPFCNPJ` e `NumCNPJDistribuidora` perdem o zero à esquerda) e converte datas; por isso o texto do CSV é o que o lake preserva. O custo é o volume: os CSV anuais de `componentes-tarifarias` somam 5,4 GB, contra cerca de 80 MB do Parquet.
+O mesmo dado costuma sair em CSV, ZIP e Parquet. O pacote baixa um só, na ordem **ZIP, CSV, Parquet**. O Parquet da ANEEL converte identificadores para inteiro (`NumCPFCNPJ` e `NumCNPJDistribuidora` perdem o zero à esquerda) e converte datas; por isso o lake parte do texto do CSV, que preserva o zero à esquerda, e aplica o tipo de cada coluna pelo contrato. O custo é o volume: os CSV anuais de `componentes-tarifarias` somam 5,4 GB, contra cerca de 80 MB do Parquet.
 
 ## Particionamento no lake
 
-Todas as colunas da fonte entram como texto, sem renomear além da normalização dos nomes (minúsculas, sem acento). As partições são:
+O Parquet é tipado e tem nomes descritivos em português (`SigAgente` vira `sigla_agente`, `NumCPFCNPJ` vira `cnpj`, `DatCompetencia` vira `competencia`). Datas viram `date`, instantes viram `timestamp` (sem fuso), contagens viram `int32`, valores em reais, tarifas e potências viram `decimal` exato (ou `float64` quando a fonte mistura casas) e `Sim`/`Não` vira lógico; CNPJ, códigos e textos continuam `string`, com os zeros à esquerda e os espaços que a ANEEL publica. Cada dataset tem um contrato de colunas empacotado com o pacote, que dá o nome no lake, o nome na fonte, o tipo e a descrição de cada coluna; uma coluna do CSV que o contrato não declara faz a conversão do arquivo falhar. As partições são:
 
 | Dataset | Partição |
 |---|---|
@@ -86,8 +86,8 @@ Todas as colunas da fonte entram como texto, sem renomear além da normalizaçã
 ## Limitações conhecidas
 
 - Os conjuntos sob pedido sem conversor (beneficiários da CDE, com cerca de 33 GB, MMGD, SAMP, ocorrências emergenciais, entre outros) só são baixados para o bruto.
-- Ainda não há carga completa dos datasets no lake: as páginas de dados foram conferidas contra o cabeçalho e linhas reais da fonte (2026-12-09).
-- Em vários datasets os números chegam como texto com vírgula decimal; converta antes de somar. As páginas de dados trazem os cuidados de cada um.
+- A primeira conversão dos 11 datasets (versão 0.2.0) foi conferida contra uma amostra baixada da fonte de cada um; o lake publicado ainda não os inclui. A fonte publica linhas repetidas em alguns datasets (o arquivo de 2013 de `componentes-tarifarias` tem cada linha duas vezes desde a republicação de 19/12/2026), e a conversão preserva o que ela entrega: deduplique antes de somar.
+- As páginas de dados trazem os cuidados de cada dataset (por exemplo, as linhas repetidas que a fonte publica).
 
 ## Dados pessoais
 
