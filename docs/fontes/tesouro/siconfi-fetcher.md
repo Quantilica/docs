@@ -78,6 +78,7 @@ quantilica siconfi backfill --msc -o ./data/siconfi --ente 35 --ente 3550308 --a
 
 - O estado fica em `<saída>/.backfill/`: um jornal por (ente, ano), com uma linha por consulta concluída, e o `msc.json` com os (ente, ano) já fechados. Uma interrupção no meio da gravação deixa no máximo a consulta em andamento por refazer, sem repetir linha.
 - `SIGTERM` e `SIGINT` interrompem de forma limpa. A saída é 0 para carga completa, fatia terminada e `SIGTERM`; 130 para `SIGINT`; 1 se sobrou falha ou a fonte ficou fora do ar (cinco grupos seguidos falhando).
+- Mês que o ente ainda não entregou vem vazio da API. Desde a 0.3.0, o vazio só é definitivo se foi consultado mais de 90 dias depois do fim do mês (cada registro do jornal guarda o instante da consulta); antes disso a consulta é refeita nas execuções seguintes, no máximo uma vez a cada 24 horas por unidade (`--intervalo-reconsulta-horas`). Um ano só é dado por encerrado depois que dezembro passou de 90 dias: até lá, mesmo depois da virada do ano, o grupo fica em aberto e só as consultas vazias recentes são refeitas. `--dias-de-reenvio` muda os 90; abaixo de 60 exige `--aceitar-prazo-curto`, porque o grupo fechado não reabre. Os 90 dias são um padrão do coletor, não um prazo normativo.
 - Só baixa o movimento mensal e o saldo inicial de janeiro; o saldo inicial e o final dos demais meses saem da soma acumulada do movimento.
 
 ## Particionamento no lake
