@@ -70,6 +70,8 @@ Os três datasets são tipados por contrato de colunas (`contratos/<dataset_id>.
 
 **F3 (`REMOTE_ONLY`)**: a API de resultados não expõe validadores, então o pacote valida o conteúdo em stream e deduplica por `sha256` local. O `check` indica "download" sempre, o que é verdade nessas fontes.
 
+A Caixa regera a planilha XLSX de cada modalidade todo dia e grava nela um carimbo de atualização, de modo que o `sha256` do arquivo muda mesmo sem sorteio novo. Desde a 0.6.0, o `sync` compara o arquivo baixado com a versão vigente pelo conteúdo descomprimido de cada membro do XLSX, ignorando só o carimbo: se nada mais mudou, o arquivo novo é descartado, a versão vigente continua e o sidecar dela registra a conferência em `verified_at`. A entrada aparece como pulada (`regerado-sem-mudanca`) no resumo. Planilha com sorteio novo, ou sem como comparar, grava a versão nova ao lado da anterior.
+
 ## Limitações conhecidas
 
 - O grupo `detalhe` (`sync`) traz apenas o último concurso de cada modalidade, e a conversão mantém no lake somente o arquivo mais recente (`detalhe/<modalidade>@AAAAMMDD.json` substitui o anterior). Para acumular histórico de `rateio` e `ganhadores_municipio`, use `quantilica loterias backfill`.
@@ -77,6 +79,8 @@ Os três datasets são tipados por contrato de colunas (`contratos/<dataset_id>.
 ## Reconversão necessária
 
 Se o lake tiver `rateio` ou `ganhadores_municipio` convertidos por versão anterior, reconverta com `--force`: antes, a modalidade inteira era escrita com o primeiro JSON como origem e as linhas de concursos novos eram puladas por `sha256`.
+
+Na 0.6.0 o Parquet passou a ser tipado e várias colunas mudaram de nome (por exemplo `arrecadacao_total` virou `valor_arrecadacao_total`, `ganhadores` virou `quantidade_ganhadores` e `municipio` virou `nome_municipio`). Um lake gerado por versão anterior precisa ser reconstruído: `convert --force` não basta, porque misturaria colunas antigas e novas. As colunas e os tipos de cada dataset estão no contrato (`contratos/<dataset_id>.columns.toml`) e no [Changelog do pacote](https://github.com/Quantilica/loterias-fetcher/blob/main/CHANGELOG.md).
 
 ## Saiba mais
 
