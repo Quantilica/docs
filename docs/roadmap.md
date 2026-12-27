@@ -25,8 +25,8 @@ apoia em três pilares:
 
 Resumo do que saiu do papel neste ano (o detalhe está no [changelog](changelog.md) e em cada repositório):
 
-- **Cobertura:** o [registro público](https://index.quantilica.com/registry.json), do qual saem a navegação e as tabelas deste site, tem hoje **30 coletores**; os cinco mais recentes são de dezembro (`aneel`, `camara`, `ibge-referencia`, `inpe` e `siconfi`).
-- **Lake Hive de Parquet:** 28 dos 30 coletores convertem o bruto em Parquet particionado, com proveniência no rodapé; `quantilica lake select|build|audit` monta e audita o lake ([norma](normas/lake.md)).
+- **Cobertura:** o [registro público](https://index.quantilica.com/registry.json), do qual saem a navegação e as tabelas deste site, tem hoje **34 coletores**; os nove mais recentes são de dezembro (`aneel`, `camara`, `ibge-referencia`, `inpe`, `siconfi`, `anatel`, `ibge-microdados`, `pncp` e `ans`).
+- **Lake Hive de Parquet:** 32 dos 34 coletores convertem o bruto em Parquet particionado, com proveniência no rodapé; `quantilica lake select|build|audit` monta e audita o lake ([norma](normas/lake.md)).
 - **Páginas de dados por dataset:** cada coletor traz, no próprio repositório, uma página por dataset (ficha técnica, partições, dicionário de variáveis e esquema de referência), e o site as publica ao lado da página da fonte ([norma](normas/documentacao-dados.md)).
 - **Convenção de identificadores:** o mesmo nome percorre catálogo, bruto, lake e página de dados, com protocolo de renomeação do bruto (`quantilica.renomeacoes`) ([norma](normas/identificadores.md)).
 - **Motor SQL unificado:** `quantilica-sql` e `quantilica-pipelines` substituem `sidra-sql`, `bcb-sgs-sql` e os catálogos de pipelines, hoje arquivados.
@@ -68,7 +68,7 @@ O desenvolvimento da Quantilica está estruturado em ciclos incrementais que def
 *Objetivo: Mover o processamento de "arquivos brutos" para "ativos analíticos prontos".*
 
 1.  **Analytical-Ready (Foco em Parquet)** *(entregue)*:
-    *   ✅ Download convertido em Parquet tipado: 28 dos 30 coletores têm `convert` para o lake Hive (`ibge-sidra` e `bcb-sgs` só baixam).
+    *   ✅ Download convertido em Parquet tipado: 32 dos 34 coletores têm `convert` para o lake Hive (`ibge-sidra` e `bcb-sgs` só baixam).
     *   ✅ Proveniência (`sha256` de origem, URL e o produtor) injetada no rodapé dos arquivos Parquet.
 2.  **Governança via Contratos de Dados (Data Contracts)** *(entregue)*:
     *   ✅ `DataContract` no `quantilica-analytics`: `cast()` trava os tipos e `validate()` falha cedo se a fonte oficial removeu colunas ou alterou tipos de dados silenciosamente.

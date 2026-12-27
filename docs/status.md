@@ -1,13 +1,13 @@
 ---
 title: Status das fontes públicas brasileiras
-description: Estado de saúde conhecido das fontes públicas brasileiras consumidas pelos 30 coletores da Quantilica.
+description: Estado de saúde conhecido das fontes públicas brasileiras consumidas pelos 34 coletores da Quantilica.
 ---
 
 # Status das fontes oficiais
 
 ## O que esta página é
 
-Um snapshot manual das características e instabilidades conhecidas das fontes oficiais brasileiras atendidas pelos **30 coletores** da Quantilica. Cada linha registra o que foi observado na data indicada, com uma sondagem pontual (`HEAD` ou `GET` no endereço público da fonte), e não substitui um monitoramento contínuo. Para acompanhar as execuções recentes e o frescor de coleta, consulte também a [página de status em quantilica.com](https://quantilica.com/status). Útil para:
+Um snapshot manual das características e instabilidades conhecidas das fontes oficiais brasileiras atendidas pelos **34 coletores** da Quantilica. Cada linha registra o que foi observado na data indicada, com uma sondagem pontual (`HEAD` ou `GET` no endereço público da fonte), e não substitui um monitoramento contínuo. Para acompanhar as execuções recentes e o frescor de coleta, consulte também a [página de status em quantilica.com](https://quantilica.com/status). Útil para:
 
 - Confirmar se um erro de fetcher é problema da Quantilica ou downtime do governo.
 - Decidir quando vale a pena rodar um pipeline grande.

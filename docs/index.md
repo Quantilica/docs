@@ -11,7 +11,7 @@ hide:
   <img src="assets/logo.png" alt="Logo Quantilica" width="160" height="160">
 </div>
 
-**Quantilica** é um ecossistema aberto de **30 coletores Python** para dados públicos brasileiros — IBGE, Tesouro Nacional, BCB, DATASUS, INMET, INPE, CAGED/RAIS, Comex, ANAC, ANP, ANEEL, ANTT, ONS, CAPES, INEP, CVM, TSE, Câmara dos Deputados, Receita Federal, PGFN, SICONFI e portais estaduais. Uma ferramenta especializada por fonte, todas seguindo os mesmos princípios: resiliência, **preservação histórica dos dados brutos (nada se apaga)**, proveniência criptográfica e Parquet tipado na saída. Veja a [lista completa de fontes](fontes/index.md).
+**Quantilica** é um ecossistema aberto de **34 coletores Python** para dados públicos brasileiros — IBGE, Tesouro Nacional, BCB, DATASUS, INMET, INPE, CAGED/RAIS, Comex, ANAC, ANATEL, ANP, ANEEL, ANS, ANTT, ONS, CAPES, INEP, CVM, TSE, Câmara dos Deputados, Receita Federal, PGFN, SICONFI e portais estaduais. Uma ferramenta especializada por fonte, todas seguindo os mesmos princípios: resiliência, **preservação histórica dos dados brutos (nada se apaga)**, proveniência criptográfica e Parquet tipado na saída. Veja a [lista completa de fontes](fontes/index.md).
 
 [Comece em 5 minutos →](quickstart.md){ .md-button .md-button--primary }
 [Ver as receitas](guias/receitas/index.md){ .md-button }
@@ -57,7 +57,7 @@ A camada de confiança entre você e os dados públicos do Brasil — para que v
 
 ## Uma ferramenta por dor
 
-Os principais coletores (um por órgão ou fonte pública; a lista completa, com todos os 30, está em [Fontes de dados](fontes/index.md)) e as **6 fundações** do ecossistema:
+Os principais coletores (um por órgão ou fonte pública; a lista completa, com todos os 34, está em [Fontes de dados](fontes/index.md)) e as **6 fundações** do ecossistema:
 
 | Ferramenta | A dor que ela elimina |
 |---|---|
