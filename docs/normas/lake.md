@@ -385,7 +385,7 @@ Para manter a leitura unificada em todo o dataset via `scan_dataset()` e DuckDB:
 
 Todos os identificadores cadastrais, códigos geográficos, postais e classificações estatísticas devem ser modelados como **`pl.String`** (`VARCHAR` no DuckDB / `pa.string()` no PyArrow), **nunca** como inteiros (`Int32`/`Int64`):
 
-- **Identificadores fiscais e pessoais**: `cnpj` (14 posições, compatível com o formato alfanumérico `[0-9A-Z]{12}[0-9]{2}` instituído pela Receita Federal a partir de 2026), `cnpj_basico`, `cnpj_ordem`, `cnpj_dv`, `cpf`.
+- **Identificadores fiscais e pessoais**: `cnpj` (14 posições, compatível com o formato alfanumérico `[0-9A-Z]{12}[0-9]{2}` instituído pela Receita Federal a partir de 2026), `cnpj_cpf` (CNPJ ou CPF na mesma coluna), `cnpj_basico`, `cnpj_ordem`, `cnpj_dv`, `cpf`.
 - **Códigos territoriais e postais**: `codigo_municipio_ibge`, `codigo_uf_ibge`, `cep` (8 dígitos, preservando o zero inicial de CEPs como `01001000`).
 - **Classificadores econômicos e ocupacionais**: `cnae`, `cbo`, `ncm`, `sh4`, `cfop`, `codigo_inep_escola`, `codigo_cnes`.
 
@@ -449,6 +449,7 @@ Conceitos que aparecem em muitas fontes têm **um só nome e um só tipo** em to
 | `codigo_municipio_ibge` | `string` | 7 dígitos, com zeros à esquerda |
 | `nome_municipio` | `string` | nome como a fonte publica |
 | `cnpj` | `string` | 14 posições, só dígitos e letras, sem máscara |
+| `cnpj_cpf` | `string` | documento do agente que a fonte publica ora como CNPJ (14 posições), ora como CPF (11), na mesma coluna; sem máscara. Use `cnpj` só quando a coluna é só CNPJ |
 | `cnpj_basico` | `string` | 8 posições |
 | `cpf` | `string` | sem máscara; mascarado ou parcial na fonte, espelha-se como veio |
 | `cep` | `string` | 8 dígitos, com zeros à esquerda |
@@ -477,7 +478,7 @@ Nenhuma coluna é gravada com o tipo `null`: uma coluna vazia num arquivo leva o
 
 #### Códigos como `string`
 
-Códigos de classificação e identificadores são `string` mesmo quando só têm dígitos. Conversão para inteiro destrói zeros à esquerda (o CEP `01001000` viraria `1001000`) e quebra diante de códigos alfanuméricos (o CNPJ alfanumérico da Receita Federal). `cnpj` e `cpf` são `string` sem máscara e sem regra de dados pessoais: o conversor espelha o que a fonte publica ([espelhamento fiel](cli-fetchers/cenarios-e-casos.md#182-espelhamento-fiel-da-fonte-pública-sem-filtragem-no-coletor)).
+Códigos de classificação e identificadores são `string` mesmo quando só têm dígitos. Conversão para inteiro destrói zeros à esquerda (o CEP `01001000` viraria `1001000`) e quebra diante de códigos alfanuméricos (o CNPJ alfanumérico da Receita Federal). `cnpj`, `cpf` e `cnpj_cpf` são `string` sem máscara e sem regra de dados pessoais: o conversor espelha o que a fonte publica ([espelhamento fiel](cli-fetchers/cenarios-e-casos.md#182-espelhamento-fiel-da-fonte-pública-sem-filtragem-no-coletor)).
 
 #### Booleanos
 
