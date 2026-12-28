@@ -65,7 +65,7 @@ O `list` mostra também o que a fonte publica e o pacote ainda não coleta: o an
 
 - `focos` é particionado por `ano` e `mes`, com um Parquet por mês. Ele reúne o arquivo mensal e, no mês aberto, os diários dos dias que o mensal ainda não traz; um foco que está nos dois entra uma vez só, pelo `id`.
 - `focos-historico` é particionado por `ano`, a partir do anual de todos os satélites de 1998 a 2022. Em 2023 os dois datasets se sobrepõem e o mensal vence, porque tem `id`; o anual de 2023 em diante fica só no bruto.
-- O conversor não descarta nem altera colunas: os campos ficam como texto, o campo vazio vira nulo e os espaços da fonte são mantidos. Um cabeçalho novo na fonte (coluna a mais ou a menos) é erro explícito da conversão, e não coluna perdida.
+- O conversor não descarta colunas: cada campo sai com o nome e o tipo do contrato de colunas (coordenadas e medidas em número decimal, instantes em UTC, códigos e nomes em texto), o campo vazio vira nulo e os espaços em volta do valor saem. Um cabeçalho novo na fonte (coluna a mais ou a menos) é erro explícito da conversão, e não coluna perdida.
 
 ## Regravação e frescor
 
@@ -81,7 +81,7 @@ A fonte regrava arquivos já publicados: o mensal do mês em curso todo dia, de 
 - O mês aberto muda a cada dia: os números do mês em curso não são os finais.
 - Cada linha é a detecção de um satélite, e o número de satélites ativos varia de um ano para outro. Para comparar anos, use um satélite só.
 - `-999` em `numero_dias_sem_chuva` e `risco_fogo` quer dizer "sem valor"; troque por nulo antes de calcular.
-- Latitude e longitude ficam como texto, com os espaços da fonte. Faça `strip` antes de converter.
+- Latitude e longitude são números decimais, em graus; os espaços que a fonte publica em volta do valor saem na conversão.
 
 ## Dados pessoais
 

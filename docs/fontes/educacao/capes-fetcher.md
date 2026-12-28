@@ -75,7 +75,7 @@ O CKAN publicava 88 pacotes em 2026-11-28, fatias por era de 27 temas. O catálo
 
 O lake converte os 3 conjuntos R1 (`teses`, `programas`, `cursos`), particionados por `ano`. O ano vem de cada linha (`ano_base` em `teses`, `an_base` em `programas` e `cursos`), então um CSV com vários anos gera uma partição por ano. Linha sem ano válido vai para `ano=__HIVE_DEFAULT_PARTITION__`, com aviso de contagem. Sem coluna de ano-base (`ano_base` ou `an_base`), só um ano único declarado no nome do arquivo é aceito; caso contrário o arquivo vira erro.
 
-Cada membro de ZIP é uma origem própria (`composite_file_key`), a leitura é em streaming e as colunas são lidas como texto.
+Cada membro de ZIP é uma origem própria (`composite_file_key`), a leitura é em streaming e cada coluna sai com o tipo do contrato de colunas: códigos e nomes em texto; anos, contagens, datas e valores com tipo próprio.
 
 ## Política de frescor
 
