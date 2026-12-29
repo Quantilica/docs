@@ -260,7 +260,7 @@ quantilica sql run marts --target-schema marts
 |---|---|---|
 | `marts.macro_series` | `data` | `tesouro_direto.taxas` |
 | `marts.comex_fluxos` | `ano, mes, uf, tipo_operacao` | `comex.trade_exp_ncm`, `comex.trade_imp_ncm` |
-| `marts.trabalho_saldo` | `competencia, uf, grande_setor` | `pdet.caged_2020_mov` |
+| `marts.trabalho_saldo` | `competencia, uf, grande_setor` | `pdet.novo_caged_mov` |
 | `marts.empresas_ativas` | `uf, porte` | `rfb_cnpj.estabelecimentos`, `rfb_cnpj.empresas` |
 | `marts.aviacao_pontualidade` | `aerodromo, ano, mes` | `anac.vra` |
 
