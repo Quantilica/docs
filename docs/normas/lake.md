@@ -469,7 +469,7 @@ Dentro do dataset, `ano` e `mes` coincidem com as partições de mesmo nome quan
 | Quantias monetárias e valores exatos | `decimal(p,s)` | `p` e `s` declarados no contrato |
 | Datas | `date32` | Formatos declarados (abaixo) |
 | Instantes | `timestamp[us]` | Fuso conforme abaixo |
-| Hora do dia | `time64[us]` | Tipo `time`; formato `hms`, `hm` ou `hms_ou_hm` no contrato; nome `hora_*` |
+| Hora do dia | `time64[us]` | Tipo `time`; formato `hms`, `hm`, `hms_ou_hm`, `hhmm`, `hh` ou `hora_h` no contrato ([hora do dia](#hora-do-dia)); nome `hora_*` |
 | Flags com domínio conhecido | `bool` | Domínio `S`/`N`, `Sim`/`Não`, `0`/`1` |
 | Flag cujo domínio tem letra de legenda ou sigilo (`x`, `*`, `-`) | `string` | Não se perde o símbolo da fonte |
 | Baixa cardinalidade | `string` | O dicionário do Parquet já cobre; sem tipo `dictionary` no Arrow |
@@ -498,14 +498,24 @@ Data é `date32`. O contrato declara o **formato** da data na fonte; o conversor
 | `dmy_zero` | `15/03/2026`, `15/03/2026 00:00:00`, `15/03/2026 00:00:00Z` | 2026-03-15 (idem) |
 | `sas_zero` | `15JAN2020`, `15JAN2020:00:00:00`, `15MAI2020`, `15MAY2020` | 2020-01-15 (mês de 3 letras em português ou inglês, qualquer caixa; hora, minuto e segundo todos zero; outra hora é falha, nunca truncada) |
 | `dmy_mmm2` | `01/mar/12`, `01-MAR-12` | 2012-03-01 (mês de 3 letras em português ou inglês; ano de 2 dígitos com pivô 50: 00–49 → 2000–2049, 50–99 → 1950–1999; ano de 4 dígitos é falha, use `dmy` ou `mmm-aaaa`) |
+| `dmy_mmm4` | `14-Dez-2007`, `14/dez/2007`, `5-jul-2010` | 2007-12-14 (dia de 1 ou 2 dígitos; mês de 3 letras em português ou inglês, qualquer caixa; separador `-` ou `/`; ano de 4 dígitos). É o irmão de ano longo do `dmy_mmm2`, que recusa o ano de 4 dígitos: a coluna que mistura `14-Dez-2007` e `14-dez-07` declara `["dmy_mmm4", "dmy_mmm2"]` |
+| `ddmmaaaa` | `15032026` | 2026-03-15 (exatamente 8 dígitos, sem separador; dia e mês validados) |
+| `dmmaaaa` | `5032026` | 2026-03-05 (exatamente 7 dígitos: o zero à esquerda do dia se perdeu, como numa planilha que gravou a data como número) |
+| `dmy2` | `31/12/21`, `1/2/03` | 2021-12-31 (também com `-` e `.`; ano de 2 dígitos: **exige `pivo_ano`**; ano de 4 dígitos é falha, use `dmy`) |
+| `ddmmaa` | `211226` | 2026-12-21 (exatamente 6 dígitos, sem separador; ano de 2 dígitos: **exige `pivo_ano`**; dia e mês validados, então `290223` é falha). **5 dígitos (`10405`) não são lidos por este formato:** o zero perdido pode ser o do dia (01/04/05) ou o do mês (10/4/05), e adivinhar escolheria uma data errada em silêncio |
+| `dmmaa` | `10405` | 2005-04-01 (exatamente 5 dígitos: o zero perdido é o do **dia**; **exige `pivo_ano`**; o mês que não existe nessa leitura, `25705`, é falha). **Só se declara depois de conferir** que nenhum valor da coluna só cabe na outra leitura (mês de um dígito) e, de preferência, que a mesma entidade aparece em outro arquivo com a data completa; a leitura é uma decisão do contrato, registrada na descrição da coluna, com a contagem |
 | `mmm-aaaa` | `mar-2026`, `Mar/2026` | 2026-03-01 (meses em português ou inglês abreviados) |
 | `serial_excel` | `46096` | data pelo calendário serial do Excel (origem 1899-12-30) |
+
+##### Ano de dois dígitos: `pivo_ano`
+
+Os formatos de ano de dois dígitos (`dmy2`, `ddmmaa`, `dmmaa`, `sas2`; também o `dmy_mmm2`, que sem `pivo_ano` segue com 50) leem o ano pela chave `pivo_ano` da coluna (inteiro de 1 a 99): o ano **abaixo** do pivô é `20aa` e, **a partir** dele, `19aa` (`pivo_ano = 50`: `49` é 2049 e `50` é 1950; `pivo_ano = 30`: `29` é 2029 e `30` é 1930). `dmy2`, `ddmmaa`, `dmmaa` e `sas2` sem `pivo_ano` são erro de definição, e `pivo_ano` em coluna sem formato de ano de dois dígitos também; numa lista de formatos o pivô é um só. **O pivô se escolhe com a distribuição real da coluna**, não por convenção: o ano de dois dígitos que a fonte traz tem de cair longe do pivô (um intervalo vazio entre o último `20aa` e o primeiro `19aa` observados) e o pivô fica dentro dele; a descrição da coluna diz o intervalo medido. Entra no `contract.sha256` só nas colunas que o declaram.
 
 Data que só informa o mês (`aaaamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast. `ymd_zero` e `dmy_zero` servem para fontes que gravam a data como instante com hora zerada; uma hora diferente de zero é falha de cast. `sas_zero` serve para datas gravadas pelo SAS como `DATE9` ou como `DATETIME` com hora zerada; havendo hora real, a coluna é `timestamp` com formato `sas` ou `dmy_hms`.
 
 ##### Mais de um formato na mesma coluna
 
-Quando uma coluna mistura formatos entre as eras do arquivo, o contrato declara uma lista: `formato = ["dmy_zero", "sas_zero", "dmy_mmm2"]`. Os formatos são tentados em ordem e o primeiro que reconhece o valor vence; o valor só é falha de cast se nenhum casar. Os formatos devem ser mutuamente exclusivos; a ordem só decide quando dois casam com o mesmo texto (`202412` é `aaaamm` e `serial_excel`). Uma lista de um item equivale ao formato simples. A lista, na ordem, entra no `contract.sha256`.
+Quando uma coluna mistura formatos entre as eras do arquivo, o contrato declara uma lista: `formato = ["dmy_zero", "sas_zero", "dmy_mmm2"]`. Os formatos são tentados em ordem e o primeiro que reconhece o valor vence; o valor só é falha de cast se nenhum casar. Os formatos devem ser mutuamente exclusivos; a ordem só decide quando dois casam com o mesmo texto (`202412` é `aaaamm` e `serial_excel`). **Formatos que leem os mesmos dígitos não ficam na mesma lista (erro de definição):** `ddmmaa` não pode ficar junto de `serial_excel` nem de `aaaamm`, e `dmmaa` não pode ficar junto de `serial_excel`. Seis dígitos como `290223` não existem como data em `ddmmaa`, mas são um número de série válido (2694-08-07) em `serial_excel` e um mês e ano em `aaaamm`: na lista, a data impossível de um formato sairia do outro como uma data qualquer, sem contar como falha. Se a coluna mistura de verdade, separe-a em duas ou escolha um só formato e deixe o resto virar nulo e ser contado. (Os pares mais antigos que já se sobrepõem, como `aaaamm` e `serial_excel`, ficam como estão.) Uma lista de um item equivale ao formato simples. A lista, na ordem, entra no `contract.sha256`.
 
 #### Limpeza de texto
 
@@ -550,7 +560,18 @@ Formatos de instante: `iso`, `dmy_hms` e `sas` (`15JAN2020:13:45:30`, segundos o
 
 #### Hora do dia
 
-O tipo `time` guarda a hora sem data (`time64[us]`, sem fuso) e exige `formato`: `hms` (`13:45:30`, `9:05:00.5`; fração até 6 dígitos), `hm` (`13:45`) ou `hms_ou_hm`. A hora vai até 23 (`24:00:00` é falha), minuto e segundo até 59. Coluna que mistura data e hora é `timestamp`; `hora_*` é só hora.
+O tipo `time` guarda a hora sem data (`time64[us]`, sem fuso) e exige `formato`. A hora vai até 23 (`24:00:00` é falha), minuto e segundo até 59. Coluna que mistura data e hora é `timestamp`; `hora_*` é só hora.
+
+| Formato | Exemplo na fonte | Resultado |
+|---|---|---|
+| `hms` | `13:45:30`, `9:05:00.5` | 13:45:30 (fração até 6 dígitos) |
+| `hm` | `13:45` | 13:45:00 |
+| `hms_ou_hm` | `13:45`, `13:45:30` | os dois acima |
+| `hhmm` | `0730`, `1945` | 07:30 (exatamente 4 dígitos; `2400` e `1960` são falha; com o zero à esquerda perdido, `730`, **não** converte) |
+| `hh` | `13` | 13:00:00 (exatamente 2 dígitos, a hora cheia; `7` não converte) |
+| `hora_h` | `15h00`, `7h30`, `13h`, `23H00` | 15:00, 07:30, 13:00, 23:00 (1 ou 2 dígitos de hora, `h` em qualquer caixa e 2 dígitos de minuto, ou só a hora cheia; `24h`, `23h60`, `15h5`, `15h00min` e `15 h 00` são falha) |
+
+Os formatos aceitam lista (`["hms_ou_hm", "hhmm", "hh", "hora_h"]`) e não se sobrepõem entre si: cada um lê um desenho de dígitos diferente. **Antes de declarar `hhmm` e `hh`, confira que os dígitos soltos da coluna são mesmo hora do dia** (e não dias, minutos ou uma quantidade): um `16` lido como `16:00` é uma decisão do contrato, que deve citar a conferência (a mesma entidade aparecendo noutro arquivo com `16:00`). O valor que não é hora (`09:0016:00`, dois horários colados; `2:30 PM`; `14:00h`) é falha de cast, nunca um palpite.
 
 #### Decimal ou float
 
@@ -559,6 +580,21 @@ O tipo `time` guarda a hora sem data (`time64[us]`, sem fuso) e exige `formato`:
 - Trocar uma coluna de `float64` para `decimal` altera somas nos consumidores; a troca é decisão do contrato revisada junto com os consumidores.
 
 Formatos numéricos aceitos em `float64` e `decimal(p,s)` (o separador é o declarado em `separador_decimal`): decimal sem parte inteira (`,64`, `-,5`, `.5`) vale e nunca é ambíguo; notação científica usa o separador da coluna (`2,99E-2`, `1.5e3`); em `decimal(p,s)` o valor só vale se couber exatamente em `s` casas, sem arredondar (`2,99E-2` falha em `decimal(18,2)` e vale em `decimal(18,4)`). Inteiros não aceitam notação científica nem fração não nula. Sem `separador_decimal`, `1,000` e `1.234` são ambíguos e contam como falha. `separador_decimal = "ambos"` (só `float64` e `decimal(p,s)`) declara que a coluna usa `.` ou `,` como separador decimal e nunca separador de milhar: `-12,5`, `12.5`, `,5` e `1,5E-3` valem; `1,000` vale 1,0 e `1.234` vale 1,234; `1.234,56`, `1,234.56`, `1,2,3` e `1.2.3` são falha. É escolha explícita do contrato, que assume que a fonte nunca usa milhar; inteiros não aceitam `ambos`.
+
+**Espaço como separador de milhar** (`separador_milhar = "espaco"`, em `int32`, `int64`, `float64` e `decimal(p,s)`): `2 154,00` vale 2154,00. O separador é um espaço, um espaço não separável (U+00A0) ou um espaço não separável estreito (U+202F) entre grupos de **exatamente três dígitos**; as casas decimais seguem o `separador_decimal` da coluna (`","`, `"."`; sem declarar ou `"ambos"`, qualquer um) e `1 234,567` e `1 234.567` valem 1234,567 (o espaço já é o milhar, então o outro separador é o decimal). Soma-se às regras da coluna e não tira nenhuma (`1.008,00` segue valendo, no modo automático). Falham, e contam: grupo que não tem três dígitos (`2 15`, `2  154`), mistura de ponto e espaço (`1 234.567,8`), inteiro sem o grupo inicial de 1 a 3 dígitos (`1234 567`) e o espaço estreito nas pontas ou junto do prefixo. A coluna que mistura `2.706,10`, `2,963.26` e `2 154,00` fica no modo automático com `separador_milhar = "espaco"`. Só entra no `contract.sha256` e no TOML da coluna que o declara.
+
+#### Coordenadas em graus, minutos e segundos
+
+`float64` com `formato` lê a coordenada em graus, minutos e segundos como **graus decimais WGS 84** (sul e oeste negativos): `dms_lat` e `dms_lon` para o desenho com marcas e `dms_lat_dp` e `dms_lon_dp` para o desenho com dois-pontos. O valor não é arredondado: é `(graus * 3600 + minutos * 60 + segundos) / 3600`, uma só divisão de uma soma exata de segundos. Nos dois motores o resultado é o mesmo, bit a bit.
+
+| Formato | Exemplo na fonte | Resultado |
+|---|---|---|
+| `dms_lat` | `23°32'51"S`, `23 32 51.2 S`, `-23 32 51.2` | -23.5475 (graus de 1 a 3 dígitos, minutos e segundos de 1 ou 2, fração dos segundos até 9 dígitos com ponto ou vírgula; as marcas são `°`, `'`, `"` e variantes, ou só espaços; hemisfério `N` ou `S`, uma letra, antes dos graus, depois dos segundos ou entre os segundos e as aspas, **ou** um sinal, exatamente um dos dois) |
+| `dms_lon` | `046°38'20"E`, `46 38 20 W` | 46.6389 (igual, com `E W L O`) |
+| `dms_lat_dp` | `-12:29:43,653`, `12:29:43S` | -12.4955 (graus, minutos e segundos separados por dois-pontos, **sem marcas**, segundos com vírgula ou ponto; hemisfério como sinal **ou** letra, exatamente um dos dois: `12:29:43` sozinho é falha) |
+| `dms_lon_dp` | `-48:10:05,2`, `48:10:05W` | -48.1681 (igual, eixo de longitude) |
+
+São falha de cast (contam em `quantilica.cast_nulls`, nunca nulo silencioso): sem hemisfério nem sinal, sinal junto com letra, duas letras, letra do outro eixo (`E` numa latitude: indica a coluna trocada), segundos ausentes, graus ou minutos decimais, forma compacta (`233251S`), minutos ou segundos a partir de 60 e valor fora de ±90 (latitude) ou ±180 (longitude). **São formatos distintos de propósito:** `dms_lat` e `dms_lon` não aceitam dois-pontos e os `_dp` não aceitam marcas nem espaços, para que um contrato já existente nunca mude de resultado ao ganhar um irmão; uma coluna que mistura os dois desenhos precisa de um tratamento prévio no conversor. `dms_*` e `dms_*_dp` não combinam com `separador_decimal`, `separador_milhar`, `remover_prefixo` nem `remover_sufixo` (erro de definição) e só valem em `float64`, um por coluna. Os nomes são `latitude` e `longitude` (glossário), e a descrição da coluna diz quando a fonte traz também a coordenada decimal, que é a preferida.
 
 #### Nulos, sentinelas e falha de cast
 
@@ -613,6 +649,10 @@ descricao = "Indica fundo exclusivo."
 | `limpeza` | não | `aparar` ou `digitos`, só para `string` ([limpeza de texto](#limpeza-de-texto)) |
 | `tamanho` | não | com `digitos`, comprimento do resultado (zeros à esquerda; mais dígitos é falha) |
 | `verdadeiro`, `falso` | para `bool` | domínios do booleano |
+| `formato` (lista) | não | `["dmy_mmm4", "dmy_mmm2"]`: os formatos são tentados em ordem ([mais de um formato](#mais-de-um-formato-na-mesma-coluna)) |
+| `pivo_ano` | com `dmy2`, `ddmmaa`, `dmmaa` ou `sas2` | 1 a 99: o ano de dois dígitos abaixo dele é `20aa`, o resto `19aa` ([ano de dois dígitos](#ano-de-dois-dígitos-pivo_ano)) |
+| `separador_decimal` | para número não inteiro | `","`, `"."` ou `"ambos"` |
+| `separador_milhar` | não | `"espaco"`, em coluna numérica: `2 154,00` ([formatos numéricos](#decimal-ou-float)) |
 | `max_invalid_frac` | não | padrão `0.001` |
 | `descricao` | sim | o que a coluna é |
 | `unidade` | não | unidade de medida ou moeda |
