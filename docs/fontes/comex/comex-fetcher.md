@@ -85,7 +85,7 @@ O catálogo tem 10 grupos e 164 entradas. Além dos grupos de transação, do `a
 quantilica comex convert -i ./data --lake /caminho/do/lake
 ```
 
-- **Transações** (`exp`, `imp`, `exp-mun`, `imp-mun`, `exp-nbm`, `imp-nbm`): Parquet particionado por `ano=<ano>` (inteiro), lido do CSV com separador `;` e `latin-1`. As colunas de código (`co_ncm`, `co_pais`, `co_mun`...) ficam sempre texto, para não perder zero à esquerda.
+- **Transações** (`exp`, `imp`, `exp-mun`, `imp-mun`, `exp-nbm`, `imp-nbm`): Parquet particionado por `ano=<ano>` (inteiro), lido do CSV com separador `;` e `latin-1`. As colunas de código (`codigo_ncm`, `codigo_pais`, `codigo_municipio_ibge`...) ficam sempre texto, para não perder zero à esquerda.
 - **Tabelas de referência** (`auxiliary-tables`, `repetro`, `validacao`, `ncm-vigente`): sem partição.
 - **XLSX vira um Parquet por aba**, com chave composta `<arquivo>__<aba>`, sem extensão nem carimbo `@data` na base e com a aba normalizada em `snake_case` (`tabelas-auxiliares@20240315.xlsx` + aba `Tabela 1.1` → `tabelas-auxiliares__tabela_1_1`). Abas vazias ficam de fora; planilha sem nenhuma aba com dados é erro contado. Os nomes de coluna viram `snake_case` e só são convertidos para número quando todo valor converte — nada de virar nulo em silêncio.
 - **ZIP vira um Parquet por membro** CSV/XLSX, extraído em streaming para não depender de memória livre. A chave combina arquivo, membro e, quando o membro é um XLSX, a aba dele (`TABELAS_AUXILIARES.zip` + `tabelas.xlsx` + `Tabela 2` → `TABELAS_AUXILIARES__tabelas_xlsx_tabela_2`). Membro de outro tipo ou ZIP sem nenhum membro tabular é **erro contado**, nunca ignorado em silêncio.

@@ -166,7 +166,7 @@ uv add comex-fetcher --index https://index.quantilica.com/simple/
 
     Para baixar tudo, use `quantilica inmet sync -o ./dados --workers 4`; `--dry-run` lista os arquivos sem baixar.
 
-    Saída esperada: os ZIPs em `./dados/bdmep/<ano>/` e um Parquet por ano em `./lake/inmet/bdmep/ano=<ano>/inmet-bdmep_<ano>.parquet`, com colunas em `snake_case`, `data_hora` em UTC e ausência de medida como nulo.
+    Saída esperada: os ZIPs em `./dados/bdmep/<ano>/` e um Parquet por ano em `./lake/inmet/bdmep/ano=<ano>/inmet-bdmep_<ano>.parquet`, com colunas em `snake_case`, `data_hora_observacao` em UTC e ausência de medida como nulo.
 
     ```python
     from pathlib import Path
@@ -178,9 +178,9 @@ uv add comex-fetcher --index https://index.quantilica.com/simple/
 
     # Temperatura média do ar por UF e ano
     print(
-        bdmep.group_by("uf", "ano")
+        bdmep.group_by("sigla_uf", "ano")
         .agg(pl.col("temperatura_ar").mean())
-        .sort("uf", "ano")
+        .sort("sigla_uf", "ano")
         .collect()
     )
     ```

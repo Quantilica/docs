@@ -51,44 +51,44 @@ nordeste = ["AL", "BA", "CE", "MA", "PB", "PE", "PI", "RN", "SE"]
 
 # Chuva por estação e ano; só estações com ao menos 80% das horas do ano medidas
 por_estacao = (
-    bdmep.filter(pl.col("uf").is_in(nordeste))
-    .group_by("uf", "ano", "codigo_wmo")
+    bdmep.filter(pl.col("sigla_uf").is_in(nordeste))
+    .group_by("sigla_uf", "ano", "codigo_wmo")
     .agg(
-        pl.col("precipitacao").sum().alias("mm_ano"),
-        pl.col("precipitacao").count().alias("horas_medidas"),
+        pl.col("precipitacao_total").sum().alias("mm_ano"),
+        pl.col("precipitacao_total").count().alias("horas_medidas"),
     )
     .filter(pl.col("horas_medidas") >= 0.8 * 8760)
 )
 
 # Média das estações de cada UF, por ano
 chuva_anual = (
-    por_estacao.group_by("uf", "ano")
+    por_estacao.group_by("sigla_uf", "ano")
     .agg(pl.col("mm_ano").mean(), pl.len().alias("estacoes"))
-    .sort("uf", "ano")
+    .sort("sigla_uf", "ano")
     .collect()
 )
 ```
 
-O `scan_dataset` lê o lake de forma preguiçosa e traz `ano`, a partição Hive, como coluna (`int`). O INMET já chega tratado pelo conversor: colunas em `snake_case`, `data_hora` em UTC e a ausência de medida (`-9999` ou campo vazio, conforme o ano) como nulo, de modo que `sum` e `count` ignoram as horas sem leitura.
+O `scan_dataset` lê o lake de forma preguiçosa e traz `ano`, a partição Hive, como coluna (`int`). O INMET já chega tratado pelo conversor: colunas em `snake_case`, `data_hora_observacao` em UTC e a ausência de medida (`-9999` ou campo vazio, conforme o ano) como nulo, de modo que `sum` e `count` ignoram as horas sem leitura.
 
 ### 3. Reta de tendência por estado
 
 ```python
 # Mínimos quadrados por UF: inclinação = cov(ano, chuva) / var(ano)
 tend = (
-    chuva_anual.filter(pl.len().over("uf") >= 5)
+    chuva_anual.filter(pl.len().over("sigla_uf") >= 5)
     .with_columns(
-        (pl.cov("ano", "mm_ano") / pl.col("ano").var()).over("uf").alias("mm_por_ano")
+        (pl.cov("ano", "mm_ano") / pl.col("ano").var()).over("sigla_uf").alias("mm_por_ano")
     )
     .with_columns(
         (
-            pl.col("mm_ano").mean().over("uf")
-            + pl.col("mm_por_ano") * (pl.col("ano") - pl.col("ano").mean().over("uf"))
+            pl.col("mm_ano").mean().over("sigla_uf")
+            + pl.col("mm_por_ano") * (pl.col("ano") - pl.col("ano").mean().over("sigla_uf"))
         ).alias("tendencia")
     )
 )
 
-print(tend.group_by("uf").agg(pl.col("mm_por_ano").first(), pl.col("estacoes").max()))
+print(tend.group_by("sigla_uf").agg(pl.col("mm_por_ano").first(), pl.col("estacoes").max()))
 ```
 
 A coluna `mm_por_ano` é a inclinação da reta (milímetros a mais ou a menos por ano) e `estacoes` conta quantas estações entraram na média de cada ano.
@@ -103,7 +103,7 @@ reta = base.mark_line(strokeDash=[6, 4], color="gray").encode(y="tendencia:Q")
 (
     alt.layer(chuva, reta, data=tend)
     .properties(width=220, height=160)
-    .facet("uf:N", columns=3)
+    .facet("sigla_uf:N", columns=3)
     .properties(title="Chuva anual média por estação — Nordeste")
     .save("estiagem.html")
 )
@@ -121,7 +121,7 @@ O Altair aceita o DataFrame do Polars direto, sem passar por pandas.
 
 - **Cobertura desigual.** A rede automática começa pequena: o ZIP de 2000 tem 5 estações e o de 2006, 154; o de 2025, 594 arquivos. A coluna `estacoes` mostra isso por estado, e a média por UF de um ano com uma única estação é a chuva de um ponto, não do estado.
 - **Só estações automáticas.** O BDMEP entregue por este fetcher traz as estações automáticas, com leitura horária; não inclui as estações convencionais do INMET.
-- **Precipitação horária.** A coluna `precipitacao` é o total horário em mm; o acumulado do ano é a soma das horas com medida. Estações com falhas longas somam menos do que choveu, e por isso a receita descarta as com menos de 80% das horas do ano.
+- **Precipitação horária.** A coluna `precipitacao_total` é o total horário em mm; o acumulado do ano é a soma das horas com medida. Estações com falhas longas somam menos do que choveu, e por isso a receita descarta as com menos de 80% das horas do ano.
 - **Estações se mudam.** Alguns códigos mudaram de localização ao longo do tempo. O `inmet-fetcher` preserva o código WMO, mas confira latitude e longitude antes de assumir continuidade.
 - **El Niño domina a variabilidade.** 2015-16 e 2023 são anos atípicos. Para tendência, considere os ciclos.
 

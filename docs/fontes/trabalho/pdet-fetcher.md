@@ -62,37 +62,34 @@ Já `columns` e `convert --dataset` aceitam nomes de datasets individuais (em `c
 
 ## Cookbook Analítico: Lendo a gigantesca RAIS sem estourar a memória
 
-Uma vez que você baixou a base da RAIS e do CAGED usando o `quantilica pdet pipeline` (que já converte os `.7z` irregulares para o lake Parquet particionado, com todas as colunas de dados em texto/`VARCHAR`), você lidará com dezenas de gigabytes em disco.
+Uma vez que você baixou a base da RAIS e do CAGED usando o `quantilica pdet pipeline` (que já converte os `.7z` irregulares para o lake Parquet particionado, com as colunas tipadas pelo contrato: códigos como texto, valores, datas e indicadores já convertidos), você lidará com dezenas de gigabytes em disco.
 
 A melhor maneira de analisar fluxos de trabalho é usar a API Lazy do Polars (ou DuckDB). O Polars criará um grafo de execução e enviará os filtros de agregação **diretamente para o motor de leitura do Parquet**, trazendo para a RAM apenas os poucos bytes necessários da tabela final.
 
 ```python
+from pathlib import Path
+
 import polars as pl
+from quantilica.analytics.lake import scan_dataset
 
-# Mapeia os vínculos da RAIS no lake Hive (particionado por ano e região)
-df_rais = pl.scan_parquet(
-    "parquet/pdet/rais-vinculos/**/*.parquet",
-    hive_partitioning=True,
-)
+# Mapeia os vínculos da RAIS no lake Hive (particionado por ano e região).
+# O esquema muda entre os anos (a CNAE 2.0 só existe a partir de 2004);
+# `scan_dataset` unifica as colunas de todos os arquivos.
+df_rais = scan_dataset(Path("lake/pdet/rais-vinculos"))
 
-# Qual foi o salário médio por gênero no setor de TI (CNAE 6204-0) até 2022?
-# (Arquivos até 2022 usam 'sexo_trabalhador' e 'vl_remun_media_nom' com vírgula decimal;
-# republicações 2023+ usam 'sexo' e 'vl_rem_media_nom' com ponto decimal.)
+# Qual foi o salário médio por sexo no setor de TI (CNAE 6204-0) até 2022?
+# (No lake, as séries antigas e as republicações recentes usam os mesmos nomes
+# e a remuneração já vem como decimal, sem conversão de texto.)
 analise_ti = (
     df_rais
     .filter(pl.col("ano") <= 2022)
-    .filter(pl.col("cnae_2_0_subclasse").str.starts_with("62040"))  # Filtro executado direto no disco!
-    .group_by(["ano", "sexo_trabalhador"])
+    .filter(pl.col("codigo_cnae_2_subclasse").str.starts_with("62040"))  # Filtro executado direto no disco!
+    .group_by(["ano", "codigo_sexo"])
     .agg(
-        pl.col("vl_remun_media_nom")
-        .str.strip_chars()
-        .str.replace(",", ".")
-        .cast(pl.Float64, strict=False)
-        .mean()
-        .alias("salario_medio"),
+        pl.col("valor_remuneracao_media_nominal").mean().alias("salario_medio"),
         pl.len().alias("total_trabalhadores"),
     )
-    .sort(["ano", "sexo_trabalhador"])
+    .sort(["ano", "codigo_sexo"])
     .collect()  # O processamento massivo só ocorre aqui
 )
 

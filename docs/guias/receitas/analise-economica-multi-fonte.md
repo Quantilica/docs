@@ -44,7 +44,7 @@ quantilica pdet convert -i data/pdet --lake lake --dataset novo-caged-mov
 
 Para um teste com poucos meses, gere o plano com `quantilica pdet check novo-caged -o data/pdet --out plano.json`, deixe no JSON só os itens que quiser e baixe com `quantilica pdet sync --from-plan plano.json -o data/pdet`. O painel final cobre os meses que as três fontes têm em comum.
 
-O Novo CAGED chega ao lake em `lake/pdet/novo-caged-mov/ano=<ano>/mes=<mês>/novo-caged-mov_<AAAAMM>.parquet`, com as colunas como texto.
+O Novo CAGED chega ao lake em `lake/pdet/novo-caged-mov/ano=<ano>/mes=<mês>/novo-caged-mov_<AAAAMM>.parquet`, com as colunas tipadas (saldo inteiro, salário decimal, códigos como texto).
 
 ### 2. Buscar o IPCA via SIDRA
 
@@ -114,20 +114,20 @@ from quantilica.analytics.lake import scan_dataset
 caged = scan_dataset(Path("lake/pdet/novo-caged-mov"))
 
 salario_admissao = (
-    caged.filter(pl.col("saldomovimentacao") == "1")  # +1 = admissão
+    caged.filter(pl.col("saldo_movimentacao") == 1)  # +1 = admissão
     .with_columns(
         pl.date(pl.col("ano"), pl.col("mes").cast(pl.Int32), 1).alias("month"),
-        pl.col("salario").str.replace(",", ".").cast(pl.Float64, strict=False),
+        pl.col("valor_salario").cast(pl.Float64),
     )
-    .filter(pl.col("salario") > 0)
+    .filter(pl.col("valor_salario") > 0)
     .group_by("month")
-    .agg(pl.col("salario").median().alias("salario_admissao"))
+    .agg(pl.col("valor_salario").median().alias("salario_admissao"))
     .sort("month")
     .collect()
 )
 ```
 
-O salário vem como texto com vírgula decimal (`1800,00`), daí o `replace` antes do `cast`. A mediana, e não a média, porque a coluna traz valores absurdos que distorcem a média.
+O salário (`valor_salario`) já vem como decimal no lake; o `cast` para `Float64` só facilita a mediana. A mediana, e não a média, porque a coluna traz valores absurdos que distorcem a média.
 
 ### 5. Combinar e analisar
 
@@ -176,7 +176,7 @@ painel.write_parquet("data/macro_mensal.parquet")
 
 ## Variações
 
-- **Saldo de emprego**: some `saldomovimentacao` por mês (admissões menos desligamentos) em vez do salário.
+- **Saldo de emprego**: some `saldo_movimentacao` por mês (admissões menos desligamentos) em vez do salário.
 - **Adicionar PIB**: tabela SIDRA 1620 (índice de volume trimestral do PIB, variável 583; confira com `quantilica ibge-sidra info 1620`). Útil para testar a correlação do yield com o ciclo econômico.
 - **Recortar por estado ou setor**: filtre o CAGED por `uf` (código IBGE de 2 dígitos) ou `secao` (seção da CNAE) antes de agregar.
 

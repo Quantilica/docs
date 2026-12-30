@@ -57,7 +57,7 @@ Entre 1997 e 2026 são cerca de 32 milhões de linhas de exportação e 47 milh�
 
 ### 2. Consultar com DuckDB
 
-As colunas do lake são texto (`co_ano`, `co_mes`, `vl_fob`, `co_pais`...), então a query converte o que precisa. O ano também vem do nome do diretório (`ano=1997`) e o DuckDB o expõe como a coluna `ano`.
+O lake traz as colunas tipadas e com nomes conformados: `mes` (inteiro), `valor_fob_usd` (inteiro, em USD), `codigo_ncm`, `codigo_pais` e `sigla_uf` (texto, com os zeros à esquerda dos códigos). O ano vem do nome do diretório (`ano=1997`) e o DuckDB o expõe como a coluna `ano`.
 
 ```python
 import duckdb
@@ -67,15 +67,15 @@ con = duckdb.connect()
 balanca = con.sql("""
     WITH exportacoes AS (
         SELECT
-            make_date(CAST(co_ano AS INTEGER), CAST(co_mes AS INTEGER), 1) AS mes,
-            SUM(CAST(vl_fob AS BIGINT)) AS exportacao
+            make_date(CAST(ano AS INTEGER), mes, 1) AS mes,
+            SUM(valor_fob_usd) AS exportacao
         FROM read_parquet('lake/comex/exp/**/*.parquet')
         GROUP BY ALL
     ),
     importacoes AS (
         SELECT
-            make_date(CAST(co_ano AS INTEGER), CAST(co_mes AS INTEGER), 1) AS mes,
-            SUM(CAST(vl_fob AS BIGINT)) AS importacao
+            make_date(CAST(ano AS INTEGER), mes, 1) AS mes,
+            SUM(valor_fob_usd) AS importacao
         FROM read_parquet('lake/comex/imp/**/*.parquet')
         GROUP BY ALL
     )
@@ -94,23 +94,23 @@ print(balanca.tail(12))
 
 ## O que está acontecendo
 
-- **Sem carregar tudo em memória.** O DuckDB lê do Parquet só as colunas que a query usa (`co_ano`, `co_mes` e `vl_fob`) e agrega por arquivo, de modo que o resultado cabe numa tabela de poucas centenas de linhas, uma por mês.
+- **Sem carregar tudo em memória.** O DuckDB lê do Parquet só as colunas que a query usa (`ano`, `mes` e `valor_fob_usd`) e agrega por arquivo, de modo que o resultado cabe numa tabela de poucas centenas de linhas, uma por mês.
 - **Glob no `read_parquet`.** `'lake/comex/exp/**/*.parquet'` agrega todos os anos de uma vez e reconhece as partições Hive (`ano=...`) sozinho.
 - **`.pl()` no fim.** Materializa o resultado final em Polars (requer `polars` e `pyarrow`, que o extra `analysis` instala) para uso posterior; só o que coube no `SELECT` final fica em memória.
 
 ## Pegadinhas
 
-- **`co_ano`, `co_mes` e `vl_fob` são texto.** O lake guarda as colunas do Comex Stat como texto, com os zeros à esquerda dos códigos. Por isso o `CAST` na query e o `make_date` para reconstruir a data do mês.
-- **`vl_fob` está em USD.** A fonte informa dólar FOB nominal, sem deflator nem câmbio. Para a balança em reais, junte com a cotação cambial (SGS 1 do BCB, pelo `bcb-sgs-fetcher`) — mas para a evolução, o dólar é o padrão.
+- **`ano` e `mes` são colunas separadas.** O lake guarda o ano na partição e o mês como inteiro; o `make_date` reconstrói a data do mês. Os códigos (`codigo_ncm`, `codigo_pais`) são texto, com os zeros à esquerda.
+- **`valor_fob_usd` está em USD.** A fonte informa dólar FOB nominal, sem deflator nem câmbio. Para a balança em reais, junte com a cotação cambial (SGS 1 do BCB, pelo `bcb-sgs-fetcher`) — mas para a evolução, o dólar é o padrão.
 - **O ano corrente é parcial.** O arquivo do ano em curso cresce a cada mês; confira até que mês ele vai antes de ler o último ponto da série como queda.
 - **NCM começa em 1997.** De 1989 a 1996 a fonte usa a NBM, outra classificação, em datasets separados (`exp-nbm` e `imp-nbm`). Não una os dois.
 
 ## Variações
 
-- **Top 10 produtos exportados** — `GROUP BY co_ncm`, com join na tabela `lake/comex/auxiliary-tables/ncm.parquet`.
-- **Concentração geográfica** — `GROUP BY co_pais`, com join em `lake/comex/auxiliary-tables/pais.parquet` (colunas `co_pais` e `no_pais`); por exemplo, os maiores destinos de 2024 com `WHERE ano = 2024`.
-- **Análise por estado** — `GROUP BY sg_uf_ncm` em vez de mês.
-- **Saldo bilateral com a China** — filtre `co_pais = '160'` (China) nas duas pontas e plote.
+- **Top 10 produtos exportados** — `GROUP BY codigo_ncm`, com join na tabela `lake/comex/auxiliary-tables/ncm.parquet`.
+- **Concentração geográfica** — `GROUP BY codigo_pais`, com join em `lake/comex/auxiliary-tables/pais.parquet` (colunas `codigo_pais` e `nome_pais`); por exemplo, os maiores destinos de 2024 com `WHERE ano = 2024`.
+- **Análise por estado** — `GROUP BY sigla_uf` em vez de mês.
+- **Saldo bilateral com a China** — filtre `codigo_pais = '160'` (China) nas duas pontas e plote.
 
 ## Veja também
 
