@@ -585,7 +585,7 @@ Formatos numéricos aceitos em `float64` e `decimal(p,s)` (o separador é o decl
 
 #### Coordenadas em graus, minutos e segundos
 
-`float64` com `formato` lê a coordenada em graus, minutos e segundos como **graus decimais WGS 84** (sul e oeste negativos): `dms_lat` e `dms_lon` para o desenho com marcas e `dms_lat_dp` e `dms_lon_dp` para o desenho com dois-pontos. O valor não é arredondado: é `(graus * 3600 + minutos * 60 + segundos) / 3600`, uma só divisão de uma soma exata de segundos. Nos dois motores o resultado é o mesmo, bit a bit.
+`float64` com `formato` lê a coordenada em graus, minutos e segundos como **graus decimais** (sul e oeste negativos), no datum da própria fonte: o motor não transforma a referência, então a descrição da coluna diz qual é (SIRGAS 2000, WGS 84 ou "a fonte não declara"): `dms_lat` e `dms_lon` para o desenho com marcas e `dms_lat_dp` e `dms_lon_dp` para o desenho com dois-pontos. O valor não é arredondado: é `(graus * 3600 + minutos * 60 + segundos) / 3600`, uma só divisão de uma soma exata de segundos. Nos dois motores o resultado é o mesmo, bit a bit.
 
 | Formato | Exemplo na fonte | Resultado |
 |---|---|---|
