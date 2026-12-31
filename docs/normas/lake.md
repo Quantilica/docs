@@ -500,22 +500,50 @@ Data é `date32`. O contrato declara o **formato** da data na fonte; o conversor
 | `dmy_mmm2` | `01/mar/12`, `01-MAR-12` | 2012-03-01 (mês de 3 letras em português ou inglês; ano de 2 dígitos com pivô 50: 00–49 → 2000–2049, 50–99 → 1950–1999; ano de 4 dígitos é falha, use `dmy` ou `mmm-aaaa`) |
 | `dmy_mmm4` | `14-Dez-2007`, `14/dez/2007`, `5-jul-2010` | 2007-12-14 (dia de 1 ou 2 dígitos; mês de 3 letras em português ou inglês, qualquer caixa; separador `-` ou `/`; ano de 4 dígitos). É o irmão de ano longo do `dmy_mmm2`, que recusa o ano de 4 dígitos: a coluna que mistura `14-Dez-2007` e `14-dez-07` declara `["dmy_mmm4", "dmy_mmm2"]` |
 | `ddmmaaaa` | `15032026` | 2026-03-15 (exatamente 8 dígitos, sem separador; dia e mês validados) |
-| `dmmaaaa` | `5032026` | 2026-03-05 (exatamente 7 dígitos: o zero à esquerda do dia se perdeu, como numa planilha que gravou a data como número) |
+| `dmmaaaa` | `5032026` | 2026-03-05 (exatamente 7 dígitos: o zero à esquerda do dia se perdeu, como numa planilha que gravou a data como número; só ano `19xx`/`20xx`) |
+| `ddmaaaa` | `1092014` | 2014-09-10 (exatamente 7 dígitos: dia de 2 dígitos e o zero à esquerda do **mês** se perdeu; só ano `19xx`/`20xx`; nunca combine com `dmmaaaa` na mesma coluna sem critério, pois 7 dígitos admitem as duas leituras) |
+| `mdy` | `9/21/2014`, `09-21-2014` | 2014-09-21 (mês primeiro, depois dia, ambos com 1 ou 2 dígitos, e ano de 4 dígitos; separadores `/`, `-` ou `.`) |
 | `dmy2` | `31/12/21`, `1/2/03` | 2021-12-31 (também com `-` e `.`; ano de 2 dígitos: **exige `pivo_ano`**; ano de 4 dígitos é falha, use `dmy`) |
 | `ddmmaa` | `211226` | 2026-12-21 (exatamente 6 dígitos, sem separador; ano de 2 dígitos: **exige `pivo_ano`**; dia e mês validados, então `290223` é falha). **5 dígitos (`10405`) não são lidos por este formato:** o zero perdido pode ser o do dia (01/04/05) ou o do mês (10/4/05), e adivinhar escolheria uma data errada em silêncio |
 | `dmmaa` | `10405` | 2005-04-01 (exatamente 5 dígitos: o zero perdido é o do **dia**; **exige `pivo_ano`**; o mês que não existe nessa leitura, `25705`, é falha). **Só se declara depois de conferir** que nenhum valor da coluna só cabe na outra leitura (mês de um dígito) e, de preferência, que a mesma entidade aparece em outro arquivo com a data completa; a leitura é uma decisão do contrato, registrada na descrição da coluna, com a contagem |
+| `aammdd` | `240131` | 2024-01-31 (exatamente 6 dígitos, sem separador, ano primeiro; ano de 2 dígitos: **exige `pivo_ano`**) |
+| `aamm` | `9902` | 1999-02-01 (exatamente 4 dígitos, competência com ano de 2 dígitos, primeiro dia do mês: **exige `pivo_ano`**) |
 | `mmm-aaaa` | `mar-2026`, `Mar/2026` | 2026-03-01 (meses em português ou inglês abreviados) |
 | `serial_excel` | `46096` | data pelo calendário serial do Excel (origem 1899-12-30) |
 
 ##### Ano de dois dígitos: `pivo_ano`
 
-Os formatos de ano de dois dígitos (`dmy2`, `ddmmaa`, `dmmaa`, `sas2`; também o `dmy_mmm2`, que sem `pivo_ano` segue com 50) leem o ano pela chave `pivo_ano` da coluna (inteiro de 1 a 99): o ano **abaixo** do pivô é `20aa` e, **a partir** dele, `19aa` (`pivo_ano = 50`: `49` é 2049 e `50` é 1950; `pivo_ano = 30`: `29` é 2029 e `30` é 1930). `dmy2`, `ddmmaa`, `dmmaa` e `sas2` sem `pivo_ano` são erro de definição, e `pivo_ano` em coluna sem formato de ano de dois dígitos também; numa lista de formatos o pivô é um só. **O pivô se escolhe com a distribuição real da coluna**, não por convenção: o ano de dois dígitos que a fonte traz tem de cair longe do pivô (um intervalo vazio entre o último `20aa` e o primeiro `19aa` observados) e o pivô fica dentro dele; a descrição da coluna diz o intervalo medido. Entra no `contract.sha256` só nas colunas que o declaram.
+Os formatos de ano de dois dígitos (`dmy2`, `ddmmaa`, `dmmaa`, `aammdd`, `aamm`, `sas2`; também o `dmy_mmm2` e o `dmy_mmm2_opt`, que sem `pivo_ano` seguem com 50) leem o ano pela chave `pivo_ano` da coluna (inteiro de 1 a 99): o ano **abaixo** do pivô é `20aa` e, **a partir** dele, `19aa` (`pivo_ano = 50`: `49` é 2049 e `50` é 1950; `pivo_ano = 30`: `29` é 2029 e `30` é 1930). `dmy2`, `ddmmaa`, `dmmaa`, `aammdd`, `aamm` e `sas2` sem `pivo_ano` são erro de definição, e `pivo_ano` em coluna sem formato de ano de dois dígitos também; numa lista de formatos o pivô é um só. **O pivô se escolhe com a distribuição real da coluna**, não por convenção: o ano de dois dígitos que a fonte traz tem de cair longe do pivô (um intervalo vazio entre o último `20aa` e o primeiro `19aa` observados) e o pivô fica dentro dele; a descrição da coluna diz o intervalo medido. Entra no `contract.sha256` só nas colunas que o declaram.
 
-Data que só informa o mês (`aaaamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast. `ymd_zero` e `dmy_zero` servem para fontes que gravam a data como instante com hora zerada; uma hora diferente de zero é falha de cast. `sas_zero` serve para datas gravadas pelo SAS como `DATE9` ou como `DATETIME` com hora zerada; havendo hora real, a coluna é `timestamp` com formato `sas` ou `dmy_hms`.
+Data que só informa o mês (`aaaamm`, `aamm`, `mmaaaa`, `mmm-aaaa`) vira o **primeiro dia do mês**, e a coluna se chama `competencia` ou `data_competencia`. Data impossível (`31/02/2026`) é falha de cast. `ymd_zero` e `dmy_zero` servem para fontes que gravam a data como instante com hora zerada; uma hora diferente de zero é falha de cast. `sas_zero` serve para datas gravadas pelo SAS como `DATE9` ou como `DATETIME` com hora zerada; havendo hora real, a coluna é `timestamp` com formato `sas` ou `dmy_hms`.
 
 ##### Mais de um formato na mesma coluna
 
-Quando uma coluna mistura formatos entre as eras do arquivo, o contrato declara uma lista: `formato = ["dmy_zero", "sas_zero", "dmy_mmm2"]`. Os formatos são tentados em ordem e o primeiro que reconhece o valor vence; o valor só é falha de cast se nenhum casar. Os formatos devem ser mutuamente exclusivos; a ordem só decide quando dois casam com o mesmo texto (`202412` é `aaaamm` e `serial_excel`). **Formatos que leem os mesmos dígitos não ficam na mesma lista (erro de definição):** `ddmmaa` não pode ficar junto de `serial_excel` nem de `aaaamm`, e `dmmaa` não pode ficar junto de `serial_excel`. Seis dígitos como `290223` não existem como data em `ddmmaa`, mas são um número de série válido (2694-08-07) em `serial_excel` e um mês e ano em `aaaamm`: na lista, a data impossível de um formato sairia do outro como uma data qualquer, sem contar como falha. Se a coluna mistura de verdade, separe-a em duas ou escolha um só formato e deixe o resto virar nulo e ser contado. (Os pares mais antigos que já se sobrepõem, como `aaaamm` e `serial_excel`, ficam como estão.) Uma lista de um item equivale ao formato simples. A lista, na ordem, entra no `contract.sha256`.
+Quando uma coluna mistura formatos entre as eras do arquivo, o contrato declara uma lista: `formato = ["dmy_zero", "sas_zero", "dmy_mmm2"]`. Os formatos são tentados em ordem e o primeiro que reconhece o valor vence; o valor só é falha de cast se nenhum casar. Os formatos devem ser mutuamente exclusivos; a ordem só decide quando dois casam com o mesmo texto (`202412` é `aaaamm` e `serial_excel`). **Formatos que leem os mesmos dígitos não ficam na mesma lista (erro de definição):** `ddmmaa` não pode ficar junto de `serial_excel`, `aaaamm` nem `aammdd`, e `dmmaa` não pode ficar junto de `serial_excel`. Seis dígitos como `290223` não existem como data em `ddmmaa`, mas são um número de série válido (2694-08-07) em `serial_excel`, um mês e ano em `aaaamm` ou uma data em `aammdd`: na lista, a data impossível de um formato sairia do outro como uma data qualquer, sem contar como falha. Se a coluna mistura de verdade, separe-a em duas ou escolha um só formato e deixe o resto virar nulo e ser contado. (Os pares mais antigos que já se sobrepõem, como `aaaamm` e `serial_excel`, ficam como estão.) Uma lista de um item equivale ao formato simples. A lista, na ordem, entra no `contract.sha256`.
+
+##### Critério de datas e faixa plausível (`data_minima` e `data_maxima`)
+
+Coluna que a fonte define como data fica com o tipo `date` (ou `timestamp`/`timestamp_utc`, quando há hora real). Sujeira de preenchimento ou erro histórico na fonte não é motivo para rebaixar a coluna para `string`: o valor que não converte segue a [política de falha de cast](#nulos-sentinelas-e-falha-de-cast), vira nulo e é contado em `quantilica.cast_nulls`.
+
+**Quando manter `texto_*`.** A coluna só permanece como `string` (`texto_*`) quando o texto original carrega informação que o tipo `date` não representa:
+
+- **datas parciais**, com dia ou mês zerados ou só o ano (como `DTOBITO` e `DTNASC` do SIM e do SINASC no DATASUS);
+- **datas misturadas com códigos de outro domínio** na mesma coluna (como `DT_MOTCOB` no SIA-PS e no SIA-SAD, que mistura datas com códigos de motivo/CID);
+- **sentinelas de data com significado próprio** que o consumidor precisa distinguir de ausência (como `900001` ou ano `9000` no CNES para indicar equipe não desativada ou ausência de portaria);
+- **datas sem ano** (`dd/mm`, como as doses vacinais `DT_DOSE_*` do `sinan-antr`), em que o ano não deve ser inferido.
+
+Quando parte relevante dos valores é data completa válida (os três primeiros casos acima), a coluna original fica como `texto_*` **e** ganha uma coluna derivada `data_*` (ou `competencia_*`) do tipo `date` ao lado, marcada com `derivada = true` ([Colunas derivadas](#colunas-derivadas)), nula onde o texto é parcial, sentinela ou inválido.
+
+**Faixa plausível.** Colunas `date`, `timestamp` e `timestamp_utc` podem declarar `data_minima` e `data_maxima` no contrato (em outros tipos é erro de definição):
+
+- Ambas aceitam data ISO fixa `AAAA-MM-DD` (em TOML, também literal de data nativa); `data_minima` posterior a `data_maxima` é erro de definição.
+- `data_maxima` aceita também a palavra `"geracao"`: o conversor informa a data de geração do arquivo bruto por `DataContract.com_geracao(data)` (no DATASUS, a data do carimbo `@AAAAMMDD` do nome do bruto); quando o conversor não informa data (`None`), a coluna fica sem limite superior.
+- As duas pontas são **inclusivas** e a comparação é sempre pelo dia (em `timestamp_utc`, pelo dia em UTC).
+- Um valor convertido fora de `[data_minima, data_maxima]` vira **nulo** e conta como **falha de cast** em `quantilica.cast_nulls` e `quantilica.cast_report`, entrando na checagem de `max_invalid_frac` exatamente como um valor que não converte. A regra vale tanto na leitura de texto (DuckDB e Polars) quanto no cast direto de colunas que já chegam tipadas.
+- Em uma lista de formatos (`formato = [...]`), a faixa é aplicada a cada formato antes do `COALESCE`: se o primeiro formato produz uma data fora da faixa, o formato seguinte ainda pode tentar ler o texto.
+- `data_minima` e `data_maxima` **entram no `contract.sha256`** apenas nas colunas que as declaram. Com `data_maxima = "geracao"`, o que entra no hash é a palavra `"geracao"`, de modo que a data de cada arquivo não altera a assinatura do contrato.
+
+Como referência, o DATASUS adota `1850-01-01` para nascimento, `1900-01-01` para eventos da vida do paciente anteriores ao sistema (vacina, tratamento anterior, primeira diálise, alvará, portaria), `1975-01-01` para eventos do próprio sistema e `data_maxima = "geracao"` (omitida em datas de fim, vencimento, validade ou previsão).
 
 #### Limpeza de texto
 
@@ -599,11 +627,42 @@ São falha de cast (contam em `quantilica.cast_nulls`, nunca nulo silencioso): s
 #### Nulos, sentinelas e falha de cast
 
 - **Nulo** é a ausência de valor; texto vazio vira nulo em toda coluna que não é `string`. Em `string`, o vazio é nulo também quando o contrato o lista em `sentinelas`.
-- **Sentinelas são declaradas por coluna** (`sentinelas = ["-", "NI", "99999999"]`) e viram nulo. Não existe sentinela global: `-9999` pode ser um valor legítimo em outra coluna ou fonte.
-- **Falha de cast** é um valor que não é sentinela nem nulo e não converte para o tipo da coluna. A fração tolerada por coluna é `max_invalid_frac` (padrão `0.001`, isto é, 0,1% das linhas do arquivo).
-    - Acima do limite, a conversão **falha** com erro que diz a coluna, o tipo, a fração e alguns valores de exemplo. Nada é gravado.
-    - Abaixo do limite, o valor vira nulo e a contagem entra no rodapé, em `quantilica.cast_nulls` (`{"data_nascimento": 3}`). Nada se perde em silêncio.
+- **Sentinelas são declaradas por coluna** (`sentinelas = ["-", "NI", "99999999"]`) e viram nulo. Não existe sentinela global: `-9999` pode ser um valor legítimo em outra coluna ou fonte. Em coluna de código, o valor de "ignorado" (`9`, `99`, `999999`) **não** entra em `sentinelas`: ele é valor do domínio ([Domínios como dado](#domínios-como-dado)).
+- **Falha de cast** é um valor que não é sentinela nem nulo e não converte para o tipo da coluna, ou uma data/instante convertida fora de `[data_minima, data_maxima]`. A fração tolerada por coluna é `max_invalid_frac` (padrão `0.001`, isto é, 0,1% dos valores tentados — não nulos e não sentinelas — do arquivo), configurável no `[dataset]` (padrão de todas as colunas) ou em cada `[[coluna]]`.
+    - Acima do limite, a conversão **falha** com erro que diz a coluna, o tipo, a fração e até cinco valores de exemplo. Nada é gravado.
+    - Abaixo ou no limite, o valor vira nulo e a contagem entra no rodapé, em `quantilica.cast_nulls` (`{"data_nascimento": 3}`) e `quantilica.cast_report` (`{"data_nascimento": {"falhas": 3, "tentados": 5000, "limite": 0.001}}`). Nada se perde em silêncio.
 - Coluna com `cast_nulls` acima do limite no rodapé é achado da auditoria ([seção 8](#8-verificação-e-conformidade-check_dataset)).
+
+##### Fontes que nunca recusam arquivo (`max_invalid_frac = 1.0`)
+
+Uma fonte com sujeira histórica espalhada por muitos arquivos pode optar por **nunca recusar um arquivo por falha de cast**, declarando `max_invalid_frac = 1.0` na seção `[dataset]` do contrato. Como a checagem falha apenas quando `falhas / max(tentados, 1) > limite` e `falhas <= tentados`, o limite `1.0` nunca barra o arquivo — nem em coluna 100% inválida, nem em coluna declarada `obrigatoria = true` (`obrigatoria` exige apenas que a coluna exista na fonte). Todo valor que não converte ou cai fora da faixa continua virando nulo e sendo registrado em `quantilica.cast_nulls` e `quantilica.cast_report` no rodapé do Parquet.
+
+O padrão do ecossistema continua sendo `0.001`. Adotar `max_invalid_frac = 1.0` traz um **risco explícito**: sem recusa, uma mudança de formato ou de layout na fonte — ou um `formato` mal declarado no contrato — pode transformar uma coluna inteira em nulos sem interromper a conversão. Por isso, a opção só deve ser usada quando o custo de deixar arquivos inteiros fora do lake supera esse risco (como no DATASUS, em que o limite de 0,1% recusava 4.918 arquivos de 16 conjuntos por valores inválidos em colunas de data), sempre precedida de medição das frações de falha no bruto real para corrigir formatos por era antes da conversão, e acompanhada pela leitura de `quantilica.cast_nulls` e `quantilica.cast_report` nos rodapés.
+
+#### Colunas derivadas
+
+Quando um campo da fonte precisa ser decodificado ou desdobrado para uso analítico sem descartar o valor original, o conversor pode gerar **colunas derivadas** antes da conformação ao contrato, mantendo a coluna bruta no dataset. Exemplos do DATASUS: a decodificação da idade em `idade_unidade`, `idade_quantidade` e `idade_anos` (preservando `codigo_idade`, `codigo_unidade_idade` etc.) e a extração de `data_*` a partir de `texto_*` em colunas com datas parciais ou mistas.
+
+No contrato TOML, a coluna derivada declara duas chaves opcionais:
+
+- `derivada = true` (booleano; padrão `false`);
+- `derivada_de = ["CAMPO_1", "CAMPO_2"]` (lista de nomes não vazios dos campos ou colunas da fonte dos quais o valor sai; **obrigatória** quando `derivada = true`).
+
+Ambas são chaves **só de documentação** e **ficam fora do `contract.sha256`**: alterá-las não reconverte o lake. Como a lógica de derivação roda no conversor antes do contrato, uma correção nessa lógica não muda a assinatura do contrato e exige subir a revisão do conversor (ou usar `--force`) para regravar arquivos já existentes.
+
+#### Domínios como dado
+
+Códigos de classificação permanecem brutos (`string`) nas tabelas de dados ([Códigos como `string`](#códigos-como-string)), inclusive os códigos de "ignorado" ou "não informado", que não viram nulo por sentinela. Em vez de substituir o código pelo rótulo dentro da tabela de fatos — o que perde o código, funde "ignorado" com ausência e obriga a reconverter a base a cada correção de rótulo —, as tabelas de códigos e rótulos podem ser gravadas no próprio lake como **datasets de domínio**, com vigência temporal quando a fonte publicar versões históricas.
+
+No DATASUS, por exemplo, os arquivos `.cnv` e `.dbf` dos pacotes auxiliares do TabWin viram os datasets `dominio-comum` (tabelas compartilhadas com conteúdo idêntico entre sistemas) e `dominio-<sistema>` (tabelas próprias de cada sistema), além de `dominio-colunas`, gerado a partir dos contratos (com `quantilica.generated_from` no rodapé) para permitir rotulagem por junção sem ler arquivos TOML.
+
+No contrato de colunas de cada dataset de dados, o vínculo entre uma coluna codificada e sua tabela de domínio é declarado por quatro chaves opcionais:
+
+- `dominio = "<dataset>/<tabela>"`: tabela principal de rótulos no formato `<dataset>/<tabela>` em minúsculas (`^[a-z0-9][a-z0-9_.-]*/[a-z0-9][a-z0-9_.-]*$`; ex.: `dominio = "dominio-sia/sexo"`).
+- `dominio_posicao` e `dominio_tamanho`: inteiros `>= 1` opcionais (**só válidos quando `dominio` está declarado**), indicando a posição inicial (base 1) e o comprimento da fatia do valor quando só parte de um código composto corresponde ao domínio.
+- `dominios_agrupamento = ["<dataset>/<tabela>", ...]`: lista opcional de tabelas de agrupamento (faixas, capítulos, regiões) no mesmo formato `<dataset>/<tabela>`.
+
+Todas essas chaves são **só de documentação e ficam fora do `contract.sha256`**: preencher, revisar ou corrigir domínios nos contratos não altera a assinatura e não reconverte os Parquets de dados.
 
 #### Contrato de colunas
 
@@ -650,13 +709,18 @@ descricao = "Indica fundo exclusivo."
 | `tamanho` | não | com `digitos`, comprimento do resultado (zeros à esquerda; mais dígitos é falha) |
 | `verdadeiro`, `falso` | para `bool` | domínios do booleano |
 | `formato` (lista) | não | `["dmy_mmm4", "dmy_mmm2"]`: os formatos são tentados em ordem ([mais de um formato](#mais-de-um-formato-na-mesma-coluna)) |
-| `pivo_ano` | com `dmy2`, `ddmmaa`, `dmmaa` ou `sas2` | 1 a 99: o ano de dois dígitos abaixo dele é `20aa`, o resto `19aa` ([ano de dois dígitos](#ano-de-dois-dígitos-pivo_ano)) |
+| `pivo_ano` | com `dmy2`, `ddmmaa`, `dmmaa`, `aammdd`, `aamm` ou `sas2` | 1 a 99: o ano de dois dígitos abaixo dele é `20aa`, o resto `19aa` ([ano de dois dígitos](#ano-de-dois-dígitos-pivo_ano)) |
+| `data_minima`, `data_maxima` | não | faixa plausível (`AAAA-MM-DD`; `data_maxima` aceita `"geracao"`) em `date`, `timestamp` e `timestamp_utc`; entram no `contract.sha256` ([faixa plausível](#critério-de-datas-e-faixa-plausível-data_minima-e-data_maxima)) |
 | `separador_decimal` | para número não inteiro | `","`, `"."` ou `"ambos"` |
 | `separador_milhar` | não | `"espaco"`, em coluna numérica: `2 154,00` ([formatos numéricos](#decimal-ou-float)) |
-| `max_invalid_frac` | não | padrão `0.001` |
+| `max_invalid_frac` | não | padrão `0.001` (também no `[dataset]`; `1.0` nunca recusa o arquivo) |
 | `descricao` | sim | o que a coluna é |
 | `unidade` | não | unidade de medida ou moeda |
 | `chave_cruzamento` | não | `true` se a coluna serve para cruzar com outros datasets |
+| `dominio` | não | `<dataset>/<tabela>` da tabela de domínio; só documentação, fora do `contract.sha256` ([domínios como dado](#domínios-como-dado)) |
+| `dominio_posicao`, `dominio_tamanho` | não | com `dominio`, posição inicial (base 1) e tamanho da fatia do código; fora do `contract.sha256` |
+| `dominios_agrupamento` | não | lista de `<dataset>/<tabela>` de tabelas de agrupamento; fora do `contract.sha256` |
+| `derivada`, `derivada_de` | não | `derivada = true` exige `derivada_de` (campos/colunas de origem); só documentação, fora do `contract.sha256` ([colunas derivadas](#colunas-derivadas)) |
 | `anos` | não | `[primeiro, ultimo]`: a entrada vira uma [série anual](#serie-anual), uma coluna por ano; exige o marcador `{ano}` em `nome` e em cada `nome_na_fonte` |
 
 **Casamento do cabeçalho.** O cabeçalho da fonte casa, ignorando caixa, acento e pontuação, com `nome_na_fonte` ou com o nome da própria coluna. O nome da coluna é sinônimo **só dela**, e um `nome_na_fonte` declarado por outra coluna tem **prioridade** sobre ele: com `cnpj` e `cnpj_basico` (`nome_na_fonte = ["CNPJ"]`) no mesmo contrato, o cabeçalho `CNPJ` vai para `cnpj_basico`, e `cnpj` só recebe o seu `nome_na_fonte` (por exemplo `CNPJ_FUNDO`). É erro de definição duas colunas declararem o mesmo `nome_na_fonte`, ou terem nomes que só diferem em pontuação (`ano_mes` e `anomes`).
