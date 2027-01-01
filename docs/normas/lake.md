@@ -378,7 +378,7 @@ Bases históricas de microdados brasileiros (como RAIS, CAGED, ENEM, Censo Escol
 Para manter a leitura unificada em todo o dataset via `scan_dataset()` e DuckDB:
 
 - **Contrato unificado**: define o superconjunto canônico de colunas, com nome no lake e tipo fixo, na nomenclatura da [§9.4](#94-colunas-nomes-tipos-nulos-e-opções-do-parquet). Contratos em Python (`DataContract`) e contratos em TOML (`<dataset_id>.columns.toml`) valem igualmente.
-- **Mapeamento de aliases históricos**: os sinônimos por era (`nome_na_fonte`, no contrato TOML, ou o `EraSchemaResolver`) traduzem nomes legados de safras antigas para os nomes canônicos antes da escrita.
+- **Mapeamento de aliases históricos**: os sinônimos por era (`nome_na_fonte`, no contrato TOML) traduzem nomes legados de safras antigas para os nomes canônicos antes da escrita.
 - **Preenchimento explícito com `NULL` tipado**: colunas ausentes em determinada era histórica devem ser projetadas como `NULL` com o tipo do contrato (`pl.lit(None, dtype=...)` no Polars ou `CAST(NULL AS <TIPO>)` no DuckDB), assegurando que todos os arquivos Parquet do dataset compartilhem o mesmo schema PyArrow. Coluna do contrato nunca é gravada com o tipo `null`.
 
 ### 9.2 Preservação de zeros à esquerda e códigos alfanuméricos (`pl.String`)
