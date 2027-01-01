@@ -123,7 +123,7 @@ gdp = pl.read_parquet("gdp_raw.parquet")
 # Cast e enriquecimento explícitos
 gdp = gdp.with_columns([
     pl.col("V").cast(pl.Float64, strict=False).alias("value"),
-    pl.col("D2C").alias("period"),
+    pl.col("D3C").alias("period"),
 ]).select(["period", "value"])
 
 gdp = gdp.with_columns(
@@ -234,12 +234,13 @@ gdp = pl.read_parquet("gdp.parquet")  # colunas: period, value
 # Emprego anual via RAIS — agregado para join
 rais = (
     pl.read_parquet("rais_2023.parquet")
-    .group_by("state")
+    .group_by("sector")
     .agg(pl.col("employee_id").count().alias("employment"))
 )
 
 # Tabelas externas (CNAE → setor humano)
-sectors = pl.read_csv("cnae_sectors.csv")
+# (código como texto: lido como número, "01" perderia o zero e não casaria)
+sectors = pl.read_csv("cnae_sectors.csv", schema_overrides={"sector_code": pl.String})
 
 enriched = rais.join(
     sectors,
