@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-MODELO = '''
+MODELO = """
 CATEGORIES: dict[str, str] = {
     "parquet_corrompido": "Parquet que não abre",
     "cast_nulls_alto": "falhas de cast no rodapé acima do limite",
 }
-'''
+"""
 
 
 def _raiz(tmp_path: Path) -> Path:
@@ -66,10 +66,11 @@ def test_tabela_sondas_conta_as_declaradas(gerar_tabelas):
 
 def test_hook_substitui_so_o_bloco_marcado(gerar_tabelas, tmp_path, monkeypatch):
     monkeypatch.setenv("QUANTILICA_ANALYTICS_DIR", str(_raiz(tmp_path)))
-    pagina = SimpleNamespace(
-        file=SimpleNamespace(src_path="guias/lake-maquina-nova.md"), url="x/"
+    pagina = SimpleNamespace(file=SimpleNamespace(src_path="guias/lake-maquina-nova.md"), url="x/")
+    md = (
+        "antes\n<!-- tabelas:inicio audit-categorias -->\n"
+        "velho\n<!-- tabelas:fim audit-categorias -->\ndepois\n"
     )
-    md = "antes\n<!-- tabelas:inicio audit-categorias -->\nvelho\n<!-- tabelas:fim audit-categorias -->\ndepois\n"
     saida = gerar_tabelas.on_page_markdown(md, pagina, {}, None)
     assert "velho" not in saida
     assert "`dominio_inexistente`" in saida
@@ -83,10 +84,20 @@ def test_tabela_editorial_funde_registro_e_observacoes(gerar_tabelas):
             {"id": "b", "nome": "Fonte B"},
         ],
         [
-            {"id": "a", "label": "Fonte A (host)", "status": "✅ estável",
-             "data": "2026-12-14", "observacao": "respondeu 200"},
-            {"id": "a", "label": "Fonte A espelho", "status": "⚠️ intermitente",
-             "data": "2026-12-14", "observacao": "cai à tarde"},
+            {
+                "id": "a",
+                "label": "Fonte A (host)",
+                "status": "✅ estável",
+                "data": "2026-12-14",
+                "observacao": "respondeu 200",
+            },
+            {
+                "id": "a",
+                "label": "Fonte A espelho",
+                "status": "⚠️ intermitente",
+                "data": "2026-12-14",
+                "observacao": "cai à tarde",
+            },
         ],
     )
     assert tabela.count("Fonte A") == 2
@@ -114,8 +125,9 @@ def test_detalhe_pipelines_do_manifesto_e_transforms(gerar_tabelas, tmp_path):
 
 def test_hook_sem_fonte_mantem_o_fallback(gerar_tabelas, tmp_path, monkeypatch):
     monkeypatch.setenv("QUANTILICA_ANALYTICS_DIR", str(tmp_path / "nada"))
-    pagina = SimpleNamespace(
-        file=SimpleNamespace(src_path="guias/lake-maquina-nova.md"), url="x/"
+    pagina = SimpleNamespace(file=SimpleNamespace(src_path="guias/lake-maquina-nova.md"), url="x/")
+    md = (
+        "<!-- tabelas:inicio audit-categorias -->\n"
+        "fallback\n<!-- tabelas:fim audit-categorias -->\n"
     )
-    md = "<!-- tabelas:inicio audit-categorias -->\nfallback\n<!-- tabelas:fim audit-categorias -->\n"
     assert gerar_tabelas.on_page_markdown(md, pagina, {}, None) == md

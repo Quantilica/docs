@@ -59,13 +59,21 @@ ACOES: dict[str, str] = {
     "fora_do_layout": "mova ou apague",
     "leitores": "leia a mensagem do achado",
     "manifesto_divergente": "confira se um build está rodando; rode o build de novo",
-    "parquet_fora_do_manifesto": "publique/atualize o manifesto com um build novo ou apague o Parquet órfão",
+    "parquet_fora_do_manifesto": (
+        "publique/atualize o manifesto com um build novo ou apague o Parquet órfão"
+    ),
     "nome_coluna": "renomeie a coluna no contrato/conversor e reconstrua a fonte",
-    "tipo_proibido": "corrija o tipo no contrato (regra por categoria da norma) e reconstrua a fonte",
+    "tipo_proibido": (
+        "corrija o tipo no contrato (regra por categoria da norma) e reconstrua a fonte"
+    ),
     "tipo_instavel": "fixe o tipo no contrato de colunas e reconverta o dataset",
-    "cast_nulls_alto": "investigue as falhas de cast (rodapé `cast_report`); corrija formato/contrato e reconverta",
+    "cast_nulls_alto": (
+        "investigue as falhas de cast (rodapé `cast_report`); corrija formato/contrato e reconverta"
+    ),
     "schema_version_ausente": "informativo: reconverta o dataset quando for reconstruir a fonte",
-    "dominio_inexistente": "crie/sincronize o dataset de domínio no lake ou corrija o `dominio` no contrato",
+    "dominio_inexistente": (
+        "crie/sincronize o dataset de domínio no lake ou corrija o `dominio` no contrato"
+    ),
 }
 _ACAO_PADRAO = "leia a mensagem do achado; se persistir, reconverta o dataset"
 
@@ -98,10 +106,7 @@ def categorias_auditoria(raiz: Path) -> list[tuple[str, str, str]] | None:
                 mapa = ast.literal_eval(node.value)
             except (ValueError, SyntaxError):
                 return None
-            linhas = [
-                (cat, str(sig), ACOES.get(cat, _ACAO_PADRAO))
-                for cat, sig in mapa.items()
-            ]
+            linhas = [(cat, str(sig), ACOES.get(cat, _ACAO_PADRAO)) for cat, sig in mapa.items()]
             if "dominio_inexistente" not in mapa:
                 linhas.append(
                     (
@@ -134,9 +139,7 @@ def contagem_pipelines(raiz: Path) -> tuple[Counter, int, int] | None:
         return None
     dados = tomllib.loads(manifesto.read_text(encoding="utf-8"))
     pipelines = dados.get("pipelines") or {}
-    grupos = Counter(
-        str(conteudo.get("path", "")).split("/")[0] for conteudo in pipelines.values()
-    )
+    grupos = Counter(str(conteudo.get("path", "")).split("/")[0] for conteudo in pipelines.values())
     transforms = len(list(raiz.rglob("transform.toml")))
     return grupos, len(pipelines), transforms
 
@@ -188,12 +191,13 @@ def tabelas_detalhe_pipelines(raiz: Path) -> dict[str, str] | None:
 
     def por_grupo(grupo: str) -> str:
         corpo = ["| Pipeline | Conteúdo | Saída |", "|---|---|---|"]
-        for pid, conteudo in sorted(pipelines.items(), key=lambda kv: str(kv[1].get("path", ""))):
+        for conteudo in sorted(pipelines.values(), key=lambda c: str(c.get("path", ""))):
             caminho = str(conteudo.get("path", ""))
             if caminho.split("/")[0] != grupo:
                 continue
             corpo.append(
-                f"| `{caminho}` | {_esc(conteudo.get('description', ''))} | {_saidas_pipeline(raiz, caminho)} |"
+                f"| `{caminho}` | {_esc(conteudo.get('description', ''))} "
+                f"| {_saidas_pipeline(raiz, caminho)} |"
             )
         return "\n".join(corpo) + "\n"
 
@@ -238,7 +242,8 @@ def tabela_sondas(fetchers: list[dict]) -> str:
     for f in fetchers:
         sonda = f"[{_esc(f['health_url'])}]({f['health_url']})" if f.get("health_url") else "—"
         corpo.append(
-            f"| `{_esc(f.get('id', ''))}` — {_esc(f.get('nome', ''))} | {sonda} | {_esc(f.get('cadencia', '') or '—')} |"
+            f"| `{_esc(f.get('id', ''))}` — {_esc(f.get('nome', ''))} "
+            f"| {sonda} | {_esc(f.get('cadencia', '') or '—')} |"
         )
     return "\n".join(corpo) + "\n"
 
@@ -266,15 +271,17 @@ def tabela_editorial(fetchers: list[dict], observacoes: list[dict]) -> str:
         entradas = por_id.get(fid) or []
         if not entradas:
             corpo.append(
-                f"| **{_esc(f.get('nome', fid))}** (`{_esc(fid)}`) | ⬜ não verificado | — "
-                "| Sem observação editorial registrada; sondagem sob demanda com `quantilica health` |"
+                f"| **{_esc(f.get('nome', fid))}** (`{_esc(fid)}`) "
+                "| ⬜ não verificado | — "
+                "| Sem observação editorial registrada; "
+                "sondagem sob demanda com `quantilica health` |"
             )
             continue
         for obs in entradas:
             rotulo = str(obs.get("label") or f.get("nome", fid))
             corpo.append(
-                f"| **{_esc(rotulo)}** | {_esc(obs.get('status', ''))} | {_esc(obs.get('data', '—'))} "
-                f"| {_esc(obs.get('observacao', ''))} |"
+                f"| **{_esc(rotulo)}** | {_esc(obs.get('status', ''))} "
+                f"| {_esc(obs.get('data', '—'))} | {_esc(obs.get('observacao', ''))} |"
             )
     return "\n".join(corpo) + "\n"
 
@@ -323,9 +330,7 @@ def on_page_markdown(markdown, page, config, files):
             raiz_p = _raiz_irmao("QUANTILICA_PIPELINES_DIR", "quantilica-pipelines")
             contagem = contagem_pipelines(raiz_p)
             if contagem:
-                markdown = _substituir(
-                    markdown, "pipelines-contagem", tabela_pipelines(contagem)
-                )
+                markdown = _substituir(markdown, "pipelines-contagem", tabela_pipelines(contagem))
             detalhes = tabelas_detalhe_pipelines(raiz_p)
             if detalhes:
                 for nome, corpo in detalhes.items():
