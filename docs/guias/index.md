@@ -15,6 +15,7 @@ Páginas para quem já sabe o que quer fazer e precisa do caminho.
 | [Rotular com domínios](rotular-com-dominios.md) | Juntar os rótulos dos códigos de um dataset usando os domínios declarados no contrato |
 | [Migrar para contrato tipado](migrar-para-contrato-tipado.md) | Adotar o contrato de colunas num dataset já convertido, do rascunho `propor-contrato` à reconstrução da fonte |
 | [Ler formatos do governo](ler-formatos-do-governo.md) | CSV brasileiro resiliente, DBF/DBC do DATASUS e largura fixa, com as funções do analytics |
+| [Geoespacial no lake](geoespacial-no-lake.md) | Gravar e consultar geometrias: `geom_wkb`, `bbox_*`, saneamento e filtro por envelope |
 | [Documentar os dados](documentar-dados.md) | Manter as páginas de dataset do coletor: `docs variaveis`, `docs schema`, `docs check` |
 | [Criar um coletor novo](novo-fetcher.md) | Você quer acrescentar uma fonte de dados ao ecossistema: do `fetcher-template` à primeira release |
 | [Por perfil](perfis/index.md) | Você se reconhece como analista macro, cientista de saúde pública, engenheiro de dados ou pesquisador, e quer saber por onde começar |

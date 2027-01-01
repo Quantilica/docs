@@ -159,6 +159,8 @@ Para quem **escreve** com essas peças: [Escrever no lake](../guias/escrever-no-
 - `extract_wkb_and_bbox(...)`: GeoJSON, e com o extra `geo` também shapefile, GeoPackage, FlatGeobuf, KML e GML, para um DataFrame com `geom_wkb` e as colunas de bbox, já reprojetado para `target_epsg` (padrão 4674, SIRGAS 2000). Com `make_valid=True` (0.20.0) cada geometria é saneada no estilo do `ST_MakeValid` do PostGIS (`method=structure`, sem manter o que colapsa): o resultado ganha `geom_status` (`valida`, `reparada`, `vazia`, `ausente` ou `irreparavel`) e `geom_wkb_original` (o WKB da fonte nas feições `reparada` e `irreparavel`), e nenhum caso levanta erro. Exige `shapely` (>= 2.1, no extra `geo`).
 - `sanitize_geometry(geom)` faz o mesmo para uma geometria GeoJSON e devolve `SanitizedGeometry(status, wkb, original_wkb, bbox)`; `geometry_to_wkb(geom, make_valid=True)` devolve só o WKB saneado.
 
+Passo a passo de gravar e consultar esse resultado no lake em [Geoespacial no lake](../guias/geoespacial-no-lake.md).
+
 ```python
 from quantilica.analytics import get_dim_geo, mun_6_to_7
 

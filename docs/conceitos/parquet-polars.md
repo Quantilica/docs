@@ -415,5 +415,6 @@ df.write_parquet("rais_fixed.parquet")
 ## Saiba mais
 
 - [Padrões Práticos de dados](padroes-dados.md) — `Parquet em vez de CSV`, `Lazy evaluation`, `Memória para arquivos grandes`.
+- [Desempenho do lake](desempenho-do-lake.md) — opções canônicas de Parquet, custo da conformação tipada e CSV ultralargo, com medições repetíveis.
 - [Princípios de Design](principios.md#performance) — por que Parquet é o default do ecossistema.
 - [Documentação Polars](https://docs.pola.rs/) — referência oficial.

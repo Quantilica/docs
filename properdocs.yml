@@ -88,6 +88,7 @@ nav:
       - Rotular com domínios: guias/rotular-com-dominios.md
       - Migrar para contrato tipado: guias/migrar-para-contrato-tipado.md
       - Ler formatos do governo: guias/ler-formatos-do-governo.md
+      - Geoespacial no lake: guias/geoespacial-no-lake.md
       - Documentar os dados: guias/documentar-dados.md
       - Criar um coletor novo: guias/novo-fetcher.md
       - Por perfil:
@@ -116,6 +117,7 @@ nav:
       - Parquet + Polars: conceitos/parquet-polars.md
       - Contratos de dados: conceitos/contratos-de-dados.md
       - Evolução de layout (schema drift): conceitos/schema-drift.md
+      - Desempenho do lake: conceitos/desempenho-do-lake.md
       - Convenções de Armazenamento: conceitos/storage.md
       - Proveniência & Manifestos: conceitos/proveniencia.md
       - Bulk Load & Versionamento: conceitos/bulk-load.md
