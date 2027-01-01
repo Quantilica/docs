@@ -6,6 +6,7 @@ Tudo o que o site afirma com número de tamanho ou de tempo vem daqui. Cada scri
 |---|---|---|
 | CSV × Parquet: tamanhos e tempos de leitura | `measure_formats.py` | `data/results.json` |
 | Gráficos `compression_comparison.svg` e `read_performance.svg` | `charts.py` | `data/results.json` |
+| Gráficos das receitas (`curva_phillips.svg`, `taxa_real_selic.svg`, `yield_curve_*.svg`) | `receitas/gera.py` | baixados na hora, da fonte oficial |
 | Ganho de baixar em paralelo (threads) | `measure_downloads.py` | `data/downloads.json` |
 | Reuso de conexão e `AsyncSidraClient` × `SidraClient` | `measure_sidra_connections.py` | `data/sidra-connections.json` |
 | Tamanho da base de CNPJ, compactada e descompactada | `measure_remote_zip.py` | `data/cnpj-2026-09.json` |
@@ -29,6 +30,18 @@ uv run --with matplotlib --with numpy python benchmarks/charts.py
 
 uv run python benchmarks/measure_downloads.py   --out benchmarks/data/downloads.json
 uv run python benchmarks/measure_sidra_connections.py --out benchmarks/data/sidra-connections.json
+```
+
+Os gráficos das receitas usam os coletores da própria receita (`--only` escolhe um); os dados são baixados na hora:
+
+```bash
+uv pip install "altair[save]" ibge-sidra-fetcher bcb-sgs-fetcher "tesouro-direto-fetcher[analysis]" \
+    --extra-index-url https://index.quantilica.com/simple/ --index-strategy unsafe-best-match
+python benchmarks/receitas/gera.py --only phillips
+
+# curva do Tesouro: o CSV vem antes, pela CLI
+quantilica tesouro-direto sync taxas-dos-titulos-ofertados-pelo-tesouro-direto -o benchmarks/receitas/_data/tesouro
+python benchmarks/receitas/gera.py --only yield_curve
 ```
 
 Tamanho descompactado de um ZIP remoto, sem baixá-lo (lê só o fim do arquivo por `Range`):
