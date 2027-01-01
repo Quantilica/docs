@@ -24,7 +24,7 @@ Você baixou um arquivo com um coletor Quantilica. Ao lado dele há um `.manifes
 
 ```python
 from quantilica.core.manifests import DownloadManifest
-from quantilica.analytics.reader import SmartReader
+from quantilica.analytics.reader import read_brazilian_csv
 from quantilica.analytics.writer import to_parquet
 
 manifest = DownloadManifest.from_file(
@@ -35,7 +35,7 @@ manifest = DownloadManifest.from_file(
     producer="my-pipeline",
 )
 
-df = SmartReader().read("data/raw/dataset.csv")
+df = read_brazilian_csv("data/raw/dataset.csv")
 to_parquet(df, "data/processed/dataset.parquet", manifest=manifest)
 ```
 
@@ -50,7 +50,7 @@ Isso é **prova de proveniência**: meses depois, você consegue provar exatamen
 
 ## Recursos
 
-- **Reader multi-formato**: interface unificada (`SmartReader`) para CSV, Parquet, Excel (`.xlsx`/`.xls`) e JSON, mais `read_dbf` e `read_dbc` (DBF e DBC do DATASUS) e os layouts de largura fixa.
+- **Leitores dos formatos do governo**: CSV de dados abertos, `read_dbf` e `read_dbc` (DBF e DBC do DATASUS) e os layouts de largura fixa (veja [Leitura](#leitura-de-formatos-do-governo) abaixo).
 - **Fallback de encoding**: se o encoding pedido falhar, recua para `latin-1` — sem ter que adivinhar.
 - **Parquet otimizado**: compressão `zstd` e metadados de proveniência. `partition_by` não é suportado, porque a escrita é atômica.
 - **Data Contracts**: validação preventiva de schema — erro imediato se a fonte oficial alterar o layout.
@@ -128,8 +128,6 @@ gravar. Adaptadores de fonte puros como o [`bcb-sgs-fetcher`](../fontes/bcb/bcb-
 embutem Parquet nem contratos: a serialização fica a cargo da camada de ETL.
 
 ## Leitura de formatos do governo
-
-Além do `SmartReader` (`.read()` e `.scan()`, que aceitam o caminho ou um `DownloadManifest`):
 
 - `read_brazilian_csv` e `read_csv_resilient`: CSV de dados abertos (separador `;`, decimal `,`, codificação incerta, linhas quebradas); `normalize_brazilian_numbers`.
 - `quantilica.analytics.dbf`: `read_dbf` (dBase, sem dependências extras) e `read_dbc` (DBC do DATASUS; precisa de `datasus-dbc` ou `pyreaddbc` e diz o que instalar quando falta). Os valores saem como texto, e a tipagem fica a cargo do contrato.
