@@ -57,7 +57,7 @@ Todos vivem em `quantilica.core.<módulo>`. A tabela lista a API pública de cad
 
 | Módulo | O que faz |
 |---|---|
-| `http` | `HttpClient` e `AsyncHttpClient`: retentativas com backoff exponencial e jitter, retomada de download por `Range` (com `If-Range`, para nunca colar duas versões do arquivo), `download_with_manifest` (grava o arquivo, confere o tamanho e escreve o manifesto), política por host (`HostPolicy`), `head_or_get` e `is_remote_more_recent` |
+| `http` | `HttpClient` e `AsyncHttpClient`: retentativas com backoff exponencial e jitter, retomada de download por `Range` (com `If-Range`, para nunca colar duas versões do arquivo), `download_with_manifest` (grava o arquivo, confere o tamanho e escreve o manifesto), política por host (`HostPolicy`), `head_or_get`, `is_remote_more_recent` e `remote_zip_members` (lista os membros de um ZIP remoto sem baixá-lo inteiro) |
 | `ratelimit` | As peças por trás da `HostPolicy`: `TokenBucket` (espaçamento e rajada), `HostGuard` (penalidade de `429` por host) e `CircuitBreaker` (`CircuitOpenError`), mais `looks_like_maintenance_html` para páginas de manutenção |
 | `retry` | `retry_call`, `with_retry`, as versões assíncronas e `exponential_delay`, para falhas de rede e erros transientes |
 | `ftp` | `FtpClient`, `MonitoredFTP`, `ftp_connect`, `parse_ftp_list_line` (listagens UNIX e IIS) e `download_with_manifest` para as fontes em FTP |
