@@ -230,7 +230,7 @@ Nem todo servidor público suporta o fluxo HTTP ideal (`HEAD` retornando `ETag` 
 
 Portais públicos falham com frequência de duas formas silenciosas: **Soft-200** (o servidor responde `HTTP 200 OK`, mas entrega uma página HTML de erro ou bloqueio de WAF no lugar do dado) e **downloads truncados** (a conexão cai no meio do stream ou o servidor encerra uma resposta *chunked* sem `Content-Length` antes do fim do arquivo). Gravar esses artefatos diretamente no destino corrompe o armazenamento local e substitui a versão íntegra anterior.
 
-A partir do `quantilica-core` 0.34.0, `HttpClient.download_with_manifest` (e `AsyncHttpClient.download_with_manifest`) combina verificação de tamanho esperado, retomada condicional, frescor por tamanho e validação de payload no arquivo temporário **antes** do `os.replace` atômico:
+A partir do `quantilica-core` 0.34.0, `HttpClient.download_with_manifest` combina verificação de tamanho esperado, retomada condicional, frescor por tamanho e validação de payload no arquivo temporário **antes** do `os.replace` atômico:
 
 1. **Precedência do tamanho esperado**: o cliente determina o tamanho esperado do arquivo na seguinte ordem de prioridade:
    1. `Content-Length` da resposta HTTP;
