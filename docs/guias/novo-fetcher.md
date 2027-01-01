@@ -235,8 +235,13 @@ import re
 from pathlib import Path
 
 from quantilica.analytics.lake import DatasetSpec, SpecLakeConverter
+from quantilica.analytics.lake_comum import load_packaged_contract
 
 from exemplo_fetcher import __version__
+
+
+def contrato(dataset_id: str):
+    return load_packaged_contract("exemplo_fetcher", dataset_id)
 
 SOURCE_ID = "exemplo"
 
@@ -259,6 +264,7 @@ SPECS: dict[str, DatasetSpec] = {
         separator=";",
         encoding="utf-8",
         required=("produto", "valor"),
+        contract=contrato("vendas"),  # vendas.columns.toml em contratos/
     ),
 }
 
@@ -267,7 +273,7 @@ converter = SpecLakeConverter(SOURCE_ID, SPECS, version=__version__)
 
 (O `lake.py` gerado também traz o `try`/`except ImportError` que transforma a falta do extra numa mensagem com a instrução de instalação; mantenha-o.)
 
-O `DatasetSpec` declara o `dataset_id`, as chaves de partição, como obtê-las do nome do arquivo (`partitions_from`), o leitor (DuckDB por padrão; também Polars, largura fixa, Parquet e DBF), a codificação, o separador, as colunas obrigatórias (`required`: a conversão falha se alguma faltar, o que denuncia mudança de leiaute na fonte) e as renomeações de colunas. O `converter` implementa o contrato `datasets()` e `convert()` que o ecossistema descobre pelo entry point `quantilica.lake`. Códigos com zeros à esquerda e identificadores alfanuméricos têm de ficar como texto no lake (veja [Preservação de zeros à esquerda e códigos alfanuméricos](../normas/lake.md#92-preservação-de-zeros-à-esquerda-e-códigos-alfanuméricos-plstring)).
+O `DatasetSpec` declara o `dataset_id`, as chaves de partição, como obtê-las do nome do arquivo (`partitions_from`), o leitor (DuckDB por padrão; também Polars, largura fixa, Parquet e DBF), a codificação, o separador, as colunas obrigatórias (`required`: a conversão falha se alguma faltar, o que denuncia mudança de leiaute na fonte) e as renomeações de colunas. O `converter` implementa o contrato `datasets()` e `convert()` que o ecossistema descobre pelo entry point `quantilica.lake`. Códigos com zeros à esquerda e identificadores alfanuméricos têm de ficar como texto no lake (veja [Preservação de zeros à esquerda e códigos alfanuméricos](../normas/lake.md#92-preservação-de-zeros-à-esquerda-e-códigos-alfanuméricos-plstring)). O contrato de colunas tipado que acompanha a spec — arquivo, parsing, tolerância a falhas e hash — é explicado em [Contratos de dados](../conceitos/contratos-de-dados.md).
 
 ```bash
 uv run quantilica exemplo convert -i /dados/bruto/exemplo -o /dados/lake

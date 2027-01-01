@@ -181,11 +181,12 @@ Auditoria do lake /data/lake: APROVADO
 
 A primeira linha é o veredito: `APROVADO` ou `REPROVADO (N achados)`. Depois vêm os totais, a cobertura e, quando há, a lista de achados por categoria — cada uma diz o que fazer:
 
+<!-- tabelas:inicio audit-categorias -->
 | Categoria | O que significa | O que fazer |
 |---|---|---|
 | `parquet_corrompido` | Parquet que não abre ou com row group ilegível | reconverta o dataset com `--force` (suspeite de queda de energia) |
 | `membros_divergentes` | arquivo agrupado cujos membros não somam as suas linhas | reconverta o dataset |
-| `sem_proveniencia` | Parquet sem `origin_file` e `origin_sha256` no rodapé | reconverta o dataset |
+| `sem_proveniencia` | Parquet sem origin_file e origin_sha256 no rodapé | reconverta o dataset |
 | `sha256_divergente` | sha256 da origem difere do bruto ou do ledger | confira se o bruto local está desatualizado; senão, reconverta |
 | `origem_sem_bruto` | origem que não está no bruto | o bruto local está incompleto — baixe o que falta |
 | `origem_superada` | origem é uma versão anterior à vigente, com outro conteúdo | reconverta o dataset a partir da visão nova |
@@ -193,11 +194,22 @@ A primeira linha é o veredito: `APROVADO` ou `REPROVADO (N achados)`. Depois v�
 | `versao_duplicada` | o mesmo arquivo bruto, ou duas versões dele, no lake | reconverta o dataset |
 | `sem_parquet` | arquivo bruto vigente de fonte com conversor, sem Parquet | rode o `build` de novo; se for esperado, registre em `--exceptions` |
 | `particao_mista` | dataset com Parquets em profundidades de partição diferentes | reconverta o dataset |
-| `tmp_sobrando` | restos de escrita (`.tmp`) no lake | confira que nenhum build está rodando e apague |
-| `fora_do_layout` | Parquet fora de `<fonte>/<dataset>/` | mova ou apague |
-| `leitores` | erro do `check_dataset` (descritor, layout, rodapé ou leitores) | leia a mensagem do achado |
+| `tmp_sobrando` | restos de escrita (.tmp) no lake | confira que nenhum build está rodando e apague |
+| `fora_do_layout` | Parquet fora de <fonte>/<dataset>/ | mova ou apague |
+| `leitores` | erro do check_dataset (descritor, layout, rodapé ou leitores) | leia a mensagem do achado |
+| `manifesto_divergente` | arquivo do _build.json ausente, com outro tamanho, ou manifesto ilegível/ausente em modo somente leitura | confira se um build está rodando; rode o build de novo |
+| `parquet_fora_do_manifesto` | Parquet na fonte que o _build.json não lista | publique/atualize o manifesto com um build novo ou apague o Parquet órfão |
+| `nome_coluna` | coluna com nome fora do padrão do lake (checks_de_colunas) | renomeie a coluna no contrato/conversor e reconstrua a fonte |
+| `tipo_proibido` | coluna com tipo proibido ou que contradiz o nome (checks_de_colunas) | corrija o tipo no contrato (regra por categoria da norma) e reconstrua a fonte |
+| `tipo_instavel` | mesma coluna com tipos Arrow diferentes entre arquivos do dataset (checks_de_colunas) | fixe o tipo no contrato de colunas e reconverta o dataset |
+| `cast_nulls_alto` | falhas de cast no rodapé acima do limite (checks_de_colunas) | investigue as falhas de cast (rodapé `cast_report`); corrija formato/contrato e reconverta |
+| `schema_version_ausente` | Parquet sem quantilica.schema_version no rodapé (informativo) | informativo: reconverta o dataset quando for reconstruir a fonte |
+| `dominio_inexistente` | `dominio` (ou de agrupamento) declarado no contrato aponta para dataset/tabela inexistente no lake (`--dominios`) | crie/sincronize o dataset de domínio no lake ou corrija o `dominio` no contrato |
+<!-- tabelas:fim audit-categorias -->
 
-Arquivos sabidamente sem Parquet — os corrompidos na fonte, por exemplo — entram numa lista de exceções para não reprovar o audit: `--exceptions ARQ`, um caminho bruto por linha, aceitando padrões `fnmatch`. Outras flags: `--sources` (auditar só algumas fontes), `--workers` (threads que leem os rodapés), `--rehash` (recalcula o SHA-256 do bruto em vez de confiar no manifesto) e `--no-integrity` (lê só o rodapé, sem o último row group).
+As categorias de **colunas** (`nome_coluna`, `tipo_proibido`, `tipo_instavel`, `cast_nulls_alto`) só aparecem com `--colunas`, e `dominio_inexistente` só com `--dominios` (ver a [referência da CLI](../referencia/cli.md#lake-audit)); `schema_version_ausente` é informativa e não reprova a saída.
+
+Arquivos sabidamente sem Parquet — os corrompidos na fonte, por exemplo — entram numa lista de exceções para não reprovar o audit: `--exceptions ARQ`, um caminho bruto por linha, aceitando padrões `fnmatch`. Outras flags: `--sources` (auditar só algumas fontes), `--workers` (threads que leem os rodapés), `--rehash` (recalcula o SHA-256 do bruto em vez de confiar no manifesto), `--no-integrity` (lê só o rodapé, sem o último row group), `--colunas` com `--cast-nulls-max-frac` (confere colunas contra a norma/contrato) e `--dominios` com `--contratos` (confere se os domínios declarados existem no lake).
 
 ## Tempos medidos
 

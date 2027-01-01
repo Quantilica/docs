@@ -406,6 +406,10 @@ Audita o lake: rodapés dos Parquets, proveniência (SHA-256 do bruto), cobertur
 | `--exceptions` | nenhum | Arquivo de texto com caminhos brutos (aceita padrões `fnmatch`) sabidamente sem Parquet, como os corrompidos na fonte |
 | `--rehash` | desligada | Recalcula o SHA-256 do bruto em vez de confiar no manifesto |
 | `--workers` | o dobro dos núcleos, no máximo 32 | Threads que leem os rodapés |
+| `--colunas` / `--no-colunas` | desligada | Opt-in: confere também as colunas (nome fora do padrão, tipo proibido ou instável entre arquivos, divergência do contrato) — ver [Como ler o relatório de auditoria](../guias/lake-maquina-nova.md#4-auditoria-quantilica-lake-audit) |
+| `--cast-nulls-max-frac` | `0.001` | Fração máxima de valores virados `null` por falha de cast (`quantilica.cast_nulls`) antes de virar achado `cast_nulls_alto`; só vale com `--colunas` |
+| `--dominios` / `--no-dominios` | desligada | Confere se cada `dominio`/`dominios_agrupamento` declarado nos contratos de colunas existe no lake (dataset e tabela); a ausência é o achado `dominio_inexistente`, que reprova |
+| `--contratos` | nenhum | Contrato `.columns.toml`, pasta de contratos ou repositório de fetcher (`src/<pacote>/contratos/`) para `--dominios`; repetível; sem `--dominios`, é erro de uso |
 | `--json` | desligada | Imprime o relatório em JSON no stdout, no lugar do texto |
 | `--json-file` | nenhum | Grava o relatório em JSON neste arquivo (o texto continua no stdout, a menos que `--json` também seja dado) |
 
@@ -415,6 +419,47 @@ Auditoria do lake /dados/lake: APROVADO
   cobertura: 1 arquivos vigentes de fontes com conversor, 1 com Parquet, 0 ignorados
 ```
 
+Achados informativos (hoje só `schema_version_ausente`, de Parquet gravado antes do rodapé de versão) aparecem no resumo mas não reprovam a saída. O catálogo completo de categorias e o que fazer com cada uma está em [Como ler o relatório](../guias/lake-maquina-nova.md#como-ler-o-relatório).
+
+### `lake propor-contrato`
+
+Rascunha o contrato de colunas (TOML) e o mapa de renomeação de um dataset **já convertido**, lendo o rodapé e uma amostra do Parquet mais recente. Cada decisão vem justificada num comentário e cada dúvida marcada com `# REVISAR`; o resultado é rascunho para revisão humana — o lake só é lido, nunca alterado. O fluxo completo está em [Migrar para contrato tipado](../guias/migrar-para-contrato-tipado.md).
+
+```bash
+quantilica lake propor-contrato datasus --dataset sim-do
+# gera contratos-propostos/sim-do.columns.toml e sim-do.renomeacoes.json
+```
+
+| Opção | Padrão | Descrição |
+|---|---|---|
+| `--dataset` | todos da fonte | Dataset a propor; repetível ou separado por vírgula |
+| `--lake` | `QUANTILICA_LAKE_DIR` | Raiz do lake (só leitura) |
+| `--out` | `contratos-propostos/` | Pasta dos rascunhos; nunca dentro do lake |
+| `--amostra` | `50000` | Máximo de linhas lidas do Parquet mais recente de cada dataset |
+| `--maior-arquivo-mb` | `256` | Acima disso, Parquet grande só é lido por row groups que caibam no limite (nunca inteiro) |
+
+### `lake rotular`
+
+Devolve um dataset com os rótulos dos códigos juntados pelos domínios declarados no contrato (a partir do dataset `dominio-colunas` da fonte): `sexo` ganha `sexo_rotulo` ao lado do código, que permanece. Código sem rótulo fica com rótulo nulo e o comando informa quantos por coluna; tabela hierárquica nunca aumenta o número de linhas. Passo a passo em [Rotular com domínios](../guias/rotular-com-dominios.md).
+
+```bash
+quantilica lake rotular datasus sim-do -p ano=2022 -c sexo -o sim-2022.csv
+```
+
+| Opção | Padrão | Descrição |
+|---|---|---|
+| `--lake` | `QUANTILICA_LAKE_DIR` | Raiz do lake (só leitura) |
+| `-c`, `--coluna` | todas ligadas a um domínio | Coluna a rotular; repetível ou separada por vírgula |
+| `--agrupamentos` | desligada | Junta também os domínios não principais (`dominios_agrupamento`: faixa, capítulo, região), como `<coluna>_<tabela>` |
+| `--niveis` | desligada | Tabela hierárquica: uma coluna `<coluna>_rotulo_n<k>` por nível (`n0` = o mais amplo), além do rótulo mais específico |
+| `--data-da-linha` | — | Vigência do domínio pela data de cada linha (coluna); data nula vale o vigente |
+| `--data-referencia` | vigente | Vigência nesta data (`AAAA-MM-DD`, pontas inclusivas); nulo/aberto não encerra |
+| `-p`, `--particao` | todas | Só esta partição/valor (`CHAVE=VALOR`); repetível; vírgula vale “um destes” |
+| `-n`, `--limite` | 20 na tela | Máximo de linhas |
+| `--tudo` | desligada | Com `--saida`, aceita materializar o dataset inteiro sem `--particao` nem `--limite` |
+| `-o`, `--saida` | tela | Arquivo `.parquet`/`.csv` (pela extensão); nunca dentro do lake |
+| `--formato` | pela extensão | Formato da saída |
+
 ## `docs`
 
 Para quem mantém um coletor: verifica e gera a [documentação dos dados](../normas/documentacao-dados.md). Exige o extra `docs` (`uv add "quantilica-cli[docs]"`, ou `quantilica-core[docs]` no grupo `dev` do coletor).
@@ -422,6 +467,7 @@ Para quem mantém um coletor: verifica e gera a [documentação dos dados](../no
 ```bash
 quantilica docs check .
 quantilica docs schema exemplo --lake /dados/lake --out docs/datasets
+quantilica docs variaveis .
 quantilica docs update .
 ```
 
@@ -429,6 +475,7 @@ quantilica docs update .
 |---|---|---|
 | `docs check REPO` | `REPO`: raiz do repositório do coletor (a pasta que contém `docs/`); `--source`: id da fonte (padrão: o entry point do `pyproject.toml` ou o campo `fonte` das páginas) | Confere a estrutura das páginas `docs/datasets/<id>.md`: seções, partições, dicionário de variáveis. Sai com `1` se houver erro; avisos não reprovam |
 | `docs schema FONTE` | `--lake` (obrigatório): raiz do lake; `--out` (obrigatório): pasta `docs/datasets` do coletor; `--dataset`: limita a um dataset (repetível) | Grava os `<id>.schema.json` de referência lendo o lake |
+| `docs variaveis REPO` | `--dataset`: limita a um dataset (repetível); `--check`: só verifica, não grava, sai com `1` se alguma tabela difere; `--legenda`/`--no-legenda`: também escreve a legenda derivada do contrato logo abaixo do título da seção | Regenera a tabela “Variáveis” de cada página a partir do contrato de colunas (`src/<pacote>/contratos/<id>.columns.toml`) e do `<id>.schema.json` ao lado; o resto da página fica como está. Passo a passo em [Documentar os dados](../guias/documentar-dados.md) |
 | `docs update REPO` | `REPO`, como acima | Reescreve a ficha técnica das páginas a partir do cabeçalho |
 
 ```text

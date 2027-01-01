@@ -430,7 +430,7 @@ O lake **não tem** uma função "como era em tal data". As duas saídas estão 
 ## Tipos e nulos {#tipos-e-nulos}
 
 - **Partições** têm o tipo do descritor (`int`, `varchar`...). Códigos como `mes="01"` ou `uf="SP"` são texto de propósito. Declare o tipo ao ler (`hive_types`, `hive_schema`) ou use os atalhos que o fazem por você.
-- **Colunas de dados** têm o tipo que o conversor do coletor decidiu, e a página de dados do dataset diz qual (seção "No lake"). Muitas fontes chegam como **texto**, com vírgula decimal e marcadores como `n/d`. Identificadores com zero à esquerda (CNPJ, CEP, códigos do IBGE, CBO, NCM) ficam sempre como texto: **não** converta para inteiro. Converta só o que for número, tolerando o que não for:
+- **Colunas de dados** têm o tipo fixo do [contrato de colunas](../conceitos/contratos-de-dados.md) do dataset (página de dados, seção "No lake"): nos datasets com contrato tipado, o Parquet já chega com data, decimal e inteiros convertidos — incluindo vírgula decimal, prefixos como `R$` e sentinelas da fonte. Nos datasets sem contrato tipado, as colunas podem chegar como **texto**, com vírgula decimal e marcadores como `n/d`; nesse caso, o exemplo abaixo converte tolerando o que não for número. Identificadores com zero à esquerda (CNPJ, CEP, códigos do IBGE, CBO, NCM) ficam sempre como texto: **não** converta para inteiro.
 
     ```python
     import duckdb
@@ -462,7 +462,8 @@ O lake **não tem** uma função "como era em tal data". As duas saídas estão 
 
     O `n/d` virou nulo (`try_cast` e `strict=False` devolvem nulo em vez de falhar), e `00123` continuou com os zeros.
 - **Nulo não é zero.** Valor ausente na fonte vira nulo no lake, segundo a regra do conversor (o INMET, por exemplo, publica `-9999` ou campo vazio, e ambos viram nulo; está na página de dados do `bdmep`). `sum`, `avg` e `mean` ignoram nulos, e `count(coluna)` conta só os preenchidos, enquanto `count(*)` conta as linhas: na consulta do DuckDB acima, `mes = 02` tem 3 linhas e 2 valores.
-- **Conversão com perda.** Quando o conversor aplica um tipo e algum valor não converte, o rodapé do Parquet guarda a contagem por coluna em `quantilica.cast_nulls` (um JSON; a chave só existe quando houve valores convertidos para nulo). Se a sua conta depende de uma coluna, confira o rodapé e a seção "No lake" da página do dataset.
+- **Coluna ausente na era do arquivo.** Num dataset com contrato tipado, a coluna declarada que a fonte não publicou naquele ano **não** vira coluna toda nula: ela é omitida do Parquet e registrada em `quantilica.missing_columns`. Leitores que unem por nome (`union_by_name`, `scan_dataset`) recompõem a coluna como nulos com o tipo do contrato — ausente no arquivo é diferente de coluna presente e toda nula.
+- **Conversão com perda.** Quando o conversor aplica um tipo e algum valor não converte, o rodapé do Parquet guarda a contagem por coluna em `quantilica.cast_nulls` (um JSON; a chave só existe quando houve valores convertidos para nulo) e o detalhamento em `quantilica.cast_report`. Se a sua conta depende de uma coluna, confira o rodapé e a seção "No lake" da página do dataset.
 
 ## Desempenho {#desempenho}
 

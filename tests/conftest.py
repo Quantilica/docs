@@ -38,6 +38,11 @@ def llms_txt() -> ModuleType:
 
 
 @pytest.fixture(scope="session")
+def gerar_tabelas() -> ModuleType:
+    return _carrega("hook_gerar_tabelas", ROOT / "hooks" / "gerar_tabelas.py")
+
+
+@pytest.fixture(scope="session")
 def check_pages() -> ModuleType:
     return _carrega("tool_check_pages", ROOT / "tools" / "check_pages.py")
 

@@ -39,6 +39,8 @@ Tutorial dedicado ao formato e biblioteca centrais do ecossistema. Mostra workfl
 
 Páginas conceituais focadas em um tema específico:
 
+- **[Contratos de dados](contratos-de-dados.md)** — o `DataContract` tipado em TOML que trava nomes e tipos do lake: casamento de cabeçalho por era, parsers de data/número/coordenada nos dois motores, política de falha (`cast_nulls`) e o hash que decide reconversão.
+- **[Evolução de layout (schema drift)](schema-drift.md)** — como um contrato só absorve anos de layout mudando na fonte: sinônimos por era, coluna que nasce/morre (`missing_columns`) e série anual.
 - **[Convenções de Armazenamento](storage.md)** — nomenclatura `@timestamp`, organização de pastas e preservação histórica imutável na camada bruta ("nada se apaga").
 - **[Proveniência & Manifestos](proveniencia.md)** — manifestos `.manifest.json` (schema v2, SHA-256), coexistência de revisões e reprodução *time-travel*.
 - **[Bulk Load & Versionamento de Revisões](bulk-load.md)** — ingestão via COPY e histórico de revisões nos warehouses SQL.

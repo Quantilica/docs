@@ -200,7 +200,17 @@ Entre os pipelines BCB, `credito` e `monetario` são as exceções ao formato lo
 
 ## Catálogo
 
-Contagem por domínio em 14 de dezembro de 2026: **36 pipelines ativos** (cada diretório com um `transform.toml`).
+<!-- tabelas:inicio pipelines-contagem -->
+Contagem gerada do `manifest.toml` do catálogo: **31 pipelines registrados** e **35 diretórios com `transform.toml`** (um registro pode cobrir vários pipelines filhos; diretórios desativados usam `transform.toml.disabled`).
+
+| Grupo (primeiro segmento do caminho) | Registros no `manifest.toml` |
+|---|---|
+| `macro/` | 9 |
+| `setorial/` | 4 |
+| `ibge/` | 16 |
+| `cross/` | 1 |
+| `tesouro_direto/` | 1 |
+<!-- tabelas:fim pipelines-contagem -->
 
 ### macro/ — 9 pipelines (BCB SGS)
 

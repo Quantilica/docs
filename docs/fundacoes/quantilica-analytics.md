@@ -127,11 +127,15 @@ página do pacote correspondente (ex.: [`inmet-fetcher`](../fontes/clima/inmet-f
 gravar. Adaptadores de fonte puros como o [`bcb-sgs-fetcher`](../fontes/bcb/bcb-sgs-fetcher.md) não
 embutem Parquet nem contratos: a serialização fica a cargo da camada de ETL.
 
+Os contratos que o lake escreve hoje são os **tipados em TOML** (`<dataset_id>.columns.toml`, lidos com `DataContract.from_toml`): renomeiam sinônimos por era, parseiam o texto bruto (datas, decimais, coordenadas) da mesma forma no DuckDB e no Polars e registram `contract.sha256` e `cast_nulls` no rodapé do Parquet. O exemplo desta seção é o contrato Python, mantido para validação simples fora do lake. Conceito, anatomia, política de falha e armadilhas: [Contratos de dados](../conceitos/contratos-de-dados.md). A norma é a [§9.4 do lake](../normas/lake.md#94-colunas-nomes-tipos-nulos-e-opções-do-parquet).
+
 ## Leitura de formatos do governo
 
 - `read_brazilian_csv` e `read_csv_resilient`: CSV de dados abertos (separador `;`, decimal `,`, codificação incerta, linhas quebradas); `normalize_brazilian_numbers`.
 - `quantilica.analytics.dbf`: `read_dbf` (dBase, sem dependências extras) e `read_dbc` (DBC do DATASUS; precisa de `datasus-dbc` ou `pyreaddbc` e diz o que instalar quando falta). Os valores saem como texto, e a tipagem fica a cargo do contrato.
 - `quantilica.analytics.fixed_width`: layouts de largura fixa (`layout_from_datasus`, `layout_from_sas_input`, `FixedField`) e a consulta DuckDB que os lê (`fixed_width_sql`).
+
+Passo a passo com exemplos em [Ler formatos do governo](../guias/ler-formatos-do-governo.md).
 
 ## Motor do lake Hive
 
@@ -145,6 +149,8 @@ O contrato de layout do lake (raiz, `file_key`, caminhos Hive, `_dataset.json`) 
 | `lake_build` | Constrói o lake a partir do bruto vigente, uma tarefa por `(fonte, dataset)`, cada uma em seu processo, retomável; tarefas da maior para a menor, com checagem de espaço em disco |
 | `lake_audit` | Audita rodapés e integridade dos Parquets, proveniência (`sha256` contra os manifestos ou um ledger), cobertura contra o bruto, estrutura e leitores; devolve um `AuditReport` com `AuditFinding` |
 | `lake_publish` | Marcador `_em-atualizacao.json` (a fonte está sendo atualizada), manifesto do build `_build.json` (todo Parquet da fonte com o tamanho) e arquivo de estado da auditoria, para um leitor saber o que está publicado |
+
+Para quem **escreve** com essas peças: [Escrever no lake](../guias/escrever-no-lake.md) (spec, escrita direta e agrupada), [Migrar para contrato tipado](../guias/migrar-para-contrato-tipado.md) (rascunho com `lake propor-contrato` e reconstrução da fonte) e [Rotular com domínios](../guias/rotular-com-dominios.md).
 
 ## Geografia (`geo`)
 

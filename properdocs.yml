@@ -84,6 +84,11 @@ nav:
       - guias/index.md
       - Montar o lake numa máquina nova: guias/lake-maquina-nova.md
       - Ler o lake com DuckDB e Polars: guias/consumir-o-lake.md
+      - Escrever no lake: guias/escrever-no-lake.md
+      - Rotular com domínios: guias/rotular-com-dominios.md
+      - Migrar para contrato tipado: guias/migrar-para-contrato-tipado.md
+      - Ler formatos do governo: guias/ler-formatos-do-governo.md
+      - Documentar os dados: guias/documentar-dados.md
       - Criar um coletor novo: guias/novo-fetcher.md
       - Por perfil:
           - guias/perfis/index.md
@@ -109,6 +114,8 @@ nav:
       - Padrões de execução: conceitos/padroes.md
       - Padrões de dados: conceitos/padroes-dados.md
       - Parquet + Polars: conceitos/parquet-polars.md
+      - Contratos de dados: conceitos/contratos-de-dados.md
+      - Evolução de layout (schema drift): conceitos/schema-drift.md
       - Convenções de Armazenamento: conceitos/storage.md
       - Proveniência & Manifestos: conceitos/proveniencia.md
       - Bulk Load & Versionamento: conceitos/bulk-load.md
@@ -228,6 +235,7 @@ hooks:
   - hooks/llms_txt.py
   - hooks/registro.py
   - hooks/dados_fetchers.py
+  - hooks/gerar_tabelas.py
 
 validation:
   omitted_files: warn

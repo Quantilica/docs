@@ -410,6 +410,8 @@ Essa estrutura permite filtragem espacial rápida por *predicate pushdown* sobre
 
 Esta seção é a norma das **colunas de dados** gravadas no Parquet do lake (as chaves de partição seguem a [seção 2](#2-convenção-de-diretórios-e-nomenclatura)). Ela vale para todo dataset novo e para cada fonte existente quando for reconstruída: o lake de uma fonte só passa a seguir a norma na reconstrução dela ([regra de migração](#regra-de-migração-das-colunas)).
 
+A explicação didática do contrato de colunas — exemplo completo, casamento de cabeçalho, parsers, política de falha e hash de reconversão — está em [Contratos de dados](../conceitos/contratos-de-dados.md). Em caso de divergência, vale esta norma.
+
 O Parquet do lake é **tipado**: cada coluna tem um tipo fixo, igual em todos os arquivos do dataset, declarado num **contrato de colunas**. Não existe "coluna sem tipo fica em texto".
 
 #### Nomes

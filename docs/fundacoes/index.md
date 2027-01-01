@@ -63,13 +63,13 @@ Quando a análise pede um banco, o `quantilica-sql` carrega os arquivos baixados
 
 ## Visão geral das camadas de infraestrutura
 
-| Camada | Pacote | Versão | Depende de | Tamanho | Para quem |
-|---|---|---|---|---|---|
-| I/O resiliente | `quantilica-core` | 0.34.1 | `httpx2` e `tqdm` | Leve | Todo coletor, todo usuário |
-| Analítica | `quantilica-analytics` | 0.20.0 | core, Polars, PyArrow e DuckDB | Pesado | Quem processa dados para análise |
-| CLI unificada | `quantilica-cli` | 0.35.0 | core, Typer e Rich (extra `lake`: analytics; extra `docs`) | Leve | Quem interage via linha de comando |
-| Catálogo unificado | `quantilica-catalog` | 0.2.1 | analytics (e, por ele, core e Polars) | Pesado | Quem cruza dados de múltiplas fontes |
-| Carga em banco | `quantilica-sql` | 0.4.1 | core, psycopg e SQLAlchemy | Médio | Quem precisa dos dados em PostgreSQL |
-| Pipelines SQL | `quantilica-pipelines` | catálogo (sem pacote) | `quantilica-sql` | Só texto | Quem quer tabelas analíticas prontas |
+| Camada | Pacote | Depende de | Tamanho | Para quem |
+|---|---|---|---|---|
+| I/O resiliente | `quantilica-core` | `httpx2` e `tqdm` | Leve | Todo coletor, todo usuário |
+| Analítica | `quantilica-analytics` | core, Polars, PyArrow e DuckDB | Pesado | Quem processa dados para análise |
+| CLI unificada | `quantilica-cli` | core, Typer e Rich (extra `lake`: analytics; extra `docs`) | Leve | Quem interage via linha de comando |
+| Catálogo unificado | `quantilica-catalog` | analytics (e, por ele, core e Polars) | Pesado | Quem cruza dados de múltiplas fontes |
+| Carga em banco | `quantilica-sql` | core, psycopg e SQLAlchemy | Médio | Quem precisa dos dados em PostgreSQL |
+| Pipelines SQL | `quantilica-pipelines` | `quantilica-sql` | Só texto | Quem quer tabelas analíticas prontas |
 
-Versões de 2026-12-14. A fonte de verdade de cada pacote é o `pyproject.toml` e o `CHANGELOG.md` do repositório.
+A versão de cada pacote é a do `pyproject.toml` e do `CHANGELOG.md` do repositório dele — esta tabela não fixa versões para não apodrecer a cada release.

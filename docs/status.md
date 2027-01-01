@@ -1,13 +1,13 @@
 ---
 title: Status das fontes públicas brasileiras
-description: Estado de saúde conhecido das fontes públicas brasileiras consumidas pelos 34 coletores da Quantilica.
+description: Estado de saúde conhecido das fontes públicas brasileiras consumidas pelos coletores da Quantilica.
 ---
 
 # Status das fontes oficiais
 
 ## O que esta página é
 
-Um snapshot manual das características e instabilidades conhecidas das fontes oficiais brasileiras atendidas pelos **34 coletores** da Quantilica. Cada linha registra o que foi observado na data indicada, com uma sondagem pontual (`HEAD` ou `GET` no endereço público da fonte), e não substitui um monitoramento contínuo. Para acompanhar as execuções recentes e o frescor de coleta, consulte também a [página de status em quantilica.com](https://quantilica.com/status). Útil para:
+Um snapshot manual das características e instabilidades conhecidas das fontes oficiais brasileiras atendidas pelos coletores da Quantilica. Cada linha registra o que foi observado na data indicada, com uma sondagem pontual (`HEAD` ou `GET` no endereço público da fonte), e não substitui um monitoramento contínuo. Para acompanhar as execuções recentes e o frescor de coleta, consulte também a [página de status em quantilica.com](https://quantilica.com/status). Útil para:
 
 - Confirmar se um erro de fetcher é problema da Quantilica ou downtime do governo.
 - Decidir quando vale a pena rodar um pipeline grande.
@@ -24,7 +24,50 @@ quantilica health --fail-fast     # para na primeira falha e sai com código 1
 quantilica health --timeout 10    # segundos por sonda (padrão: 5)
 ```
 
-No registro de 2026-12-14 só cinco fontes declaram a sonda (`bcb-sgs`, `comex`, `ibge-sidra`, `inmet` e `tesouro-direto`); as demais ficam fora do comando e só aparecem na tabela abaixo. Um código fora de 2xx na sonda pode ser do endereço de teste, não da fonte inteira: confirme no endereço real do coletor.
+Nem toda fonte declara sonda; a tabela gerada abaixo mostra, a partir do registro público, quais declaram (e com qual URL) — as demais aparecem só na tabela editorial. Um código fora de 2xx na sonda pode ser do endereço de teste, não da fonte inteira: confirme no endereço real do coletor.
+
+## Cobertura de sondas (gerada do registro)
+
+<!-- tabelas:inicio sondas -->
+Gerado do registro público no build: **34 coletores**, **5 com sonda declarada** (`health_url`, usada pelo `quantilica health`). As observações verificadas à mão continuam na tabela editorial abaixo.
+
+| Fonte | Sonda declarada | Cadência |
+|---|---|---|
+| `anac` — ANAC - Dados Abertos | — | daily |
+| `anatel` — Agência Nacional de Telecomunicações | — | monthly |
+| `aneel` — Agência Nacional de Energia Elétrica (ANEEL) | — | daily |
+| `anp` — ANP - Dados Estatísticos e Dados Abertos | — | monthly |
+| `ans` — Agência Nacional de Saúde Suplementar | — | monthly |
+| `antt` — ANTT - Dados Abertos | — | monthly |
+| `b3` — B3 - Cotações Históricas e Índices | — | daily |
+| `bcb-microdados` — Banco Central - Microdados (SCR, ESTBAN, COSIF, Pix, Focus, juros, agências, meios de pagamento, SICOR) | — | monthly |
+| `bcb-sgs` — BCB - Sistema Gerenciador de Séries Temporais (SGS) | [https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados?formato=json](https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados?formato=json) | daily |
+| `camara` — Câmara dos Deputados - Dados Abertos | — | daily |
+| `capes` — CAPES - Pós-Graduação e Teses | — | yearly |
+| `comex` — Comércio Exterior (Comex Stat) | [https://balanca.mdic.gov.br/balanca/bd/](https://balanca.mdic.gov.br/balanca/bd/) | monthly |
+| `cvm` — CVM - Dados Abertos | — | daily |
+| `datasus` — DATASUS - Microdados do SUS | — | monthly |
+| `ibge-microdados` — Instituto Brasileiro de Geografia e Estatística (microdados) | — | quarterly |
+| `ibge-referencia` — Referências territoriais e classificações do IBGE | — | yearly |
+| `ibge-sidra` — IBGE - SIDRA e Agregados | [https://servicodados.ibge.gov.br/api/v3/calendario](https://servicodados.ibge.gov.br/api/v3/calendario) | monthly |
+| `inep` — INEP - Microdados da Educação | — | yearly |
+| `infosiga` — Infosiga.SP - Sinistros de Trânsito | — | — |
+| `inmet` — INMET - Banco de Dados Meteorológicos (BDMEP) | [https://apitempo.inmet.gov.br/estacoes/T](https://apitempo.inmet.gov.br/estacoes/T) | monthly |
+| `inpe` — Instituto Nacional de Pesquisas Espaciais - Programa Queimadas | — | daily |
+| `ipeadata` — Ipeadata | — | daily |
+| `loterias` — Loterias CAIXA | — | irregular |
+| `ons` — ONS - Dados Abertos | — | daily |
+| `pdet` — MTE/PDET - CAGED e RAIS | — | monthly |
+| `pgfn` — PGFN - Dívida Ativa da União e FGTS | — | quarterly |
+| `pncp` — Portal Nacional de Contratações Públicas | — | daily |
+| `rfb-cnpj` — Receita Federal - Dados Públicos do CNPJ | — | monthly |
+| `rtn` — Resultado do Tesouro Nacional (RTN) | — | monthly |
+| `siconfi` — Tesouro Nacional - SICONFI (finanças de estados e municípios) | — | monthly |
+| `sigtap` — SIGTAP - Tabela de Procedimentos, Medicamentos e OPM do SUS | — | monthly |
+| `tesouro-direto` — Tesouro Direto | [https://www.tesourotransparente.gov.br/ckan/api/3/action/package_search?rows=1](https://www.tesourotransparente.gov.br/ckan/api/3/action/package_search?rows=1) | weekdays |
+| `transparencia-sp` — Portal da Transparência SP - Remuneração | — | monthly |
+| `tse` — TSE - Dados Abertos Eleitorais | — | irregular |
+<!-- tabelas:fim sondas -->
 
 ## Estado conhecido
 

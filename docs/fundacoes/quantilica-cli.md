@@ -107,8 +107,8 @@ Além de `install`, `uninstall`, `list-sources` e `doctor`:
 | `quantilica manifests list` | Varre um diretório (`-r/--root`) atrás de `*.manifest.json`; filtra por `--source`, `--dataset` e `--since` (`7d`, `24h` ou uma data) |
 | `quantilica manifests show <alvo>` | Mostra todos os campos de um manifesto (aceita o `.manifest.json` ou o arquivo de dados) |
 | `quantilica manifests status` | Resume cada dataset: número de coletas, última coleta e idade |
-| `quantilica lake select\|build\|audit` | Monta e audita o lake de Parquet (seção abaixo) |
-| `quantilica docs check\|schema\|update` | Documentação dos dados dos fetchers: verifica, gera os esquemas de referência e reescreve a ficha técnica (seção abaixo) |
+| `quantilica lake select\|build\|audit\|propor-contrato\|rotular` | Monta e audita o lake de Parquet, rascunha contratos de colunas e junta rótulos de domínio (seção abaixo) |
+| `quantilica docs check\|schema\|variaveis\|update` | Documentação dos dados dos fetchers: verifica, gera os esquemas de referência e as tabelas de variáveis, e reescreve a ficha técnica (seção abaixo) |
 | `quantilica registry export` | Exporta o registro dos fetchers instalados (ids, apelidos, fatos da fonte). `--json`, `--strict` (falha em fetcher sem info, duplicidade ou distribuição fora da regra `<id>-fetcher`) e `--ecossistema` (junta o `registro.toml` do ecossistema) |
 | `quantilica sql ...` | Os comandos do [quantilica-sql](quantilica-sql.md), quando instalado (entra pelo grupo de entry points `quantilica.commands`) |
 
@@ -129,7 +129,9 @@ quantilica lake audit --lake /dados/lake --input /dados/vigente --json-file audi
 
 - `select` só precisa do `quantilica-core` (`--mode` escolhe `hardlink`, `symlink` ou `copy`). `build` e `audit` usam o [`quantilica-analytics`](quantilica-analytics.md#motor-do-lake-hive), que entra com o extra `lake` (`uv add "quantilica-cli[lake]" --index https://index.quantilica.com/simple/`); sem ele esses dois comandos avisam o que instalar e saem com código 1.
 - `build` aceita `--sources`, `--datasets`, `--profile`, `--workers`, `--memory`, `--threads`, `--scratch`, `--force`, `--if-converter-older` (reconverte só o que uma revisão anterior do conversor gravou) e `--retry-errors` (refaz só o que falhou). Sai com 1 se alguma tarefa falhar e com 130 se interrompido; rodar de novo retoma.
-- `audit` sai com 0 se o lake for aprovado e com 1 se houver achados. `--json` imprime o relatório no stdout, `--json-file` o grava; `--ledger` confere a proveniência também contra uma exportação do ledger, `--no-readers` e `--no-integrity` pulam as etapas caras, e `--exceptions` lista brutos sabidamente sem Parquet.
+- `audit` sai com 0 se o lake for aprovado e com 1 se houver achados. `--json` imprime o relatório no stdout, `--json-file` o grava; `--ledger` confere a proveniência também contra uma exportação do ledger, `--no-readers` e `--no-integrity` pulam as etapas caras, e `--exceptions` lista brutos sabidamente sem Parquet. Opt-ins: `--colunas` (com `--cast-nulls-max-frac`) confere nomes/tipos de colunas contra a norma e o contrato, e `--dominios` (com `--contratos`) confere se os domínios declarados existem no lake. As categorias de achado estão em [Montar o lake numa máquina nova](../guias/lake-maquina-nova.md#como-ler-o-relatório).
+- `propor-contrato` rascunha o contrato de colunas (TOML) e o mapa de renomeação de um dataset já convertido — só leitura, com cada decisão justificada e cada dúvida marcada `# REVISAR` ([fluxo completo](../guias/migrar-para-contrato-tipado.md)).
+- `rotular` devolve um dataset com os rótulos dos códigos juntados pelos domínios do contrato (`sexo` → `sexo_rotulo`), com épocas e níveis opcionais, sem alterar o lake ([passo a passo](../guias/rotular-com-dominios.md)).
 
 ## Documentação dos dados: `quantilica docs`
 
@@ -137,7 +139,10 @@ Para quem mantém um coletor: o extra `docs` (`uv add "quantilica-cli[docs]"`) h
 
 - `quantilica docs check <repo>`: confere a estrutura das páginas `docs/datasets/<id>.md` do repositório do coletor (seções, partições, dicionário de variáveis); sai com 1 se houver erro. `--source` indica o id da fonte.
 - `quantilica docs schema <fonte> --lake <dir> --out <docs/datasets>`: grava os `<id>.schema.json` de referência lendo o lake (`--dataset` limita a um dataset).
+- `quantilica docs variaveis <repo>`: regenera a tabela “Variáveis” de cada página a partir do contrato de colunas (com `--check` só verifica; `--legenda` também escreve a legenda derivada).
 - `quantilica docs update <repo>`: reescreve a ficha técnica das páginas a partir do cabeçalho.
+
+O fluxo completo de manutenção das páginas de dados está em [Documentar os dados](../guias/documentar-dados.md).
 
 ### Versão
 

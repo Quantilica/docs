@@ -105,7 +105,7 @@ O código do coletor (módulo `lake.py`) que lê o bruto e grava o lake. É regi
 
 ### Contrato de dados (`DataContract`) {#contrato-de-dados}
 
-A declaração das colunas e dos tipos esperados de um dataset. O conversor a usa para travar os tipos antes de gravar o Parquet e para falhar cedo quando a fonte muda o nome ou o tipo de uma coluna. O id e a versão do contrato ficam no rodapé (`quantilica.contract.id` e `quantilica.contract.version`). Veja [quantilica-analytics](fundacoes/quantilica-analytics.md#data-contracts).
+A declaração das colunas e dos tipos esperados de um dataset. O conversor a usa para travar os tipos antes de gravar o Parquet e para falhar cedo quando a fonte muda o nome ou o tipo de uma coluna. O id e a versão do contrato ficam no rodapé (`quantilica.contract.id` e `quantilica.contract.version`). Veja [Contratos de dados](conceitos/contratos-de-dados.md) e, para o contrato Python (`cast()`/`validate()`), [quantilica-analytics](fundacoes/quantilica-analytics.md#data-contracts).
 
 ### Time travel {#time-travel}
 

@@ -244,7 +244,7 @@ df = RAIS_CONTRACT.cast(df)
 df.write_parquet("rais_2023.parquet")
 ```
 
-Os fetchers que parsam dados (`inmet` e `rtn`) já expõem seus próprios contratos — ver [`quantilica-analytics`](../fundacoes/quantilica-analytics.md#data-contracts).
+Os fetchers que parsam dados (`inmet` e `rtn`) já expõem seus próprios contratos — ver [`quantilica-analytics`](../fundacoes/quantilica-analytics.md#data-contracts). Para os contratos **tipados em TOML** que o `LakeWriter` aplica na conversão (parsing de datas/números, tolerância a falhas, hash de reconversão), veja [Contratos de dados](contratos-de-dados.md).
 
 ### Padrão: validação de contagem de linhas
 
