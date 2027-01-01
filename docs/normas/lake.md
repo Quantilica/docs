@@ -654,13 +654,14 @@ Ambas são chaves **só de documentação** e **ficam fora do `contract.sha256`*
 
 Códigos de classificação permanecem brutos (`string`) nas tabelas de dados ([Códigos como `string`](#códigos-como-string)), inclusive os códigos de "ignorado" ou "não informado", que não viram nulo por sentinela. Em vez de substituir o código pelo rótulo dentro da tabela de fatos — o que perde o código, funde "ignorado" com ausência e obriga a reconverter a base a cada correção de rótulo —, as tabelas de códigos e rótulos podem ser gravadas no próprio lake como **datasets de domínio**, com vigência temporal quando a fonte publicar versões históricas.
 
-No DATASUS, por exemplo, os arquivos `.cnv` e `.dbf` dos pacotes auxiliares do TabWin viram os datasets `dominio-comum` (tabelas compartilhadas com conteúdo idêntico entre sistemas) e `dominio-<sistema>` (tabelas próprias de cada sistema), além de `dominio-colunas`, gerado a partir dos contratos (com `quantilica.generated_from` no rodapé) para permitir rotulagem por junção sem ler arquivos TOML.
+No DATASUS, por exemplo, os arquivos `.cnv` e `.dbf` dos pacotes auxiliares do TabWin viram os datasets `dominio-comum` (tabelas compartilhadas com conteúdo idêntico entre sistemas) e `dominio-<sistema>` (tabelas próprias de cada sistema), além de `dominio-colunas` e `dominio-epocas`, gerados a partir dos contratos (com `quantilica.generated_from` no rodapé) para permitir rotulagem por junção sem ler arquivos TOML: o primeiro traz o vínculo de cada coluna codificada e o segundo, para as colunas cujo código muda de sentido com o tempo, a tabela de cada período.
 
-No contrato de colunas de cada dataset de dados, o vínculo entre uma coluna codificada e sua tabela de domínio é declarado por quatro chaves opcionais:
+No contrato de colunas de cada dataset de dados, o vínculo entre uma coluna codificada e sua tabela de domínio é declarado por cinco chaves opcionais:
 
 - `dominio = "<dataset>/<tabela>"`: tabela principal de rótulos no formato `<dataset>/<tabela>` em minúsculas (`^[a-z0-9][a-z0-9_.-]*/[a-z0-9][a-z0-9_.-]*$`; ex.: `dominio = "dominio-sia/sexo"`).
 - `dominio_posicao` e `dominio_tamanho`: inteiros `>= 1` opcionais (**só válidos quando `dominio` está declarado**), indicando a posição inicial (base 1) e o comprimento da fatia do valor quando só parte de um código composto corresponde ao domínio.
 - `dominios_agrupamento = ["<dataset>/<tabela>", ...]`: lista opcional de tabelas de agrupamento (faixas, capítulos, regiões) no mesmo formato `<dataset>/<tabela>`.
+- `dominios_por_epoca = [{dominio = "<dataset>/<tabela>", desde = "AAAA[-MM]", ate = "AAAA[-MM]"}, ...]`: a tabela de cada período, no lugar de `dominio` quando o código muda de sentido com o tempo. Os períodos vêm em ordem, sem sobreposição, com as pontas inclusivas; `desde` ou `ate` ausente é intervalo aberto, e linha fora de todos os períodos fica sem rótulo.
 
 Todas essas chaves são **só de documentação e ficam fora do `contract.sha256`**: preencher, revisar ou corrigir domínios nos contratos não altera a assinatura e não reconverte os Parquets de dados.
 
@@ -720,6 +721,7 @@ descricao = "Indica fundo exclusivo."
 | `dominio` | não | `<dataset>/<tabela>` da tabela de domínio; só documentação, fora do `contract.sha256` ([domínios como dado](#domínios-como-dado)) |
 | `dominio_posicao`, `dominio_tamanho` | não | com `dominio`, posição inicial (base 1) e tamanho da fatia do código; fora do `contract.sha256` |
 | `dominios_agrupamento` | não | lista de `<dataset>/<tabela>` de tabelas de agrupamento; fora do `contract.sha256` |
+| `dominios_por_epoca` | não | lista de `{dominio, desde, ate}`: a tabela de cada período, no lugar de `dominio`; fora do `contract.sha256` |
 | `derivada`, `derivada_de` | não | `derivada = true` exige `derivada_de` (campos/colunas de origem); só documentação, fora do `contract.sha256` ([colunas derivadas](#colunas-derivadas)) |
 | `anos` | não | `[primeiro, ultimo]`: a entrada vira uma [série anual](#serie-anual), uma coluna por ano; exige o marcador `{ano}` em `nome` e em cada `nome_na_fonte` |
 
