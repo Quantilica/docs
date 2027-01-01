@@ -212,41 +212,47 @@ Contagem gerada do `manifest.toml` do catálogo: **31 pipelines registrados** e 
 | `tesouro_direto/` | 1 |
 <!-- tabelas:fim pipelines-contagem -->
 
-### macro/ — 9 pipelines (BCB SGS)
+### macro/ (BCB SGS)
 
+<!-- tabelas:inicio pipelines-macro -->
 | Pipeline | Conteúdo | Saída |
 |---|---|---|
 | `macro/atividade` | IBC-Br nacional e regional | `analytics.atividade` |
-| `macro/bcb_precos` | Índices de preços BCB (IPCA, IPCA-12M, INPC, IGP-M, IPCA-15) | `analytics.precos` |
+| `macro/bcb_precos` | Índices de preços BCB | `analytics.precos` |
 | `macro/cambio` | Taxas de câmbio diárias (USD, EUR, etc.) | `analytics.cambio` |
-| `macro/commodities` | IC-Br (agropecuária, energia, metal e total) | `analytics.commodities` |
-| `macro/credito` | Operações de crédito (saldo, inadimplência, spread) | `analytics.credito` |
-| `macro/juros` | Taxas de juros (SELIC meta/over, CDI, TR) | `analytics.juros` |
-| `macro/monetario` | Meios de pagamento M1, M2, M3, M4 | `analytics.monetario` |
-| `macro/movimento_cambio_contratado` | Fluxo cambial contratado | `analytics.movimento_cambio_contratado` |
-| `macro/pib_mensal` | PIB mensal acumulado em 12 meses (R$ milhões e US$ milhões) | `analytics.pib_mensal` |
+| `macro/commodities` | Índices de commodities (BCB SGS) | `analytics.commodities` |
+| `macro/credito` | Operações e crédito | `analytics.credito` |
+| `macro/juros` | Taxas de juros (SELIC, CDI) | `analytics.juros` |
+| `macro/monetario` | Agregados monetários (BCB SGS) | `analytics.monetario` |
+| `macro/movimento_cambio_contratado` | Movimento de câmbio contratado (BCB SGS) | `analytics.movimento_cambio_contratado` |
+| `macro/pib_mensal` | PIB mensal acumulado em 12 meses (BCB SGS) | `analytics.pib_mensal` |
+<!-- tabelas:fim pipelines-macro -->
 
-### setorial/ — 4 pipelines (BCB SGS)
+### setorial/ (BCB SGS)
 
+<!-- tabelas:inicio pipelines-setorial -->
 | Pipeline | Conteúdo | Saída |
 |---|---|---|
-| `setorial/alcool_carburante` | Consumo de álcool hidratado, anidro e total | `analytics.alcool_carburante` |
+| `setorial/alcool_carburante` | Consumo de álcool carburante (BCB SGS) | `analytics.alcool_carburante` |
 | `setorial/derivados_petroleo` | Produção e consumo de derivados de petróleo | `analytics.derivados_petroleo` |
-| `setorial/desembolsos_bndes` | Desembolsos do BNDES por setor | `analytics.desembolsos_bndes` |
+| `setorial/desembolsos_bndes` | Desembolsos do sistema BNDES (BCB SGS) | `analytics.desembolsos_bndes` |
 | `setorial/energia_eletrica` | Consumo e geração de energia elétrica | `analytics.energia_eletrica` |
+<!-- tabelas:fim pipelines-setorial -->
 
-### ibge/ — 20 pipelines em 8 temas (SIDRA)
+### ibge/ (SIDRA)
 
+<!-- tabelas:inicio pipelines-ibge -->
 | Tema | Pipelines |
 |---|---|
 | `ibge/agropecuaria` (9) | `abate`, `couro`, `estoques`, `leite`, `lspa`, `pam`, `pevs`, `pog`, `ppm` |
 | `ibge/contas_nacionais` (3) | `anual`, `pib_municipal`, `trimestral` |
 | `ibge/industria` (1) | `pim-pf` |
-| `ibge/pmc` (1) | Pesquisa Mensal do Comércio |
-| `ibge/pms` (1) | Pesquisa Mensal de Serviços |
-| `ibge/populacao` (1) | Censo, contagem e estimativas de população |
+| `ibge/pmc` (1) | `pmc` |
+| `ibge/pms` (1) | `pms` |
+| `ibge/populacao` (1) | `populacao` |
 | `ibge/precos` (3) | `ipp`, `sinapi`, `snipc` |
-| `ibge/trabalho` (1) | `pnadcm` (PNAD Contínua mensal) |
+| `ibge/trabalho` (1) | `pnadcm` |
+<!-- tabelas:fim pipelines-ibge -->
 
 Pipelines com múltiplas saídas: `snipc` materializa sete tabelas (`inpc`, `ipca`, `ipca15`, `inflacao`, `inflacao_numero_indice`, `inflacao_difusao`, `inflacao_hierarquia_subitem`) e `pnadcm` cinco (`pnadcm_populacao`, `pnadcm_pia`, `pnadcm_ocupada`, `pnadcm_rendimento`, `pnadcm_massa_rendimento`).
 

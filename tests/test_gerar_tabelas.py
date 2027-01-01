@@ -76,6 +76,42 @@ def test_hook_substitui_so_o_bloco_marcado(gerar_tabelas, tmp_path, monkeypatch)
     assert saida.startswith("antes\n") and saida.endswith("depois\n")
 
 
+def test_tabela_editorial_funde_registro_e_observacoes(gerar_tabelas):
+    tabela = gerar_tabelas.tabela_editorial(
+        [
+            {"id": "a", "nome": "Fonte A"},
+            {"id": "b", "nome": "Fonte B"},
+        ],
+        [
+            {"id": "a", "label": "Fonte A (host)", "status": "✅ estável",
+             "data": "2026-12-14", "observacao": "respondeu 200"},
+            {"id": "a", "label": "Fonte A espelho", "status": "⚠️ intermitente",
+             "data": "2026-12-14", "observacao": "cai à tarde"},
+        ],
+    )
+    assert tabela.count("Fonte A") == 2
+    assert "⬜ não verificado" in tabela and "`b`" in tabela
+
+
+def test_detalhe_pipelines_do_manifesto_e_transforms(gerar_tabelas, tmp_path):
+    raiz = tmp_path / "quantilica-pipelines"
+    (raiz / "macro" / "juros").mkdir(parents=True)
+    (raiz / "macro" / "juros" / "transform.toml").write_text(
+        '[[table]]\nname = "juros"\nschema = "analytics"\n', encoding="utf-8"
+    )
+    (raiz / "ibge" / "precos" / "snipc").mkdir(parents=True)
+    (raiz / "ibge" / "precos" / "snipc" / "transform.toml").write_text("", encoding="utf-8")
+    (raiz / "manifest.toml").write_text(
+        '[pipelines.macro_juros]\npath = "macro/juros"\ntheme = "macro"\n'
+        'engine = "postgres"\ndescription = "Juros"\n',
+        encoding="utf-8",
+    )
+    blocos = gerar_tabelas.tabelas_detalhe_pipelines(raiz)
+    assert blocos is not None
+    assert "`macro/juros` | Juros | `analytics.juros`" in blocos["pipelines-macro"]
+    assert "`ibge/precos` (1) | `snipc`" in blocos["pipelines-ibge"]
+
+
 def test_hook_sem_fonte_mantem_o_fallback(gerar_tabelas, tmp_path, monkeypatch):
     monkeypatch.setenv("QUANTILICA_ANALYTICS_DIR", str(tmp_path / "nada"))
     pagina = SimpleNamespace(

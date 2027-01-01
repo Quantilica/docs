@@ -9,8 +9,13 @@ fallback — mesmo padrão de `hooks/registro.py`.
   `dominio_inexistente`, emitido pela CLI (`lake audit --dominios`).
 - `pipelines-contagem` (fundacoes/quantilica-pipelines.md): total e contagem
   por grupo do `manifest.toml` de quantilica-pipelines.
+- `pipelines-macro`/`pipelines-setorial`/`pipelines-ibge` (mesma página):
+  detalhe por pipeline do manifesto, com saídas lidas dos `transform.toml`.
 - `sondas` (status.md): coletores e sondas declaradas do registro público
   (`config.extra.registro_fetchers`, carregado pelo hook do registro).
+- `status-editorial` (status.md): linhas de todos os coletores do registro
+  fundidas com as observações curadas em `tools/status-observacoes.json`
+  (coletor sem observação ganha linha “não verificado”).
 
 As fontes irmãs são localizadas por variável de ambiente
 (`QUANTILICA_ANALYTICS_DIR`/`QUANTILICA_PIPELINES_DIR`) ou como vizinhas da
@@ -20,6 +25,7 @@ raiz deste repositório de docs (`../quantilica-analytics`, `../quantilica-pipel
 from __future__ import annotations
 
 import ast
+import json
 import logging
 import os
 import re
@@ -157,6 +163,64 @@ def tabela_pipelines(contagem: tuple[Counter, int, int]) -> str:
     return "\n".join(corpo) + "\n"
 
 
+def _saidas_pipeline(raiz: Path, caminho: str) -> str:
+    """Saídas (`schema.nome`) declaradas no `transform.toml` do pipeline."""
+    arquivo = raiz / caminho / "transform.toml"
+    if not arquivo.is_file():
+        return "—"
+    dados = tomllib.loads(arquivo.read_text(encoding="utf-8"))
+    saidas = []
+    for tabela in dados.get("table") or []:
+        nome = str(tabela.get("name", "")).strip()
+        schema = str(tabela.get("schema", "")).strip()
+        if nome:
+            saidas.append(f"{schema}.{nome}" if schema else nome)
+    return ", ".join(f"`{s}`" for s in saidas) or "—"
+
+
+def tabelas_detalhe_pipelines(raiz: Path) -> dict[str, str] | None:
+    """Blocos macro/setorial/ibge gerados do manifesto + transform.toml."""
+    manifesto = raiz / "manifest.toml"
+    if not manifesto.is_file():
+        return None
+    dados = tomllib.loads(manifesto.read_text(encoding="utf-8"))
+    pipelines = dados.get("pipelines") or {}
+
+    def por_grupo(grupo: str) -> str:
+        corpo = ["| Pipeline | Conteúdo | Saída |", "|---|---|---|"]
+        for pid, conteudo in sorted(pipelines.items(), key=lambda kv: str(kv[1].get("path", ""))):
+            caminho = str(conteudo.get("path", ""))
+            if caminho.split("/")[0] != grupo:
+                continue
+            corpo.append(
+                f"| `{caminho}` | {_esc(conteudo.get('description', ''))} | {_saidas_pipeline(raiz, caminho)} |"
+            )
+        return "\n".join(corpo) + "\n"
+
+    temas: dict[str, list[str]] = {}
+    # Tema que é o próprio pipeline (ibge/pmc/transform.toml).
+    for transform in sorted(raiz.glob("ibge/*/transform.toml")):
+        temas.setdefault(transform.parent.name, []).append(transform.parent.name)
+    # Tema com filhos (ibge/precos/snipc/transform.toml); um registro do
+    # manifesto pode cobrir vários filhos (ex.: ibge_precos).
+    for transform in sorted(raiz.glob("ibge/*/*/transform.toml")):
+        tema_pai = transform.parent.parent
+        if (tema_pai / "transform.toml").is_file():
+            continue
+        temas.setdefault(tema_pai.name, []).append(transform.parent.name)
+    corpo_ibge = ["| Tema | Pipelines |", "|---|---|"]
+    for tema in sorted(temas):
+        nomes = sorted(set(temas[tema]))
+        corpo_ibge.append(
+            f"| `ibge/{tema}` ({len(nomes)}) | {', '.join(f'`{n}`' for n in nomes)} |"
+        )
+    return {
+        "pipelines-macro": por_grupo("macro"),
+        "pipelines-setorial": por_grupo("setorial"),
+        "pipelines-ibge": "\n".join(corpo_ibge) + "\n",
+    }
+
+
 # ---------------------------------------------------------------- sondas
 
 
@@ -176,6 +240,42 @@ def tabela_sondas(fetchers: list[dict]) -> str:
         corpo.append(
             f"| `{_esc(f.get('id', ''))}` — {_esc(f.get('nome', ''))} | {sonda} | {_esc(f.get('cadencia', '') or '—')} |"
         )
+    return "\n".join(corpo) + "\n"
+
+
+def observacoes_editoriais() -> list[dict]:
+    """Observações curadas de status (`tools/status-observacoes.json`)."""
+    caminho = ROOT / "tools" / "status-observacoes.json"
+    if not caminho.is_file():
+        return []
+    dados = json.loads(caminho.read_text(encoding="utf-8"))
+    return list(dados) if isinstance(dados, list) else []
+
+
+def tabela_editorial(fetchers: list[dict], observacoes: list[dict]) -> str:
+    """Linha por coletor do registro, fundida com as observações curadas."""
+    por_id: dict[str, list[dict]] = {}
+    for obs in observacoes:
+        por_id.setdefault(str(obs.get("id", "")), []).append(obs)
+    corpo = [
+        "| Fonte | Status editorial | Última verificação | Observações |",
+        "|---|---|---|---|",
+    ]
+    for f in fetchers:
+        fid = str(f.get("id", ""))
+        entradas = por_id.get(fid) or []
+        if not entradas:
+            corpo.append(
+                f"| **{_esc(f.get('nome', fid))}** (`{_esc(fid)}`) | ⬜ não verificado | — "
+                "| Sem observação editorial registrada; sondagem sob demanda com `quantilica health` |"
+            )
+            continue
+        for obs in entradas:
+            rotulo = str(obs.get("label") or f.get("nome", fid))
+            corpo.append(
+                f"| **{_esc(rotulo)}** | {_esc(obs.get('status', ''))} | {_esc(obs.get('data', '—'))} "
+                f"| {_esc(obs.get('observacao', ''))} |"
+            )
     return "\n".join(corpo) + "\n"
 
 
@@ -220,17 +320,29 @@ def on_page_markdown(markdown, page, config, files):
             if linhas:
                 return _substituir(markdown, "audit-categorias", tabela_categorias(linhas))
         elif destino.endswith("fundacoes/quantilica-pipelines.md"):
-            contagem = contagem_pipelines(
-                _raiz_irmao("QUANTILICA_PIPELINES_DIR", "quantilica-pipelines")
-            )
+            raiz_p = _raiz_irmao("QUANTILICA_PIPELINES_DIR", "quantilica-pipelines")
+            contagem = contagem_pipelines(raiz_p)
             if contagem:
-                return _substituir(
+                markdown = _substituir(
                     markdown, "pipelines-contagem", tabela_pipelines(contagem)
                 )
+            detalhes = tabelas_detalhe_pipelines(raiz_p)
+            if detalhes:
+                for nome, corpo in detalhes.items():
+                    markdown = _substituir(markdown, nome, corpo)
+            return markdown
         elif destino.endswith("status.md"):
             fetchers = _fetchers_do_registro(config)
             if fetchers:
-                return _substituir(markdown, "sondas", tabela_sondas(fetchers))
+                markdown = _substituir(markdown, "sondas", tabela_sondas(fetchers))
+                observacoes = observacoes_editoriais()
+                if observacoes:
+                    markdown = _substituir(
+                        markdown,
+                        "status-editorial",
+                        tabela_editorial(fetchers, observacoes),
+                    )
+            return markdown
     except Exception as exc:  # noqa: BLE001 - bloco commitado vale como fallback
         log.warning("gerar_tabelas: %s — mantendo o bloco commitado", exc)
     return markdown

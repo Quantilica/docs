@@ -1,0 +1,219 @@
+[
+ {
+  "id": "ibge-sidra",
+  "label": "IBGE SIDRA (`apisidra.ibge.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "`GET` em `/values/...` respondeu 200. Rate limit não documentado; preferir horário não-comercial"
+ },
+ {
+  "id": "ibge-referencia",
+  "label": "IBGE Agregados v3 (`servicodados.ibge.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "`GET` em `/api/v3/agregados` respondeu 200; `HEAD` nesse endereço devolve 500, então sonde com `GET`. Janelas curtas de 502 em manutenção"
+ },
+ {
+  "id": "ibge-referencia",
+  "label": "IBGE Localidades e malhas (`servicodados.ibge.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Usada pelo `ibge-referencia-fetcher`. `GET` em `/api/v1/localidades/estados` e em `/api/v3/malhas/estados/35` respondeu 200"
+ },
+ {
+  "id": "datasus",
+  "label": "DATASUS FTP (`ftp.datasus.gov.br`)",
+  "status": "⚠️ intermitente",
+  "data": "2026-12-14",
+  "observacao": "Cai frequentemente em horário comercial; reduzir `--threads` (FTP alcançável na verificação)"
+ },
+ {
+  "id": "rtn",
+  "label": "Tesouro Transparente CKAN",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "`GET` em `package_search` e `package_show` (RTN) respondeu 200; `HEAD` em `package_list` devolve 404, então sonde com `GET`. Dataset com timestamp no nome"
+ },
+ {
+  "id": "inmet",
+  "label": "INMET BDMEP",
+  "status": "⚠️ intermitente",
+  "data": "2026-12-14",
+  "observacao": "`HEAD` no ZIP de 2024 respondeu 200 e `GET` em `apitempo.inmet.gov.br/estacoes/T` também. ZIPs por ano; latin-1; valores `-9999`. Em 2026-10-25, uma coleta de madrugada baixou os 27 ZIPs (1,9 GB) em cerca de 11 min, mas à noite o portal reiniciou conexões de `curl` e `urllib` e um ZIP de 91 MB levou 7 min 40 s pelo cliente do fetcher"
+ },
+ {
+  "id": "comex",
+  "label": "Siscomex (Comex Stat, `balanca.mdic.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "`HEAD` em `EXP_2024.csv` respondeu 200, mas só com a verificação do certificado relaxada: o `curl` padrão acusou `unable to get local issuer certificate` (cadeia incompleta no servidor). O host antigo `balanca.economia.gov.br` saiu do ar; o fetcher usa `balanca.mdic.gov.br`. Arquivo inexistente devolve 206 com código PHP, não 404: validar o conteúdo. Arquivos GB"
+ },
+ {
+  "id": "pdet",
+  "label": "PDET FTP (`ftp.mtps.gov.br`)",
+  "status": "⚠️ intermitente",
+  "data": "2026-12-14",
+  "observacao": "Cai com frequência (FTP alcançável na verificação: listagem de `/pdet/microdados/` respondeu); a velocidade oscila de dezenas a centenas de KB/s por conexão (em 2026-10-25, um CAGED de 51 MB levou 1 min 46 s); CAGED schema diferente em 2020+"
+ },
+ {
+  "id": "rtn",
+  "label": "Tesouro Nacional RTN",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "`GET` no `package_show` do CKAN do RTN respondeu 200. Excel multi-aba publicado mensalmente"
+ },
+ {
+  "id": "bcb-sgs",
+  "label": "BCB SGS (`api.bcb.gov.br` + `www3.bcb.gov.br/sgspub`)",
+  "status": "⚠️ intermitente",
+  "data": "2026-12-14",
+  "observacao": "Em 2026-12-14 a API JSON de valores respondeu 503 em todas as tentativas da verificação (inclusive pelo `quantilica health`), enquanto `www3.bcb.gov.br/sgspub/` respondeu 200; se persistir, confirme antes de rodar uma coleta grande. Metadados só via scraping HTML (a árvore de grupos é sequencial; a coleta em lote dos metadados aceita `--workers`; a página de metadados pode ficar indisponível por horas, como o 502 de 2026-10-25); séries diárias truncadas (varredura ano a ano)"
+ },
+ {
+  "id": "inep",
+  "label": "INEP (`download.inep.gov.br`)",
+  "status": "⚠️ não confirmado",
+  "data": "2026-12-14",
+  "observacao": "A verificação falhou outra vez na cadeia do certificado SSL (`unable to get local issuer certificate`); com a verificação relaxada, o diretório `/microdados/` respondeu 403 (pode ser bloqueio a cliente sem navegador). Em 2026-10-13 a conexão havia sido reiniciada pelo servidor. Arquivos muito grandes, preferir download particionado. Revalidar antes de tratar como indisponível"
+ },
+ {
+  "id": "rfb-cnpj",
+  "label": "RFB CNPJ (`arquivos.receitafederal.gov.br`)",
+  "status": "⚠️ intermitente",
+  "data": "2026-12-14",
+  "observacao": "Em 2026-12-14 os primeiros `HEAD` estouraram 30 s sem resposta; minutos depois a raiz respondeu 302 e o link público de compartilhamento 200, em menos de 1 s. Em 2026-10-13 o `HEAD` respondia 200 com suporte a `Range`, mas cada requisição levava cerca de 20 s. Referência de 2026-09: 37 ZIPs, 7,8 GB compactados e 28,7 GB descompactados (soma lida do diretório central dos ZIPs). Atualizada mensalmente. Use timeouts folgados e deixe o retry agir"
+ },
+ {
+  "id": "anac",
+  "label": "ANAC (`sistemas.anac.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Arquivos estáticos; schema razoavelmente consistente (diretório de dados abertos responde 200)"
+ },
+ {
+  "id": "anp",
+  "label": "ANP (`gov.br/anp`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Arquivos estáticos; atualizados periodicamente. `GET` na página de dados abertos respondeu; `HEAD` nela devolve 403, então sonde com `GET`"
+ },
+ {
+  "id": "cvm",
+  "label": "CVM Dados Abertos (`dados.cvm.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Diretório de dados responde 200; cada grupo é um conjunto de CSV/ZIP"
+ },
+ {
+  "id": "b3",
+  "label": "B3 COTAHIST (`bvmf.bmfbovespa.com.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Arquivos estáticos anuais; o ZIP de 2025 (cerca de 85 MiB) respondeu 200 com `Last-Modified`, `ETag` e `Accept-Ranges`"
+ },
+ {
+  "id": "tse",
+  "label": "TSE ODSele (`cdn.tse.jus.br`)",
+  "status": "⚠️ não confirmado",
+  "data": "2026-12-14",
+  "observacao": "Listagem do diretório respondeu 403 (`HEAD` e `GET`); pode ser bloqueio a clientes sem navegador. O portal `dadosabertos.tse.jus.br` respondeu 200. Revalidar antes de tratar como indisponível"
+ },
+ {
+  "id": "antt",
+  "label": "ANTT (`dados.antt.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Portal CKAN de dados abertos de transporte rodoviário e ferroviário; `GET` em `package_list` respondeu 200"
+ },
+ {
+  "id": "bcb-microdados",
+  "label": "BCB Microdados (`www.bcb.gov.br/pda` e `olinda.bcb.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "APIs/arquivos de SCR, ESTBAN, COSIF e estatísticas Pix. `HEAD` em `bcb.gov.br/pda/desig/scrdata_2024.zip` respondeu 200 e `GET` nos metadados do serviço Olinda também"
+ },
+ {
+  "id": "capes",
+  "label": "CAPES (`dadosabertos.capes.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Portal CKAN da pós-graduação e catálogo de teses; `package_list` respondeu 200"
+ },
+ {
+  "id": "infosiga",
+  "label": "Infosiga.SP (`infosiga.detran.sp.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Dados de sinistros de trânsito do Detran-SP; a página do portal respondeu 200"
+ },
+ {
+  "id": "ipeadata",
+  "label": "Ipeadata (`ipeadata.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "API OData v4 com séries macroeconômicas, regionais e sociais do Ipea; `GET` em `/api/odata4/Metadados` respondeu 200 (por HTTP e por HTTPS)"
+ },
+ {
+  "id": "loterias",
+  "label": "Loterias CAIXA (`loterias.caixa.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Resultados históricos das modalidades da Caixa Econômica Federal; o portal e a API de resultados responderam 200"
+ },
+ {
+  "id": "ons",
+  "label": "ONS (`dados.ons.org.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Portal CKAN/S3 do Operador Nacional do Sistema Elétrico; `package_list` e a raiz do bucket de dados responderam 200"
+ },
+ {
+  "id": "pgfn",
+  "label": "PGFN (`dadosabertos.pgfn.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Dados abertos da Dívida Ativa da União e FGTS; a raiz respondeu 200"
+ },
+ {
+  "id": "sigtap",
+  "label": "SIGTAP (`sigtap.datasus.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Tabela unificada de procedimentos, medicamentos e OPM do SUS por competência; a página de download respondeu 200 (por HTTP)"
+ },
+ {
+  "id": "transparencia-sp",
+  "label": "Transparência SP (`transparencia.sp.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Portal da Transparência do Estado de São Paulo (remuneração de servidores); a raiz respondeu 200"
+ },
+ {
+  "id": "aneel",
+  "label": "ANEEL (`dadosabertos.aneel.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Portal CKAN de dados abertos da ANEEL; `package_list` respondeu 200, mas levou cerca de 9 s"
+ },
+ {
+  "id": "camara",
+  "label": "Câmara dos Deputados (`dadosabertos.camara.leg.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Arquivos CSV em `/arquivos` e cota parlamentar em `camara.leg.br/cotas` responderam 200; a API v2 respondeu 200 (numa das sondagens levou cerca de 10 s)"
+ },
+ {
+  "id": "inpe",
+  "label": "INPE Queimadas (`dataserver-coids.inpe.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "Servidor com listagem de diretório dos CSV de focos; a listagem respondeu 200"
+ },
+ {
+  "id": "siconfi",
+  "label": "SICONFI (`apidatalake.tesouro.gov.br`)",
+  "status": "✅ estável",
+  "data": "2026-12-14",
+  "observacao": "API do Tesouro Nacional (não há download em lote); `GET` em `/ords/siconfi/tt/entes` e em `/dca` respondeu 200"
+ }
+]
