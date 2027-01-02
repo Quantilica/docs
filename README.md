@@ -83,7 +83,7 @@ docs/
 │   ├── check_redirects.py # URLs antigas no site construído
 │   ├── check_site.py      # llms.txt, sitemap, robots e 404.html no site construído
 │   ├── gera_logo_header.py# logo.png -> logo-header.png (96 px)
-│   └── sync_qds.py        # tokens do QDS e mascote copiados do design system
+│   └── sync_qds.py        # tokens do QDS e mascote copiados do design system (trava: qds.lock.json)
 ├── tests/                 # pytest: funções puras dos hooks e das guardas, sem rede
 ├── benchmarks/            # medições que geram os gráficos de conceitos/parquet-polars.md
 └── properdocs.yml

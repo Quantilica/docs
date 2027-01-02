@@ -1,0 +1,21 @@
+{
+  "qds_version": "1.0.0",
+  "files": {
+    "docs/assets/gata/gata-icone-16.svg": {
+      "source": "illustrations/gata/gata-icone-16.svg",
+      "sha256": "b96f543e8e2fbe044fdb73f358cf9873df71458bfb879d3738c78228f266152c"
+    },
+    "docs/assets/logo.png": {
+      "source": "logos/icon/quantilica-logo-icon.png",
+      "sha256": "3be1be7415d4a171eeaa6dd70c0a415f04c7d387790fcdd68cefa42f139bd885"
+    },
+    "docs/styles/qds/tokens.css": {
+      "source": "qds/tokens.css",
+      "sha256": "ae5ba6cd78a1f2c30dd6bf63e161c7462fbb54572df256db30027e7cd9439be8"
+    },
+    "overrides/partials/gata-linha.svg": {
+      "source": "illustrations/gata/gata-linha.svg",
+      "sha256": "4887e3df4e636eaf235641ed4e815ac1e24ac076362b8a819fa38da06fa5df9d"
+    }
+  }
+}

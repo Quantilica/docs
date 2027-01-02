@@ -3,81 +3,116 @@
 A fonte canônica dos tokens (``qds/tokens.css``) e das ilustrações em SVG da gata
 (``illustrations/gata/``) reside no repositório do design system. Este script
 mantém a cópia usada no build estático de ``docs/``, necessária porque o CI deste
-repositório faz checkout isolado.
-
-O caminho do repositório do design system é obrigatório (``--design-system``).
+repositório faz checkout isolado, e grava ``qds.lock.json`` com a versão do design
+system e o sha256 de cada cópia. ``tests/test_qds_sync.py`` confere as cópias contra
+a trava e, com o design system numa pasta ao lado, se a versão está atrasada.
 
 Uso:
-    uv run python tools/sync_qds.py --design-system <caminho>          # copia
-    uv run python tools/sync_qds.py --design-system <caminho> --check  # confere (falha se divergir)
+    uv run python tools/sync_qds.py --design-system <caminho>  # copia e reescreve a trava
+    uv run python tools/sync_qds.py --check                    # confere as cópias e a trava
+    uv run python tools/sync_qds.py --design-system <caminho> --check  # e a versão
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+LOCK_NAME = "qds.lock.json"
 
-QDS_DIR = ROOT / "docs" / "styles" / "qds"
-GATA_DIR = ROOT / "docs" / "assets" / "gata"
-PARTIALS_DIR = ROOT / "overrides" / "partials"
-
-#: arquivo em <design-system>/qds/ -> arquivo em docs/styles/qds/
-QDS_FILES = {
-    "tokens.css": "tokens.css",
-}
-
-#: arquivo em <design-system>/illustrations/gata/ -> mesmo nome em docs/assets/gata/
-GATA_FILES = ("gata-icone-16.svg",)
-
-#: SVGs embutidos em overrides/partials/ (sem <use href>, compatível com navigation.instant)
-PARTIAL_GATA_FILES = ("gata-linha.svg",)
-
-#: outros assets do design system -> docs/assets/
-ASSET_FILES = {
-    "logos/icon/quantilica-logo-icon.png": "logo.png",
+#: cópia neste repositório -> arquivo no design system
+TARGETS = {
+    "docs/styles/qds/tokens.css": "qds/tokens.css",
+    "docs/assets/gata/gata-icone-16.svg": "illustrations/gata/gata-icone-16.svg",
+    # SVG embutido em overrides/partials/ (sem <use href>, compatível com navigation.instant)
+    "overrides/partials/gata-linha.svg": "illustrations/gata/gata-linha.svg",
+    "docs/assets/logo.png": "logos/icon/quantilica-logo-icon.png",
 }
 
 
-def diverging_qds(design_system: Path) -> list[str]:
-    """Arquivos CSS do QDS cuja cópia em docs diverge de ``<design-system>/qds``."""
+def sha256(path: Path) -> str:
+    """Mesmo cálculo do manifesto do design system: texto com fim de linha LF."""
+    data = path.read_bytes()
+    if path.suffix in {".css", ".js", ".svg"}:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_lock(root: Path = ROOT) -> dict:
+    return json.loads((root / LOCK_NAME).read_text("utf-8"))
+
+
+def find_design_system(root: Path = ROOT) -> Path | None:
+    """Pasta vizinha com o manifesto do QDS, se houver."""
+    found = sorted(root.parent.glob("*/qds/MANIFEST.json"))
+    return found[0].parents[1] if found else None
+
+
+def check_lock(root: Path = ROOT) -> list[str]:
+    """Cópias que não batem com a trava. Não precisa do design system."""
+    if not (root / LOCK_NAME).is_file():
+        return [f"{LOCK_NAME} ausente"]
+    locked = read_lock(root)["files"]
     out = []
-    for src_name, dst_name in QDS_FILES.items():
-        src = design_system / "qds" / src_name
-        dst = QDS_DIR / dst_name
-        if not dst.exists() or src.read_bytes() != dst.read_bytes():
-            out.append(f"qds/{src_name} -> docs/styles/qds/{dst_name}")
+    for dst in sorted(set(locked) | set(TARGETS)):
+        entry = locked.get(dst)
+        if entry is None or entry["source"] != TARGETS.get(dst):
+            out.append(f"{dst}: trava e lista do script divergem")
+        elif not (root / dst).is_file():
+            out.append(f"{dst}: cópia ausente")
+        elif sha256(root / dst) != entry["sha256"]:
+            out.append(f"{dst}: cópia difere da trava")
     return out
 
 
-def diverging_gata(design_system: Path) -> list[str]:
-    """SVGs da mascote cuja cópia em docs diverge de ``<design-system>/illustrations/gata``."""
-    out = []
-    for name in GATA_FILES:
-        src = design_system / "illustrations" / "gata" / name
-        dst = GATA_DIR / name
-        if not dst.exists() or src.read_bytes() != dst.read_bytes():
-            out.append(f"illustrations/gata/{name} -> docs/assets/gata/{name}")
-    for name in PARTIAL_GATA_FILES:
-        src = design_system / "illustrations" / "gata" / name
-        dst = PARTIALS_DIR / name
-        if not dst.exists() or src.read_bytes() != dst.read_bytes():
-            out.append(f"illustrations/gata/{name} -> overrides/partials/{name}")
-    return out
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in text.split("."))
 
 
-def diverging_assets(design_system: Path) -> list[str]:
-    """Assets de marca cuja cópia em docs/assets diverge do design system."""
-    out = []
-    assets_dir = ROOT / "docs" / "assets"
-    for src_rel, dst_name in ASSET_FILES.items():
-        src = design_system / src_rel
-        dst = assets_dir / dst_name
-        if not dst.exists() or src.read_bytes() != dst.read_bytes():
-            out.append(f"{src_rel} -> docs/assets/{dst_name}")
-    return out
+def check_upstream(design_system: Path, root: Path = ROOT) -> list[str]:
+    """Trava em relação ao design system: versão atrasada ou fonte sem versão nova."""
+    lock = read_lock(root)
+    current = (design_system / "qds" / "VERSION").read_text("utf-8").strip()
+    locked = lock["qds_version"]
+    if _version(locked) < _version(current):
+        return [f"QDS atrasado: a trava está em {locked}, o design system em {current}"]
+    if _version(locked) > _version(current):
+        return [f"design system desatualizado: {current}, e a trava está em {locked}"]
+    return [
+        f"{entry['source']}: mudou no design system sem versão nova"
+        for entry in lock["files"].values()
+        if sha256(design_system / entry["source"]) != entry["sha256"]
+    ]
+
+
+def sync(design_system: Path, root: Path = ROOT) -> int:
+    """Copia e reescreve a trava; devolve quantas cópias mudaram."""
+    manifest = json.loads((design_system / "qds" / "MANIFEST.json").read_text("utf-8"))
+    # Confere tudo antes de escrever: nada é copiado pela metade.
+    stale = [
+        src for src in TARGETS.values() if manifest["files"].get(src) != sha256(design_system / src)
+    ]
+    if stale:
+        raise SystemExit(
+            f"manifesto do design system desatualizado ({', '.join(stale)}); rode lá "
+            "`python scripts/qds_manifest.py --bump patch|minor|major`"
+        )
+    files, changed = {}, 0
+    for dst, src in sorted(TARGETS.items()):
+        target = root / dst
+        data = (design_system / src).read_bytes()
+        if not target.is_file() or target.read_bytes() != data:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            changed += 1
+        files[dst] = {"source": src, "sha256": manifest["files"][src]}
+    lock = {"qds_version": manifest["version"], "files": files}
+    (root / LOCK_NAME).write_text(json.dumps(lock, indent=2) + "\n", "utf-8", newline="\n")
+    return changed
 
 
 def main() -> int:
@@ -85,49 +120,28 @@ def main() -> int:
     parser.add_argument(
         "--design-system",
         type=Path,
-        required=True,
         metavar="CAMINHO",
-        help="pasta do repositório do design system",
+        help="pasta do repositório do design system (obrigatória para copiar)",
     )
     parser.add_argument("--check", action="store_true", help="só confere")
     args = parser.parse_args()
-
-    qds = args.design_system / "qds"
-    if not qds.is_dir():
-        print(f"qds/ não encontrado em {qds}", file=sys.stderr)
+    source: Path | None = args.design_system
+    if source is not None and not (source / "qds" / "MANIFEST.json").is_file():
+        print(f"qds/MANIFEST.json não encontrado em {source}", file=sys.stderr)
         return 2
 
-    pending = (
-        diverging_qds(args.design_system)
-        + diverging_gata(args.design_system)
-        + diverging_assets(args.design_system)
-    )
     if args.check:
-        for item in pending:
+        problems = check_lock()
+        if source is not None and not problems:
+            problems = check_upstream(source)
+        for item in problems:
             print(f"diverge: {item}")
-        return 1 if pending else 0
+        return 1 if problems else 0
 
-    QDS_DIR.mkdir(parents=True, exist_ok=True)
-    for src_name, dst_name in QDS_FILES.items():
-        (QDS_DIR / dst_name).write_bytes((qds / src_name).read_bytes())
-
-    GATA_DIR.mkdir(parents=True, exist_ok=True)
-    for name in GATA_FILES:
-        (GATA_DIR / name).write_bytes(
-            (args.design_system / "illustrations" / "gata" / name).read_bytes()
-        )
-
-    PARTIALS_DIR.mkdir(parents=True, exist_ok=True)
-    for name in PARTIAL_GATA_FILES:
-        (PARTIALS_DIR / name).write_bytes(
-            (args.design_system / "illustrations" / "gata" / name).read_bytes()
-        )
-
-    assets_dir = ROOT / "docs" / "assets"
-    for src_rel, dst_name in ASSET_FILES.items():
-        (assets_dir / dst_name).write_bytes((args.design_system / src_rel).read_bytes())
-
-    print(f"{len(pending)} arquivo(s) atualizado(s) a partir de {args.design_system}")
+    if source is None:
+        parser.error("--design-system é obrigatório para copiar")
+    changed = sync(source)
+    print(f"{changed} arquivo(s) atualizado(s); QDS {read_lock()['qds_version']}")
     return 0
 
 

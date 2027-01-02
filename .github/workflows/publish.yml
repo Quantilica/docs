@@ -10,6 +10,7 @@ on:
       - "overrides/**"
       - "tools/**"
       - "tests/**"
+      - "qds.lock.json"
       - "properdocs.yml"
       - "pyproject.toml"
       - "uv.lock"
