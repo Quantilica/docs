@@ -640,17 +640,22 @@ textarea {
     color: var(--q-color-link);
 }
 
+/* A gata é um arquivo cacheável usado como máscara: a cor continua a do tema. */
 .q-docs-footer__gata {
     display: block;
     flex: none;
     width: 2rem;
     height: 2rem;
     color: var(--q-color-brand-text);
+    background-color: currentColor;
+    -webkit-mask: url("../assets/gata/gata-linha.svg") center / contain no-repeat;
+    mask: url("../assets/gata/gata-linha.svg") center / contain no-repeat;
 }
 
-.q-docs-footer__gata svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    fill: currentColor;
+/* No modo de cores forçadas o navegador apagaria o fundo, que é o desenho. */
+@media (forced-colors: active) {
+    .q-docs-footer__gata {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+    }
 }

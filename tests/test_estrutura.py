@@ -43,6 +43,13 @@ def test_o_site_nao_carrega_fontes_nem_scripts_de_terceiros_em_todas_as_paginas(
     assert "fonts.googleapis.com" not in main
 
 
+def test_o_rodape_nao_embute_o_desenho_da_gata():
+    rodape = (ROOT / "overrides" / "partials" / "footer.html").read_text(encoding="utf-8")
+    assert "gata-linha" not in rodape
+    css = (ROOT / "docs" / "styles" / "qds-material.css").read_text(encoding="utf-8")
+    assert 'url("../assets/gata/gata-linha.svg")' in css
+
+
 def _separador_da_busca() -> re.Pattern[str]:
     for plugin in _yml()["plugins"]:
         if isinstance(plugin, dict) and "search" in plugin:

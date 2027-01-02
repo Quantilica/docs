@@ -28,8 +28,8 @@ LOCK_NAME = "qds.lock.json"
 TARGETS = {
     "docs/styles/qds/tokens.css": "qds/tokens.css",
     "docs/assets/gata/gata-icone-16.svg": "illustrations/gata/gata-icone-16.svg",
-    # SVG embutido em overrides/partials/ (sem <use href>, compatível com navigation.instant)
-    "overrides/partials/gata-linha.svg": "illustrations/gata/gata-linha.svg",
+    # máscara CSS do rodapé (arquivo cacheável; a cor vem do tema)
+    "docs/assets/gata/gata-linha.svg": "illustrations/gata/gata-linha.svg",
     "docs/assets/logo.png": "logos/icon/quantilica-logo-icon.png",
 }
 
