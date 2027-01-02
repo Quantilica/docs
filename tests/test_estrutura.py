@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import io
 import re
 from pathlib import Path
 
 import pytest
 import yaml
 from conftest import _carrega
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -54,6 +56,20 @@ def test_o_rodape_nao_embute_o_desenho_da_gata():
 def test_os_logos_reduzidos_estao_em_dia():
     gerador = _carrega("tool_gera_logo", ROOT / "tools" / "gera_logo_header.py")
     assert gerador.main(["--check"]) == 0
+
+
+def test_a_conferencia_do_logo_ve_a_imagem_e_nao_os_bytes():
+    gerador = _carrega("tool_gera_logo", ROOT / "tools" / "gera_logo_header.py")
+    novo = gerador.gera()
+    with Image.open(io.BytesIO(novo)) as img:
+        outro = io.BytesIO()
+        img.save(outro, format="PNG", compress_level=1)
+        virada = io.BytesIO()
+        img.convert("RGBA").transpose(Image.Transpose.FLIP_LEFT_RIGHT).save(virada, format="PNG")
+    assert outro.getvalue() != novo
+    assert gerador.equivale(outro.getvalue(), novo)
+    assert not gerador.equivale(virada.getvalue(), novo)
+    assert not gerador.equivale(gerador.gera(lado=48), novo)
 
 
 def _separador_da_busca() -> re.Pattern[str]:

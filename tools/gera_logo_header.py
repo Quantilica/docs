@@ -17,7 +17,7 @@ import io
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGEM = ROOT / "docs" / "assets" / "logo.png"
@@ -47,6 +47,19 @@ def gera_webp(lado: int, origem: Path = ORIGEM) -> bytes:
     return saida.getvalue()
 
 
+def equivale(gravado: bytes, novo: bytes) -> bool:
+    """Mesma imagem, sem exigir os mesmos bytes: o compactador varia com a máquina."""
+    with Image.open(io.BytesIO(gravado)) as x, Image.open(io.BytesIO(novo)) as y:
+        # Sobre branco: a cor de um pixel transparente não conta.
+        x, y = (
+            Image.alpha_composite(Image.new("RGBA", i.size, "white"), i.convert("RGBA"))
+            for i in (x, y)
+        )
+    if x.size != y.size:
+        return False
+    return max(ImageStat.Stat(ImageChops.difference(x, y)).mean) < 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Gera as versões pequenas do logo.")
     parser.add_argument("--check", action="store_true", help="só confere")
@@ -59,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.check:
             destino.write_bytes(novo)
             print(f"{nome}: {len(novo)} bytes")
-        elif not destino.exists() or destino.read_bytes() != novo:
+        elif not destino.exists() or not equivale(destino.read_bytes(), novo):
             print(f"{nome} desatualizado: rode tools/gera_logo_header.py")
             codigo = 1
     return codigo
