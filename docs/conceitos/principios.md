@@ -270,7 +270,7 @@ lineage = {
     "output_size":  out.stat().st_size,
     "row_count":    pl.scan_parquet(out).select(pl.len()).collect().item(),
     "processed_at": datetime.now(timezone.utc).isoformat(),
-    "tool":         "pdet_fetcher.convert_rais",
+    "tool":         "pdet_fetcher.lake.converter.convert",
 }
 out.with_suffix(".lineage.json").write_text(json.dumps(lineage, indent=2))
 ```

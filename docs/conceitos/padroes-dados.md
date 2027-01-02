@@ -158,7 +158,7 @@ df = pl.read_parquet(parquet_path)
 metadata = {
     "source": "RAIS 2023 (vinculos)",
     "download_timestamp": datetime.now().isoformat(),
-    "fetch_method": "pdet_fetcher.convert_rais",
+    "fetch_method": "pdet_fetcher.lake.converter.convert",
     "row_count": df.height,
     "columns": df.columns,
     "transformations": [
