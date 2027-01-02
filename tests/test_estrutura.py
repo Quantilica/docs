@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from conftest import _carrega
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,6 +49,11 @@ def test_o_rodape_nao_embute_o_desenho_da_gata():
     assert "gata-linha" not in rodape
     css = (ROOT / "docs" / "styles" / "qds-material.css").read_text(encoding="utf-8")
     assert 'url("../assets/gata/gata-linha.svg")' in css
+
+
+def test_os_logos_reduzidos_estao_em_dia():
+    gerador = _carrega("tool_gera_logo", ROOT / "tools" / "gera_logo_header.py")
+    assert gerador.main(["--check"]) == 0
 
 
 def _separador_da_busca() -> re.Pattern[str]:

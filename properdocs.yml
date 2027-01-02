@@ -156,6 +156,11 @@ nav:
       - Roadmap: roadmap.md
       - Changelog: changelog.md
 
+# Originais das versões WebP: ficam no repositório, fora do site publicado.
+exclude_docs: |
+  assets/banner.png
+  assets/logo.png
+
 plugins:
   - redirects:
       redirect_maps:

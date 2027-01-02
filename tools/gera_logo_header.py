@@ -1,12 +1,13 @@
-"""Gera `docs/assets/logo-header.png`, a versão pequena do logo usada no cabeçalho.
+"""Gera as versões pequenas do logo usadas no site.
 
-O cabeçalho mostra o logo em 24 px; o `logo.png` (512 px, copiado do design system
-por `tools/sync_qds.py`) é pesado para isso. A versão do cabeçalho tem 96 px
-(4x, para telas de alta densidade) e a paleta reduzida.
+O `logo.png` (512 px, copiado do design system por `tools/sync_qds.py`) é pesado
+para o uso que o site faz dele. O cabeçalho, em 24 px, usa `logo-header.png`
+(96 px, paleta reduzida); a página inicial, em 160 px, usa `logo-160.webp`,
+`logo-320.webp` e `logo-480.webp` (telas 1x, 2x e 3x).
 
 Uso:
-    uv run python tools/gera_logo_header.py           # regera o arquivo
-    uv run python tools/gera_logo_header.py --check   # falha se estiver desatualizado
+    uv run python tools/gera_logo_header.py           # regera os arquivos
+    uv run python tools/gera_logo_header.py --check   # falha se algum estiver desatualizado
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ORIGEM = ROOT / "docs" / "assets" / "logo.png"
 DESTINO = ROOT / "docs" / "assets" / "logo-header.png"
 LADO = 96
+LADOS_INICIAL = (160, 320, 480)
 
 
 def gera(origem: Path = ORIGEM, lado: int = LADO) -> bytes:
@@ -36,19 +38,31 @@ def gera(origem: Path = ORIGEM, lado: int = LADO) -> bytes:
     return saida.getvalue()
 
 
+def gera_webp(lado: int, origem: Path = ORIGEM) -> bytes:
+    """WebP com `lado` x `lado` px, transparente."""
+    with Image.open(origem) as img:
+        reduzida = img.convert("RGBA").resize((lado, lado), Image.Resampling.LANCZOS)
+    saida = io.BytesIO()
+    reduzida.save(saida, format="WEBP", quality=90, method=6)
+    return saida.getvalue()
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Gera o logo pequeno do cabeçalho.")
+    parser = argparse.ArgumentParser(description="Gera as versões pequenas do logo.")
     parser.add_argument("--check", action="store_true", help="só confere")
     args = parser.parse_args(argv)
-    novo = gera()
-    if args.check:
-        if not DESTINO.exists() or DESTINO.read_bytes() != novo:
-            print(f"{DESTINO.relative_to(ROOT)} desatualizado: rode tools/gera_logo_header.py")
-            return 1
-        return 0
-    DESTINO.write_bytes(novo)
-    print(f"{DESTINO.relative_to(ROOT)}: {len(novo)} bytes")
-    return 0
+    saidas = {DESTINO: gera()}
+    saidas.update({DESTINO.with_name(f"logo-{n}.webp"): gera_webp(n) for n in LADOS_INICIAL})
+    codigo = 0
+    for destino, novo in saidas.items():
+        nome = destino.relative_to(ROOT)
+        if not args.check:
+            destino.write_bytes(novo)
+            print(f"{nome}: {len(novo)} bytes")
+        elif not destino.exists() or destino.read_bytes() != novo:
+            print(f"{nome} desatualizado: rode tools/gera_logo_header.py")
+            codigo = 1
+    return codigo
 
 
 if __name__ == "__main__":

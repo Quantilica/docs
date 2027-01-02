@@ -73,7 +73,7 @@ docs/
 ├── overrides/             # extensões do tema Material
 │   ├── main.html          # JSON-LD, fontes locais e MathJax sob demanda (só com fórmula na página)
 │   ├── 404.html           # página 404 (o Pages serve /404.html; por isso não é um .md)
-│   └── partials/          # rodapé, mascote e analytics (consent-aware)
+│   └── partials/          # rodapé e analytics (consent-aware)
 ├── hooks/
 │   ├── registro.py        # navegação, tabelas e redirects dos coletores, do registro público
 │   ├── dados_fetchers.py  # documentação dos dados importada dos repositórios dos fetchers
@@ -82,7 +82,7 @@ docs/
 │   ├── check_pages.py     # front-matter, modelo das páginas e páginas × registro
 │   ├── check_redirects.py # URLs antigas no site construído
 │   ├── check_site.py      # llms.txt, sitemap, robots e 404.html no site construído
-│   ├── gera_logo_header.py# logo.png -> logo-header.png (96 px)
+│   ├── gera_logo_header.py# logo.png -> logo-header.png e logo-*.webp
 │   └── sync_qds.py        # tokens do QDS e mascote copiados do design system (trava: qds.lock.json)
 ├── tests/                 # pytest: funções puras dos hooks e das guardas, sem rede
 ├── benchmarks/            # medições que geram os gráficos de conceitos/parquet-polars.md
@@ -108,7 +108,7 @@ O workflow `public-hygiene` confere todos os arquivos de texto versionados (`doc
 - **Fontes:** Inter, Inter Tight e JetBrains Mono (subconjunto latino, licença OFL em `docs/assets/fonts/LICENSE.txt`) saem do próprio site (`docs/styles/fonts.css`); nenhuma fonte é buscada em terceiros.
 - **Fórmulas:** o MathJax é carregado sob demanda, no navegador: a cada página (inclusive na navegação instantânea, que não reexecuta os scripts de fora do conteúdo) o `overrides/main.html` procura `.arithmatex` (saída do `pymdownx.arithmatex`) e, só então, injeta o MathJax uma vez e compõe as fórmulas. Em bloco use `$$` no início da linha; em linha use `\(...\)`. O `$...$` em linha não é fórmula (confundia-se com "R$ ... R$" nos textos dos dados).
 - **Terceiros carregados:** o analytics só roda depois do consentimento de cookies, mas duas bibliotecas vêm de CDN, sem passar pelo consentimento, e só nas páginas que precisam delas: o MathJax 3.2.2 (jsDelivr, com `integrity` SRI) nas páginas com fórmulas e o Mermaid (carregado pelo próprio tema Material, a partir do unpkg) nas páginas com diagramas. Ambos expõem o IP do visitante ao CDN. Se isso deixar de ser aceitável, a saída é servir os dois pelo próprio site (`docs/assets/`).
-- **Logo do cabeçalho:** `docs/assets/logo-header.png` (96 px) é gerado de `logo.png` por `uv run python tools/gera_logo_header.py`; rode de novo quando o logo mudar.
+- **Logo:** `docs/assets/logo-header.png` (96 px, cabeçalho) e `logo-{160,320,480}.webp` (página inicial) são gerados de `logo.png` por `uv run python tools/gera_logo_header.py`; rode de novo quando o logo mudar.
 
 ## Padrões editoriais
 

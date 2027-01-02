@@ -24,7 +24,7 @@ robots: noindex
     - **Períodos têm formatos heterogêneos.** Mensal `202301`, trimestral `202301`, anual `2023`, plurianual `2020-2023`. A dimensão `periodo` já normaliza com `ano`, `mes`, `trimestre`, `data_inicio`, `data_fim` — joine pela coluna que faz sentido.
     - **`config.ini` lê do CWD.** Se você roda de outro diretório, `Config()` levanta um `ConfigError` com as instruções de configuração. Use `os.chdir()` ou o config global (`config set --global`).
 
-![sidra-sql banner](../../assets/banner.png)
+![sidra-sql banner](../../assets/banner.webp)
 
 ## O Que É
 

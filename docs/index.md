@@ -8,7 +8,7 @@ hide:
 # Pare de raspar governo. Comece a analisar.
 
 <div align="center">
-  <img src="assets/logo.png" alt="Logo Quantilica" width="160" height="160">
+  <img src="assets/logo-160.webp" srcset="assets/logo-320.webp 2x, assets/logo-480.webp 3x" alt="Logo Quantilica" width="160" height="160">
 </div>
 
 **Quantilica** é um ecossistema aberto de **34 coletores Python** para dados públicos brasileiros — IBGE, Tesouro Nacional, BCB, DATASUS, INMET, INPE, CAGED/RAIS, Comex, ANAC, ANATEL, ANP, ANEEL, ANS, ANTT, ONS, CAPES, INEP, CVM, TSE, Câmara dos Deputados, Receita Federal, PGFN, SICONFI e portais estaduais. Uma ferramenta especializada por fonte, todas seguindo os mesmos princípios: resiliência, **preservação histórica dos dados brutos (nada se apaga)**, proveniência criptográfica e Parquet tipado na saída. Veja a [lista completa de fontes](fontes/index.md).
